@@ -5,25 +5,25 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
-from django.db.models import Count, Max, OuterRef, Prefetch, Q, Subquery
+from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 from django.views.generic.edit import DeleteView, UpdateView
-from django_drf_filepond.api import store_upload
-from django_drf_filepond.models import StoredUpload, TemporaryUpload
+from django_drf_filepond.models import TemporaryUpload
 
 from accounting.models.contact import Contact
 from inventory.models.asset import Asset, AssetStates
 from inventory.models.asset_property import AssetProperty, AssetPropertyValue
-from inventory.models.attachment import Attachment, attachments_directory_path
+from inventory.models.attachment import Attachment
 from inventory.models.category import Category
 from inventory.models.collection import Collection
 from inventory.models.location import Location
 from inventory.models.remarks import Remark
 from inventory.models.status_change import StatusChange
+from inventory.services import store_filepond_attachment
 from inventory_frontend.forms import AssetForm, BulkStatusChangeForm, StatusChangeForm
 
 
@@ -1090,25 +1090,8 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
                 messages.error(request, f"Upload with id {upload_id} does not exist")
                 continue
 
-            # Get the next order value for this asset
-            max_order = asset.attachments.aggregate(Max("order"))["order__max"] or 0
-
-            attachment = Attachment(asset=asset, order=max_order + 1)
-            stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
-            if stored_upload is not None:
-                tu.delete()
-                if asset.attachments.filter(
-                    attachment=stored_upload.file.name
-                ).exists():
-                    continue
-                attachment.attachment = stored_upload.file
-                attachment.save()
-                stored_uploads.append(upload_id)
-                continue
             try:
-                stored_upload = store_upload(
-                    upload_id, attachments_directory_path(attachment, tu.upload_name)
-                )
+                attachment = store_filepond_attachment(asset, tu)
             except FileNotFoundError:
                 messages.error(
                     request,
@@ -1116,9 +1099,8 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
                 )
                 tu.delete()
                 continue
-            attachment.attachment = stored_upload.file
-            attachment.save()
-            stored_uploads.append(upload_id)
+            if attachment is not None:
+                stored_uploads.append(upload_id)
 
         if stored_uploads:
             messages.success(
