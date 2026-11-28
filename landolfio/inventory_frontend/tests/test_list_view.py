@@ -13,6 +13,7 @@ from inventory.models.category import Category
 from inventory.models.collection import Collection
 from inventory.models.location import Location
 from inventory.models.status_change import StatusChange
+from inventory.models.status_type import StatusType
 
 
 class AssetListViewQueryCountTest(TestCase):
@@ -30,7 +31,7 @@ class AssetListViewQueryCountTest(TestCase):
         self.property.categories.add(self.category)
         self.counter = 0
 
-    def _create_assets(self, count):
+    def _create_assets(self, count, **kwargs):
         for _ in range(count):
             self.counter += 1
             asset = Asset.objects.create(
@@ -39,6 +40,7 @@ class AssetListViewQueryCountTest(TestCase):
                 collection=self.collection,
                 location=self.location,
                 local_status="maintenance_in_house",
+                **kwargs,
             )
             Attachment.objects.create(asset=asset, attachment=f"a{self.counter}.jpg")
             Attachment.objects.create(asset=asset, attachment=f"b{self.counter}.jpg")
@@ -76,3 +78,32 @@ class AssetListViewQueryCountTest(TestCase):
         _, response = self._count_queries()
         asset = response.context["assets"][0]
         self.assertEqual(asset.current_status, "available")
+
+    def _create_disposed_moneybird_assets(self, count):
+        for _ in range(count):
+            self._create_assets(
+                1, moneybird_asset_id=1000 + self.counter, disposal="divested"
+            )
+            self._create_assets(
+                1, moneybird_asset_id=1000 + self.counter, disposal="out_of_use"
+            )
+
+    def test_query_count_does_not_grow_with_disposed_moneybird_assets(self):
+        StatusType.objects.update_or_create(
+            slug="divested",
+            defaults={"name": "Verkocht", "background_color": "grey"},
+        )
+        StatusType.objects.update_or_create(
+            slug="out_of_use",
+            defaults={"name": "Afgeschreven", "background_color": "black"},
+        )
+        self._create_disposed_moneybird_assets(1)
+        few, _ = self._count_queries({"q": "A"})
+        self._create_disposed_moneybird_assets(2)
+        many, response = self._count_queries({"q": "A"})
+        self.assertEqual(few, many)
+        self.assertEqual(len(response.context["assets"]), 6)
+        self.assertContains(response, "Verkocht")
+        self.assertContains(response, "Afgeschreven")
+        self.assertContains(response, "bg-secondary")
+        self.assertContains(response, "bg-dark")
