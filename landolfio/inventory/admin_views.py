@@ -6,12 +6,11 @@ from django.forms import ModelForm
 from django.shortcuts import redirect
 from django.utils.decorators import method_decorator
 from django.views.generic import DetailView, TemplateView
-from django_drf_filepond.api import store_upload
 from django_drf_filepond.models import TemporaryUpload
 
 from inventory.models.asset import Asset
-from inventory.models.attachment import Attachment, attachments_directory_path
 from inventory.models.remarks import Remark
+from inventory.services import store_filepond_attachment
 
 
 class NewStatusForm(ModelForm):
@@ -54,29 +53,20 @@ class ViewAssetView(DetailView):
             try:
                 tu = TemporaryUpload.objects.get(upload_id=upload_id)
             except TemporaryUpload.DoesNotExist:
-                self.message_user(
-                    request,
-                    f"Upload with id {upload_id} does not exist",
-                    level=messages.ERROR,
-                )
+                messages.error(request, f"Upload with id {upload_id} does not exist")
                 continue
 
-            attachment = Attachment(asset=asset)
             try:
-                stored_upload = store_upload(
-                    upload_id, attachments_directory_path(attachment, tu.upload_name)
-                )
+                attachment = store_filepond_attachment(asset, tu)
             except FileNotFoundError:
-                self.message_user(
+                messages.error(
                     request,
                     f"Upload {tu.upload_name} is no longer available, please upload it again",
-                    level=messages.ERROR,
                 )
                 tu.delete()
                 continue
-            attachment.attachment = stored_upload.file
-            attachment.save()
-            stored_uploads.append(upload_id)
+            if attachment is not None:
+                stored_uploads.append(upload_id)
 
     def process_remarks(self, request):
         asset = self.get_object()

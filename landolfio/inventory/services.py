@@ -4,7 +4,13 @@ from decimal import Decimal
 from functools import lru_cache
 from typing import Union
 
+from django.db import IntegrityError, transaction
+from django.db.models import Max
+from django_drf_filepond.api import store_upload
+from django_drf_filepond.models import StoredUpload, TemporaryUpload
+
 from inventory.models.asset import Asset
+from inventory.models.attachment import Attachment, attachments_directory_path
 
 MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK = 3
 
@@ -80,3 +86,32 @@ def find_unique_unlinked_asset_for_moneybird_name(
     if len(matches) == 1:
         return matches[0], matches
     return None, matches
+
+
+def store_filepond_attachment(asset, temporary_upload):
+    upload_id = temporary_upload.upload_id
+    with transaction.atomic():
+        Asset.objects.select_for_update().get(pk=asset.pk)
+        stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
+        if stored_upload is None:
+            try:
+                with transaction.atomic():
+                    stored_upload = store_upload(
+                        upload_id,
+                        attachments_directory_path(
+                            Attachment(asset=asset), temporary_upload.upload_name
+                        ),
+                    )
+            except IntegrityError:
+                stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
+                if stored_upload is None:
+                    raise
+        TemporaryUpload.objects.filter(upload_id=upload_id).delete()
+
+        if asset.attachments.filter(attachment=stored_upload.file.name).exists():
+            return None
+        max_order = asset.attachments.aggregate(Max("order"))["order__max"] or 0
+        attachment = Attachment(asset=asset, order=max_order + 1)
+        attachment.attachment = stored_upload.file
+        attachment.save()
+        return attachment
