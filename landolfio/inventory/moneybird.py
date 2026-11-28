@@ -4,6 +4,8 @@ from moneybird.administration import get_moneybird_administration
 
 
 class MoneybirdAssetService:
+    LIST_TIMEOUT = (5, 60)
+
     def __init__(self):
         self.admin = get_moneybird_administration()
 
@@ -259,7 +261,9 @@ class MoneybirdAssetService:
 
         while True:
             params["page"] = page
-            response = self.admin.get("assets", params=params)
+            response = self.admin.get(
+                "assets", params=params, timeout=self.LIST_TIMEOUT
+            )
 
             if not response:
                 break

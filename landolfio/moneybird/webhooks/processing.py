@@ -28,7 +28,7 @@ def process_webhook_payload(payload: MoneybirdResource) -> None:
     try:
         event = WebhookEvent(payload["action"])
     except ValueError:
-        logging.error(f"Received webhook with invalid event: {payload['action']}")
+        logging.warning(f"Received webhook with unknown event: {payload['action']}")
         return
 
     entity_type = payload["entity_type"]

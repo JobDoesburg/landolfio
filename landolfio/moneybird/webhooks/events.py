@@ -91,6 +91,7 @@ class WebhookEvent(Enum):
         "contact_created_from_checkout_order"  # Contact created through checkout
     )
     CONTACT_DESTROYED = "contact_destroyed"  # Contact deleted
+    CONTACT_MANDATE_DESTROYED = "contact_mandate_destroyed"  # Mandate deleted
     CONTACT_MANDATE_REQUEST_FAILED = (
         "contact_mandate_request_failed"  # Mandate request failed
     )
@@ -107,6 +108,9 @@ class WebhookEvent(Enum):
     CONTACT_PERSON_CREATED = "contact_person_created"  # Contact person created
     CONTACT_PERSON_DESTROYED = "contact_person_destroyed"  # Contact person deleted
     CONTACT_PERSON_UPDATED = "contact_person_updated"  # Contact person updated
+    CONTACT_TAX_NUMBER_VALIDATED = (
+        "contact_tax_number_validated"  # Contact tax number validated
+    )
 
     CREDIT_INVOICE_CREATED_FROM_ORIGINAL = (
         "credit_invoice_created_from_original"  # Credit note created based on invoice

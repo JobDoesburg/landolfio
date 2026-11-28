@@ -30,7 +30,7 @@ class Administration(ABC):
         self.administration_id = administration_id
 
     @abstractmethod
-    def get(self, resource_path: str, params: dict = None):
+    def get(self, resource_path: str, params: dict = None, timeout=None):
         """Do a GET on the Moneybird administration."""
 
     @abstractmethod
@@ -53,6 +53,7 @@ class Administration(ABC):
 
         def __init__(self, status_code: int, description: str = None):
             """Create a new administration error."""
+            self.description = description
             msg = f"API error {status_code}"
             if description:
                 msg += f": {description}"
@@ -78,6 +79,7 @@ class Administration(ABC):
         """The server could not be reached."""
 
         def __init__(self, description: str = None):
+            self.description = description
             msg = "Connection error"
             if description:
                 msg += f": {description}"
@@ -181,17 +183,19 @@ class HttpsAdministration(Administration):
         session.mount("https://", HTTPAdapter(max_retries=retry))
         return session
 
-    def _request(self, method: str, url: str, **kwargs):
+    def _request(self, method: str, url: str, timeout=None, **kwargs):
         try:
-            return getattr(self.session, method)(url, timeout=self.timeout, **kwargs)
+            return getattr(self.session, method)(
+                url, timeout=timeout or self.timeout, **kwargs
+            )
         except requests.RequestException as e:
             raise Administration.ConnectionError(str(e)) from e
 
-    def get(self, resource_path: str, params: dict = None):
+    def get(self, resource_path: str, params: dict = None, timeout=None):
         """Do a GET on the Moneybird administration."""
         url = self._build_url(resource_path)
         logging.debug(f"GET {url} {params}")
-        response = self._request("get", url, params=params)
+        response = self._request("get", url, params=params, timeout=timeout)
         return self._process_response(response)
 
     def post(self, resource_path: str, data: dict):

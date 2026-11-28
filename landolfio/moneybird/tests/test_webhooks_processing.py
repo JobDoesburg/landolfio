@@ -54,8 +54,28 @@ class MoneybirdWebhookProcessingTest(TestCase):
     @mock.patch("moneybird.webhooks.processing.get_moneybird_resource_type_for_entity")
     def test_invalid_event(self, get_resource_type):
         self.payload["action"] = "invalid"
-        process_webhook_payload(self.payload)
+        with self.assertLogs(level="WARNING") as logs:
+            process_webhook_payload(self.payload)
+        self.assertTrue(all(r.levelname == "WARNING" for r in logs.records))
         get_resource_type.assert_not_called()
+
+    @mock.patch("moneybird.webhooks.processing.get_moneybird_resource_type_for_entity")
+    def test_contact_events_are_processed(self, get_resource_type):
+        resource_type = get_resource_type.return_value
+        for action, event in [
+            ("contact_mandate_destroyed", WebhookEvent.CONTACT_MANDATE_DESTROYED),
+            (
+                "contact_tax_number_validated",
+                WebhookEvent.CONTACT_TAX_NUMBER_VALIDATED,
+            ),
+        ]:
+            with self.subTest(action=action):
+                resource_type.reset_mock()
+                payload = dict(self.payload, action=action, entity_type="Contact")
+                process_webhook_payload(payload)
+                resource_type.process_webhook_event.assert_called_once_with(
+                    payload["entity_id"], payload["entity"], event
+                )
 
     @mock.patch(
         "moneybird.webhooks.processing.get_moneybird_resource_type_for_entity",
