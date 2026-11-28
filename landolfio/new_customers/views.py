@@ -1,6 +1,7 @@
 import logging
 
 from django.contrib import messages
+from django.db import transaction
 from django.shortcuts import render
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView
@@ -8,6 +9,12 @@ from django.views.generic import CreateView
 from new_customers.forms import NewContactForm, NewCustomerForm
 from new_customers.models import NewCustomer
 from new_customers.services import send_new_customer_notification
+from moneybird.administration import Administration
+
+MONEYBIRD_CONTACT_FIELD_MAPPING = {
+    "send_invoices_to_email": "email",
+    "send_estimates_to_email": "email",
+}
 
 
 class NewCustomerRegistrationView(CreateView):
@@ -17,6 +24,8 @@ class NewCustomerRegistrationView(CreateView):
 
     def get_context_data(self, **kwargs):
         data = super().get_context_data(**kwargs)
+        if "contact" in kwargs:
+            return data
 
         # Add the contact form to the context in addition to the customer form
         if self.request.POST:
@@ -36,14 +45,22 @@ class NewCustomerRegistrationView(CreateView):
             # If the contact form is not valid, return the form with errors
             return self.form_invalid(form)
 
-        contact = contact_form.save()
-
-        # After saving the contact, save the new customer ticket with the newly created contact
-        obj = form.save()
-        obj.contact = contact
-
         try:
-            obj.save()
+            with transaction.atomic():
+                contact = contact_form.save()
+
+                # After saving the contact, save the new customer ticket with the newly created contact
+                obj = form.save()
+                obj.contact = contact
+                obj.save()
+        except Administration.InvalidData as e:
+            if self._add_moneybird_errors(contact_form, e):
+                return self.render_to_response(
+                    self.get_context_data(form=form, contact=contact_form)
+                )
+            logging.error(e)
+            messages.error(self.request, _("Something went wrong. Please contact us."))
+            return self.form_invalid(form)
         except Exception as e:
             # If something went wrong during saving, return the form with errors
             logging.error(e)
@@ -74,3 +91,26 @@ class NewCustomerRegistrationView(CreateView):
             )
 
         return render(self.request, "register-customer-success.html")
+
+    @staticmethod
+    def _add_moneybird_errors(contact_form, error):
+        if not isinstance(error.description, dict):
+            return False
+
+        field_errors = {}
+        for moneybird_field, field_messages in error.description.items():
+            field = MONEYBIRD_CONTACT_FIELD_MAPPING.get(
+                moneybird_field, moneybird_field
+            )
+            if field not in contact_form.fields:
+                return False
+            if isinstance(field_messages, str):
+                field_messages = [field_messages]
+            for message in field_messages:
+                if message not in field_errors.setdefault(field, []):
+                    field_errors[field].append(message)
+
+        for field, field_messages in field_errors.items():
+            for message in field_messages:
+                contact_form.add_error(field, message)
+        return bool(field_errors)

@@ -11,6 +11,7 @@ from inventory.services import (
     MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK,
     find_unique_unlinked_asset_for_moneybird_name,
 )
+from moneybird.administration import Administration
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,15 @@ def sync_unlinked_moneybird_assets(**kwargs):
 
         try:
             assets = mb.list_assets(ledger_account_id=int(ledger_account_id))
+        except (
+            Administration.ServerError,
+            Administration.Throttled,
+            Administration.ConnectionError,
+        ) as e:
+            logger.warning(
+                f"Failed to fetch assets from ledger account {ledger_account_id}: {e}"
+            )
+            continue
         except Exception as e:
             logger.error(
                 f"Failed to fetch assets from ledger account {ledger_account_id}: {e}"
