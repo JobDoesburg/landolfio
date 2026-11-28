@@ -726,6 +726,9 @@ class AssetListView(LoginRequiredMixin, ListView):
         from inventory.models.status_type import StatusType
 
         all_status_types = StatusType.objects.order_by("order", "name")
+        status_types_by_slug = {s.slug: s for s in all_status_types}
+        for asset in context["object_list"]:
+            asset._status_types_by_slug = status_types_by_slug
         active_status_types = all_status_types.filter(is_archived=False)
         archived_status_types = all_status_types.filter(is_archived=True)
 

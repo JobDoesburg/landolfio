@@ -241,6 +241,13 @@ class Asset(models.Model):
         sources = self.moneybird_data.get("sources", [])
         return len(sources)
 
+    def _get_status_type(self, slug):
+        if hasattr(self, "_status_types_by_slug"):
+            return self._status_types_by_slug.get(slug)
+        from inventory.models.status_type import StatusType
+
+        return StatusType.objects.filter(slug=slug).first()
+
     @property
     def financial_status(self):
         """Get the financial status for badge display."""
@@ -251,23 +258,19 @@ class Asset(models.Model):
         # If there's a disposal, use disposal-based status
         if self.disposal:
             if self.disposal == "out_of_use":
-                from inventory.models.status_type import StatusType
-
-                try:
-                    status_type = StatusType.objects.get(slug="out_of_use")
+                status_type = self._get_status_type("out_of_use")
+                if status_type:
                     base_status = status_type.name
                     base_color = status_type.background_color
-                except StatusType.DoesNotExist:
+                else:
                     base_status = str(_("out of use"))
                     base_color = "dark"
             elif self.disposal == "divested":
-                from inventory.models.status_type import StatusType
-
-                try:
-                    status_type = StatusType.objects.get(slug="divested")
+                status_type = self._get_status_type("divested")
+                if status_type:
                     base_status = status_type.name
                     base_color = status_type.background_color
-                except StatusType.DoesNotExist:
+                else:
                     base_status = str(_("divested"))
                     base_color = "secondary"
         else:
