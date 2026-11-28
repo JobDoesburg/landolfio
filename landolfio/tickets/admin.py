@@ -57,6 +57,8 @@ class TicketAdmin(AutocompleteFilterMixin, ObjectActionsMixin, admin.ModelAdmin)
 
     list_display_links = ["ticket_id", "contact", "assets_str"]
 
+    list_select_related = ["ticket_type", "contact", "assigned_to"]
+
     list_filter = [
         ClosedTicketFilter,
         "ticket_type",
@@ -119,15 +121,14 @@ class TicketAdmin(AutocompleteFilterMixin, ObjectActionsMixin, admin.ModelAdmin)
         "assets__id",
     ]
 
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("assets")
+
     def assets(self, obj):
         return obj.assets.all()
 
     def assets_str(self, obj):
-        return (
-            ", ".join([str(asset.name) for asset in obj.assets.all()])
-            if obj.assets.all()
-            else None
-        )
+        return ", ".join([str(asset.name) for asset in obj.assets.all()]) or None
 
     assets_str.short_description = _("Assets")
 
