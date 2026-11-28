@@ -8,8 +8,8 @@ from inventory.models.asset import Asset
 
 
 def attachments_directory_path(instance, filename):
-    filename, extension = filename.split(".")
-    return f"inventory/attachments/{instance.asset.id}/{instance.asset.name}-{filename}-{shortuuid.random(length=8)}.{extension}"
+    filename, extension = os.path.splitext(filename)
+    return f"inventory/attachments/{instance.asset.id}/{instance.asset.name}-{filename}-{shortuuid.random(length=8)}{extension}"
 
 
 class Attachment(models.Model):
