@@ -183,6 +183,12 @@ class Asset(models.Model):
     @property
     def current_status(self):
         """Get the current status from the latest StatusChange with a non-null new_status."""
+        if not hasattr(self, "_current_status_cache") and hasattr(
+            self, "latest_status_from_changes"
+        ):
+            self._current_status_cache = (
+                self.latest_status_from_changes or self.local_status
+            )
         if not hasattr(self, "_current_status_cache"):
             try:
                 # Find the most recent status change that actually changed the status
