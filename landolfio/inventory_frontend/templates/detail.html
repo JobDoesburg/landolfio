@@ -678,12 +678,14 @@
                                          data-attachment-url="{{ photo.attachment.url }}"
                                          data-attachment-caption="{{ photo.filename }} · {{ photo.upload_date}}"
                                          data-filename="{{ photo.filename }}"
+                                         data-download-url="{% url 'inventory_frontend:attachment_download' asset.pk photo.pk %}"
                                          alt="{{ photo.filename }}"
                                          class="img-fluid rounded w-100 h-100 attachment-image"
                                          style="object-fit: cover; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none; cursor: pointer;"/>
                                     <div class="attachment-controls position-absolute top-0 end-0 p-2 customer-mode-hide" style="pointer-events: auto; z-index: 11;">
                                         <button class="btn btn-sm btn-danger delete-attachment-btn"
                                                 data-attachment-id="{{ photo.pk|stringformat:'d' }}"
+                                                data-delete-url="{% url 'inventory_frontend:attachment_delete' asset.pk photo.pk %}"
                                                 title="{% translate 'Delete attachment' %}">
                                             <i class="fas fa-trash"></i>
                                         </button>
@@ -1766,12 +1768,11 @@
                 img.addEventListener('click', function(e) {
                     if (!e.target.closest('.drag-handle') && !e.target.closest('.attachment-controls') && !e.target.closest('.attachment-checkbox')) {
                         const allImages = Array.from(attachmentImages).map(image => {
-                            const attachmentId = image.closest('.attachment-col').getAttribute('data-attachment-id');
                             return {
                                 src: image.getAttribute('data-attachment-url'),
                                 caption: image.getAttribute('data-attachment-caption'),
                                 type: 'image',
-                                downloadUrl: '{% url "inventory_frontend:attachment_download" asset.pk 0 %}'.replace('0', attachmentId),
+                                downloadUrl: image.getAttribute('data-download-url'),
                                 filename: image.getAttribute('data-filename')
                             };
                         });
@@ -1884,8 +1885,9 @@
             e.stopPropagation();
             
             const attachmentId = this.getAttribute('data-attachment-id');
+            const deleteUrl = this.getAttribute('data-delete-url');
             if (confirm('{% translate "Are you sure you want to delete this attachment?" %}')) {
-                deleteAttachment(attachmentId);
+                deleteAttachment(attachmentId, deleteUrl);
             }
         }
         
@@ -1912,12 +1914,10 @@
             .catch(() => location.reload());
         }
         
-        function deleteAttachment(attachmentId) {
+        function deleteAttachment(attachmentId, deleteUrl) {
             const csrfToken = getCsrfToken();
             if (!csrfToken) return;
-            
-            const deleteUrl = `{% url "inventory_frontend:attachment_delete" asset.pk 0 %}`.replace('0', attachmentId);
-            
+
             fetch(deleteUrl, {
                 method: 'POST',
                 headers: {
