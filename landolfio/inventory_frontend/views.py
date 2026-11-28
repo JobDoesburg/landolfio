@@ -399,7 +399,21 @@ class AssetListView(LoginRequiredMixin, ListView):
         # Apply numeric range filters separately
         queryset = self._apply_numeric_range_filters(queryset)
 
-        return queryset.select_related("category", "location", "collection", "size")
+        if "latest_status_from_changes" not in queryset.query.annotations:
+            latest_status = (
+                StatusChange.objects.filter(
+                    asset=OuterRef("pk"), new_status__isnull=False
+                )
+                .order_by("-status_date", "-created_at")
+                .values("new_status")[:1]
+            )
+            queryset = queryset.annotate(
+                latest_status_from_changes=Subquery(latest_status)
+            )
+
+        return queryset.select_related(
+            "category", "location", "collection", "size"
+        ).prefetch_related("attachments", "property_values__property")
 
     def _apply_numeric_range_filters(self, queryset):
         """Apply numeric range filters using proper numeric comparison."""
@@ -689,6 +703,14 @@ class AssetListView(LoginRequiredMixin, ListView):
         all_locs_list = list(all_locations)
         for root in root_locations:
             build_tree(root, all_locs_list)
+
+        locations_by_id = {loc.id: loc for loc in all_locs_list}
+        for loc in all_locs_list:
+            if loc.parent_id in locations_by_id:
+                loc.parent = locations_by_id[loc.parent_id]
+        for asset in context["object_list"]:
+            if asset.location_id in locations_by_id:
+                asset.location = locations_by_id[asset.location_id]
 
         context["location_groups"] = root_locations
 
