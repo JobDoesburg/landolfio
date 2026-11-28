@@ -13,7 +13,7 @@ from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 from django.views.generic.edit import DeleteView, UpdateView
 from django_drf_filepond.api import store_upload
-from django_drf_filepond.models import TemporaryUpload
+from django_drf_filepond.models import StoredUpload, TemporaryUpload
 
 from accounting.models.contact import Contact
 from inventory.models.asset import Asset, AssetStates
@@ -31,6 +31,9 @@ def get_locations_hierarchical():
     """Get locations sorted hierarchically by order field recursively."""
     all_locations = list(Location.objects.all())
     location_dict = {loc.id: loc for loc in all_locations}
+    for loc in all_locations:
+        if loc.parent_id:
+            loc.parent = location_dict.get(loc.parent_id)
 
     # Get ancestry chain order values for sorting
     def get_order_chain(location):
@@ -1066,6 +1069,17 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             max_order = asset.attachments.aggregate(Max("order"))["order__max"] or 0
 
             attachment = Attachment(asset=asset, order=max_order + 1)
+            stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
+            if stored_upload is not None:
+                tu.delete()
+                if asset.attachments.filter(
+                    attachment=stored_upload.file.name
+                ).exists():
+                    continue
+                attachment.attachment = stored_upload.file
+                attachment.save()
+                stored_uploads.append(upload_id)
+                continue
             try:
                 stored_upload = store_upload(
                     upload_id, attachments_directory_path(attachment, tu.upload_name)
@@ -1353,14 +1367,17 @@ class AttachmentReorderView(LoginRequiredMixin, View):
             data = json.loads(request.body)
             attachment_ids = data.get("attachment_ids", [])
 
-            # Update the order of each attachment
+            attachments = Attachment.objects.filter(
+                pk__in=attachment_ids, asset=asset
+            ).in_bulk()
+            to_update = []
             for index, attachment_id in enumerate(attachment_ids):
-                try:
-                    attachment = Attachment.objects.get(pk=attachment_id, asset=asset)
-                    attachment.order = index
-                    attachment.save()
-                except Attachment.DoesNotExist:
+                attachment = attachments.get(int(attachment_id))
+                if attachment is None:
                     continue
+                attachment.order = index
+                to_update.append(attachment)
+            Attachment.objects.bulk_update(to_update, ["order"])
 
             return JsonResponse({"success": True})
 
