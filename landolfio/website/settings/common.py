@@ -208,6 +208,17 @@ else:
     DJANGO_DRF_FILEPOND_FILE_STORE_PATH = os.path.join(MEDIA_ROOT, "stored_uploads")
 
 DJANGO_DRF_FILEPOND_UPLOAD_TMP = os.path.join(MEDIA_ROOT, "filepond-temp-uploads")
+DJANGO_DRF_FILEPOND_PERMISSION_CLASSES = {
+    endpoint: ["rest_framework.permissions.IsAuthenticated"]
+    for endpoint in (
+        "GET_FETCH",
+        "GET_LOAD",
+        "POST_PROCESS",
+        "GET_RESTORE",
+        "DELETE_REVERT",
+        "PATCH_PATCH",
+    )
+}
 
 NOTIFICATION_EMAIL = os.environ.get("NOTIFICATION_EMAIL", "contact@vofdoesburg.nl")
 

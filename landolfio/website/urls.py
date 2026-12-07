@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic.base import RedirectView
+from django_drf_filepond import urls as filepond_urls
 
 from website import views
 
@@ -11,7 +12,10 @@ urlpatterns = [
     path("accounts/", include("django.contrib.auth.urls")),
     path("moneybird/", include("moneybird.webhooks.urls")),
     path("api/accounting/", include("accounting.api.urls")),
-    path("fp/", include("django_drf_filepond.urls")),
+    path(
+        "fp/",
+        include([p for p in filepond_urls.urlpatterns if p.name != "fetch"]),
+    ),
     path("scan/", include("scantags.urls")),
     path("new/", include("inventory_frontend.urls")),
     path("admin/", RedirectView.as_view(url="/admin/"), name="admin"),
