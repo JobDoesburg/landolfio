@@ -9,6 +9,7 @@ from django.db.models import Max
 from django_drf_filepond.api import store_upload
 from django_drf_filepond.models import StoredUpload, TemporaryUpload
 
+from inventory.heic import convert_heic_upload
 from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment, attachments_directory_path
 
@@ -94,12 +95,13 @@ def store_filepond_attachment(asset, temporary_upload):
         Asset.objects.select_for_update().get(pk=asset.pk)
         stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
         if stored_upload is None:
+            upload_name = convert_heic_upload(temporary_upload)
             try:
                 with transaction.atomic():
                     stored_upload = store_upload(
                         upload_id,
                         attachments_directory_path(
-                            Attachment(asset=asset), temporary_upload.upload_name
+                            Attachment(asset=asset), upload_name
                         ),
                     )
             except IntegrityError:
