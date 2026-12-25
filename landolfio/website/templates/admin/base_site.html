@@ -1,60 +1,47 @@
 {% extends 'admin/base_site.html' %}
 {% load static i18n %}
 
+{% block title %}{% if title %}{{ title }} · {% endif %}Landolfio{% endblock %}
+
 {% block header %}
-    <div id="header">
+    <header id="header">
         <div id="branding">
-        {% block branding %}
-            <h1 id="site-name" style="white-space: nowrap;">
-                <a href="{% url 'admin:index' %}"><img src="{% static 'img/logo.svg' %}" height="30px" alt="Landolfio logo" style="margin-right: 10px"/>Landolfio</a>
-            </h1>
-        {% endblock %}
+            {% block branding %}
+                <a id="site-name" href="{% url 'inventory_frontend:dashboard' %}"><img src="{% static 'img/logo.png' %}" alt="Landolfio" height="38"></a>
+            {% endblock %}
         </div>
         {% if has_permission %}
             {% block quicklinks %}
-                <div style="padding: 5px;">
-                    <h4 style="text-align: center; margin-top: 0; margin-bottom: 0">
-                        <a href="{% url 'inventory_frontend:dashboard' %}" style="padding: 0 5px; white-space: nowrap;">🗂 {% trans 'Inventory' %}</a> /
-                        <a href="{% url 'admin:tickets_ticket_changelist' %}" style="padding: 0 5px; white-space: nowrap;"> 📝 {% trans 'Tickets' %}</a> /
-                        <a href="{% url 'admin:index' %}" style="padding: 0 5px; white-space: nowrap;">⚙️ {% trans 'Settings' %}</a>
-                    </h4>
-                </div>
+                {% url 'admin:tickets_ticket_changelist' as tickets_url %}
+                <nav id="main-links" aria-label="{% translate 'Main menu' %}">
+                    <a href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house"></i>{% translate "Overview" %}</a>
+                    <a href="{% url 'inventory_frontend:list' %}"><i class="fas fa-guitar"></i>{% translate "Inventory" %}</a>
+                    <a href="{{ tickets_url }}"{% if tickets_url in request.path %} class="active"{% endif %}><i class="fas fa-clipboard-list"></i>{% translate "Tickets" %}</a>
+                    <a href="{% url 'admin:index' %}"{% if tickets_url not in request.path %} class="active"{% endif %}><i class="fas fa-cog"></i>{% translate "Admin" %}</a>
+                </nav>
             {% endblock %}
         {% endif %}
         {% block usertools %}
-        {% if has_permission %}
-        <div id="user-tools">
-            {% block welcome-msg %}
-                {% translate 'Welcome,' %}
-                <strong>{% firstof user.get_short_name user.get_username %}</strong>.
-            {% endblock %}
-            {% block userlinks %}
-                <form id="logout-form" method="post" action="{% url 'admin:logout' %}">
-                    {% csrf_token %}
-                    <button type="submit">{% translate 'Log out' %}</button>
-                </form>
-            {% endblock %}
-        </div>
-        {% endif %}
+            {% if has_permission %}
+                <div id="user-tools">
+                    {% block userlinks %}
+                        <span id="user-name"><i class="fas fa-circle-user"></i>{% firstof user.get_short_name user.get_username %}</span>
+                        <a href="{% url 'password_change' %}"><i class="fas fa-key"></i>{% translate "Change password" %}</a>
+                        <form id="logout-form" method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit"><i class="fas fa-right-from-bracket"></i>{% translate "Log out" %}</button>
+                        </form>
+                    {% endblock %}
+                </div>
+            {% endif %}
         {% endblock %}
-    </div>
+    </header>
 {% endblock %}
-
 
 {% block extrastyle %}
     {{ block.super }}
     <link href="{% static "admin/css/vendor/select2/select2.css"%}" media="screen" rel="stylesheet">
     <link href="{% static "admin/css/autocomplete.css" %}" media="screen" rel="stylesheet">
-    <style>
-    h1:first-letter {
-        text-transform: uppercase;
-    }
-    @media (max-width: 1024px) {
-        #user-tools {
-            text-align: center !important;
-        }
-    }
-    </style>
 {% endblock %}
 
 {% block extrahead %}
@@ -75,5 +62,3 @@
     </script>
     <script src="{% static "js/sync_database_button.js" %}" defer></script>
 {% endblock %}
-
-{% block title %}Landolfio{% endblock %}

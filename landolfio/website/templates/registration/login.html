@@ -24,6 +24,7 @@
         {% include "registration/partials/show_password.html" %}
         <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-right-to-bracket me-2"></i>{% translate "Log in" %}</button>
     </form>
+    {% if not user.is_authenticated %}{% include "registration/partials/passkey_login.html" %}{% endif %}
 {% endblock %}
 
 {% block below %}

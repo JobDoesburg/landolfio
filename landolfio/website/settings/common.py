@@ -15,7 +15,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 INSTALLED_APPS = [
     "website",
-    "django.contrib.admin",
+    "website.admin_config.LandolfioAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -32,6 +32,8 @@ INSTALLED_APPS = [
     "django_tasks",
     "django_tasks_db",
     "django_scheduled_tasks",
+    "django_otp",
+    "django_otp_webauthn",
     "ninox_import",
     "accounting",
     "inventory",
@@ -52,6 +54,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
@@ -230,3 +233,12 @@ SITE_ID = 1
 
 # Authentication settings
 LOGIN_REDIRECT_URL = "inventory_frontend:dashboard"
+
+AUTHENTICATION_BACKENDS = [
+    "django.contrib.auth.backends.ModelBackend",
+    "django_otp_webauthn.backends.WebAuthnBackend",
+]
+
+OTP_WEBAUTHN_RP_NAME = "Landolfio"
+OTP_WEBAUTHN_RP_ID_CALLABLE = "website.passkeys.relying_party_id"
+OTP_WEBAUTHN_HELPER_CLASS = "website.passkeys.PasskeyHelper"

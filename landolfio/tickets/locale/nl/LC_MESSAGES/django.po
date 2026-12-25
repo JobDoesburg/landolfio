@@ -80,8 +80,8 @@ msgid "Not overdue"
 msgstr "Niet verlopen"
 
 #: tickets/apps.py:8
-msgid "📝 Tickets"
-msgstr "📝 Tickets"
+msgid "Tickets"
+msgstr "Tickets"
 
 #: tickets/models.py:14
 msgid "name"

@@ -68,6 +68,8 @@ CSRF_COOKIE_SECURE = True
 # see: https://docs.djangoproject.com/en/4.0/ref/settings/#csrf-trusted-origins
 CSRF_TRUSTED_ORIGINS = ["https://" + host for host in ALLOWED_HOSTS]
 
+OTP_WEBAUTHN_ALLOWED_ORIGINS = CSRF_TRUSTED_ORIGINS
+
 MONEYBIRD_WEBHOOK_SITE_DOMAIN = "https://" + ALLOWED_HOSTS[0]
 BASE_URL = MONEYBIRD_WEBHOOK_SITE_DOMAIN
 

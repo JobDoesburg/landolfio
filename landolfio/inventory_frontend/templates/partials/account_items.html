@@ -5,6 +5,7 @@
 {% endif %}
 <h2 class="dropdown-header">{% blocktranslate with name=user.get_username %}Logged in as {{ name }}{% endblocktranslate %}</h2>
 <a class="dropdown-item" href="{% url 'password_change' %}"><i class="fas fa-key fa-fw me-2"></i>{% translate "Change password" %}</a>
+<a class="dropdown-item" href="{% url 'passkeys' %}"><i class="fas fa-fingerprint fa-fw me-2"></i>{% translate "Passkeys" %}</a>
 <form action="{% url 'logout' %}" method="post">
     {% csrf_token %}
     <button type="submit" class="dropdown-item"><i class="fas fa-right-from-bracket fa-fw me-2"></i>{% translate "Log out" %}</button>

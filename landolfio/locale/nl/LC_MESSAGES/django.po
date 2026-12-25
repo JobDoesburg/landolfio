@@ -1231,7 +1231,7 @@ msgid "Change listing price"
 msgstr "Vraagprijs wijzigen"
 
 #: inventory_frontend/templates/partials/selection_bar.html:66
-msgid "Change"
+msgid "Kind of change"
 msgstr "Soort wijziging"
 
 #: inventory_frontend/templates/partials/selection_bar.html:67

@@ -19,8 +19,8 @@ msgstr ""
 "X-Generator: Poedit 3.2.2\n"
 
 #: scantags/apps.py:8
-msgid "🔖 Scan tags"
-msgstr "🔖 Scantags"
+msgid "Scan tags"
+msgstr "Scantags"
 
 #: scantags/models.py:18
 #, python-brace-format

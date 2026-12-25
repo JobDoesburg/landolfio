@@ -1,6 +1,11 @@
 from django import forms
+from django.contrib import admin
 from django.contrib.admin.widgets import SELECT2_TRANSLATIONS
 from django.utils.translation import get_language
+from django_otp_webauthn.admin import WebAuthnCredentialAdmin
+from django_otp_webauthn.models import WebAuthnCredential
+
+admin.site.register(WebAuthnCredential, WebAuthnCredentialAdmin)
 
 
 class AutocompleteFilterMixin:

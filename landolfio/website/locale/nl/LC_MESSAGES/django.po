@@ -34,14 +34,6 @@ msgstr "Inventaris"
 msgid "Tickets"
 msgstr "Tickets"
 
-#: website/templates/admin/base_site.html:19
-msgid "Settings"
-msgstr "Instellingen"
-
-#: website/templates/admin/base_site.html:28
-msgid "Welcome,"
-msgstr "Welkom,"
-
 #: website/templates/email/email.html:15 website/templates/email/email.txt:3
 msgid "This email was automatically sent by"
 msgstr "Deze e-mail werd automatisch verzonden door"
@@ -184,6 +176,136 @@ msgstr "Je gebruikersnaam is %(username)s."
 #: website/templates/registration/password_reset_email.html:9
 msgid "Did you not ask for this? Then you can ignore this email, your password stays the same."
 msgstr "Heb je dit niet aangevraagd? Dan kun je deze e-mail negeren, je wachtwoord blijft hetzelfde."
+
+#: website/passkeys.py:7
+msgid "Apple (iPhone, iPad or Mac)"
+msgstr "Apple (iPhone, iPad of Mac)"
+
+#: website/passkeys.py:8
+msgid "Google (Android or Chrome)"
+msgstr "Google (Android of Chrome)"
+
+#: website/passkeys.py:9
+msgid "Chrome on Mac"
+msgstr "Chrome op Mac"
+
+#: website/passkeys.py:21
+msgid "This password is not correct."
+msgstr "Dit wachtwoord klopt niet."
+
+#: website/views.py:86
+msgid "The passkey is added. You can log in with it from now on."
+msgstr "De passkey is toegevoegd. Je kunt er vanaf nu mee inloggen."
+
+#: website/views.py:55
+msgid "The passkey is removed."
+msgstr "De passkey is verwijderd."
+
+#: website/templates/registration/partials/passkey_login.html:3
+msgid "or"
+msgstr "of"
+
+#: website/templates/registration/partials/passkey_login.html:5
+msgid "Log in with a passkey"
+msgstr "Inloggen met een passkey"
+
+#: website/templates/registration/partials/passkey_errors.html:2
+msgid "That did not work, or you cancelled it. Please try again."
+msgstr "Dat is niet gelukt, of je hebt het geannuleerd. Probeer het opnieuw."
+
+#: website/templates/registration/partials/passkey_errors.html:3
+msgid "This device already has a passkey for your account."
+msgstr "Op dit apparaat staat al een passkey voor je account."
+
+#: website/templates/registration/partials/passkey_errors.html:4
+msgid "This passkey is not known here anymore. Log in with your password."
+msgstr "Deze passkey is hier niet meer bekend. Log in met je wachtwoord."
+
+#: website/templates/registration/partials/passkey_errors.html:6
+msgid "Something went wrong. Please try again, or use your password."
+msgstr "Er ging iets mis. Probeer het opnieuw, of gebruik je wachtwoord."
+
+#: website/templates/registration/passkeys.html:4
+msgid "Passkeys"
+msgstr "Passkeys"
+
+#: website/templates/registration/passkeys.html:9
+msgid "With a passkey you log in with your fingerprint, face or the PIN of your device. You no longer have to type your password."
+msgstr "Met een passkey log je in met je vingerafdruk, je gezicht of de pincode van je apparaat. Je hoeft je wachtwoord dan niet meer te typen."
+
+#: website/templates/registration/passkeys.html:16
+#, python-format
+msgid "Added on %(date)s"
+msgstr "Toegevoegd op %(date)s"
+
+#: website/templates/registration/passkeys.html:17
+#, python-format
+msgid "Last used on %(date)s"
+msgstr "Laatst gebruikt op %(date)s"
+
+#: website/templates/registration/passkeys.html:17
+msgid "Not used yet"
+msgstr "Nog niet gebruikt"
+
+#: website/templates/registration/passkeys.html:20
+msgid "Are you sure you want to remove this passkey? You can no longer log in with it."
+msgstr "Weet je zeker dat je deze passkey wilt verwijderen? Je kunt er dan niet meer mee inloggen."
+
+#: website/templates/registration/passkeys.html:22
+msgid "Remove"
+msgstr "Verwijderen"
+
+#: website/templates/registration/passkeys.html:30
+msgid "Your password, as a check"
+msgstr "Je wachtwoord, ter controle"
+
+#: website/templates/registration/passkeys.html:36
+msgid "Add another one"
+msgstr "Nog een toevoegen"
+
+#: website/templates/registration/passkeys.html:36
+msgid "Add a passkey"
+msgstr "Passkey toevoegen"
+
+#: website/templates/registration/passkeys.html:38
+msgid "This browser does not support passkeys. Update your browser, or use another device."
+msgstr "Deze browser ondersteunt geen passkeys. Werk je browser bij, of gebruik een ander apparaat."
+
+#: website/admin_site.py:18
+msgid "Scheduled tasks"
+msgstr "Geplande taken"
+
+#: website/admin_site.py:19
+msgid "Background tasks"
+msgstr "Achtergrondtaken"
+
+#: website/admin_site.py:31
+msgid "Admin"
+msgstr "Beheer"
+
+#: website/templates/admin/base_site.html:16
+msgid "Main menu"
+msgstr "Hoofdmenu"
+
+#: website/templates/admin/base_site.html:17
+msgid "Overview"
+msgstr "Overzicht"
+
+#. Names from django-otp-webauthn
+msgid "WebAuthn credential"
+msgstr "passkey"
+
+msgid "WebAuthn credentials"
+msgstr "passkeys"
+
+#. Missing in the Dutch translation of Django
+msgid "- Select an option -"
+msgstr "- Kies een optie -"
+
+#. Missing in the Dutch translation of Django
+#, python-format
+msgid "Filter by %(field_name)s"
+msgstr "Filteren op %(field_name)s"
 
 #~ msgid "⚖️ journal document lines"
 #~ msgstr "⚖️ boekregels"

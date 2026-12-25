@@ -39,8 +39,8 @@ msgid "The database was successfully updated."
 msgstr "De database is succesvol geüpdate."
 
 #: accounting/apps.py:8
-msgid "⚖️ Accounting"
-msgstr "⚖️ Boekhouding"
+msgid "Accounting"
+msgstr "Boekhouding"
 
 #: accounting/models/contact.py:17
 msgid "Recurring"

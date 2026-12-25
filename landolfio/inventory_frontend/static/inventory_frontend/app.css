@@ -1236,3 +1236,28 @@ body.auth-page {
     background: var(--app-bg);
     color: var(--app-muted);
 }
+
+.auth-or {
+    align-items: center;
+    color: var(--app-muted);
+    display: flex;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.auth-or::before,
+.auth-or::after {
+    border-top: 1px solid var(--app-border);
+    content: '';
+    flex: 1;
+}
+
+.passkey {
+    align-items: center;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+}

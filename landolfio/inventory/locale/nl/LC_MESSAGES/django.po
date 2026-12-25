@@ -120,8 +120,8 @@ msgid "Image"
 msgstr "Afbeelding"
 
 #: inventory/apps.py:8
-msgid "🗂 Inventory"
-msgstr "🗂 Inventaris"
+msgid "Inventory"
+msgstr "Inventaris"
 
 #: inventory/models/asset.py:39 inventory/models/asset.py:67
 msgid "unknown"
@@ -761,9 +761,6 @@ msgstr "statustypen"
 
 #~ msgid "Add asset"
 #~ msgstr "Eigendom toevoegen"
-
-#~ msgid "Inventory"
-#~ msgstr "Inventaris"
 
 #~ msgid "Recently created assets"
 #~ msgstr "Recent aangemaakte eigendommen"

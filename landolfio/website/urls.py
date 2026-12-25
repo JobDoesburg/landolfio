@@ -4,12 +4,42 @@ from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic.base import RedirectView
 from django_drf_filepond import urls as filepond_urls
+from django_otp_webauthn.views import (
+    BeginCredentialAuthenticationView,
+    CompleteCredentialAuthenticationView,
+)
 
 from website import views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
+    path("accounts/passkeys/", views.PasskeyListView.as_view(), name="passkeys"),
+    path(
+        "accounts/passkeys/<int:pk>/delete/",
+        views.PasskeyDeleteView.as_view(),
+        name="passkey_delete",
+    ),
+    path(
+        "accounts/passkeys/add/begin/",
+        views.PasskeyBeginRegistrationView.as_view(),
+        name="passkey_add_begin",
+    ),
+    path(
+        "accounts/passkeys/add/complete/",
+        views.PasskeyCompleteRegistrationView.as_view(),
+        name="passkey_add_complete",
+    ),
+    path(
+        "accounts/passkeys/login/begin/",
+        BeginCredentialAuthenticationView.as_view(),
+        name="passkey_login_begin",
+    ),
+    path(
+        "accounts/passkeys/login/complete/",
+        CompleteCredentialAuthenticationView.as_view(),
+        name="passkey_login_complete",
+    ),
     path("moneybird/", include("moneybird.webhooks.urls")),
     path("api/accounting/", include("accounting.api.urls")),
     path(

@@ -1,0 +1,6 @@
+{% load i18n %}
+<div class="alert alert-warning" role="alert" data-passkey-error="NotAllowedError" hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "That did not work, or you cancelled it. Please try again." %}</div>
+<div class="alert alert-warning" role="alert" data-passkey-error="InvalidStateError" hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "This device already has a passkey for your account." %}</div>
+<div class="alert alert-warning" role="alert" data-passkey-error="credential_not_found" hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "This passkey is not known here anymore. Log in with your password." %}</div>
+<div class="alert alert-warning" role="alert" data-passkey-error="incorrect_password" hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "This password is not correct." %}</div>
+<div class="alert alert-warning" role="alert" data-passkey-error="other" hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "Something went wrong. Please try again, or use your password." %}</div>

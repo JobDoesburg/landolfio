@@ -1,0 +1,41 @@
+{% extends "auth.html" %}
+{% load i18n django_bootstrap5 %}
+
+{% block title %}{% translate "Passkeys" %} · {% endblock %}
+
+{% block heading %}{% translate "Passkeys" %}{% endblock %}
+
+{% block content %}
+    <p>{% translate "With a passkey you log in with your fingerprint, face or the PIN of your device. You no longer have to type your password." %}</p>
+    {% for passkey in passkeys %}
+        <div class="passkey">
+            <i class="fas fa-fingerprint fa-lg fa-fw"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ passkey.provider }}</div>
+                <div class="small text-secondary">
+                    {% blocktranslate with date=passkey.created_at|date:"d-m-Y" %}Added on {{ date }}{% endblocktranslate %}<br>
+                    {% if passkey.last_used_at %}{% blocktranslate with date=passkey.last_used_at|date:"d-m-Y" %}Last used on {{ date }}{% endblocktranslate %}{% else %}{% translate "Not used yet" %}{% endif %}
+                </div>
+                <form action="{% url 'passkey_delete' passkey.pk %}" method="post" data-confirm="{% translate 'Are you sure you want to remove this passkey? You can no longer log in with it.' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-light btn-sm mt-2"><i class="fas fa-trash me-2"></i>{% translate "Remove" %}</button>
+                </form>
+            </div>
+        </div>
+    {% endfor %}
+    <form method="post" data-passkey-add data-begin="{% url 'passkey_add_begin' %}" data-complete="{% url 'passkey_add_complete' %}" hidden>
+        {% csrf_token %}
+        <input type="text" autocomplete="username" value="{{ user.get_username }}" hidden>
+        {% include "registration/partials/passkey_errors.html" %}
+        <label for="id_password" class="form-label">{% translate "Your password, as a check" %}</label>
+        <div class="input-group mb-3">
+            <span class="input-group-text"><i class="fas fa-lock fa-fw"></i></span>
+            <input type="password" name="password" id="id_password" class="form-control" autocomplete="current-password" required>
+        </div>
+        {% include "registration/partials/show_password.html" %}
+        <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-plus me-2"></i>{% if passkeys %}{% translate "Add another one" %}{% else %}{% translate "Add a passkey" %}{% endif %}</button>
+    </form>
+    <div class="alert alert-warning mb-0" data-passkey-unsupported hidden><i class="fas fa-triangle-exclamation me-2"></i>{% translate "This browser does not support passkeys. Update your browser, or use another device." %}</div>
+{% endblock %}
+
+{% block below %}{% include "registration/partials/to_overview.html" with button_class="btn-link" %}{% endblock %}
