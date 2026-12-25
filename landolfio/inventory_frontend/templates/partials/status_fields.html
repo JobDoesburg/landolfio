@@ -31,6 +31,17 @@
         <input type="hidden" name="contact_id">
     </div>
 {% endif %}
+{% if 'photos' in action.fields and photos %}
+    <fieldset class="mb-3">
+        <legend class="form-label fs-6"><i class="fas fa-images fa-fw text-secondary me-1"></i>{% translate "Are the photos still good?" %}</legend>
+        <div class="photo-strip mb-2">{% for photo in photos|slice:":5" %}<img src="{{ photo.thumbnail_url }}" alt="" loading="lazy">{% endfor %}</div>
+        <div class="photo-choice">
+            <input type="radio" class="btn-check" name="photos" value="good" id="{{ action.id }}-photos-good" autocomplete="off"><label class="btn btn-light" for="{{ action.id }}-photos-good"><i class="fas fa-check me-2"></i>{% translate "Still good" %}</label>
+            <input type="radio" class="btn-check" name="photos" value="new" id="{{ action.id }}-photos-new" autocomplete="off"><label class="btn btn-light" for="{{ action.id }}-photos-new"><i class="fas fa-camera me-2"></i>{% translate "New ones needed" %}</label>
+            <input type="radio" class="btn-check" name="photos" value="" id="{{ action.id }}-photos-later" autocomplete="off" checked><label class="btn btn-light" for="{{ action.id }}-photos-later"><i class="fas fa-clock me-2"></i>{% translate "Check later" %}</label>
+        </div>
+    </fieldset>
+{% endif %}
 {% if 'location' in action.fields %}
     <div class="mb-3" data-status-location>
         <label class="form-label" for="{{ action.id }}-location"><i class="fas fa-location-dot fa-fw text-secondary me-1"></i>{% translate "Location" %}</label>

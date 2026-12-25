@@ -1106,10 +1106,6 @@ msgstr "Foto's en bestanden"
 msgid "Download selection"
 msgstr "Selectie downloaden"
 
-#: inventory_frontend/templates/partials/photo_panel.html:8
-msgid "This instrument was returned recently and has no new photos yet."
-msgstr "Dit instrument is pas teruggekomen en heeft nog geen nieuwe foto's."
-
 #: inventory_frontend/templates/partials/photo_panel.html:16
 msgid "Are you sure you want to delete this attachment?"
 msgstr "Weet je zeker dat je deze bijlage wilt verwijderen?"
@@ -1155,10 +1151,6 @@ msgstr "Label scannen"
 msgid "New instrument"
 msgstr "Nieuw instrument"
 
-#: inventory_frontend/templates/partials/photo_picker.html:16
-msgid "Returned, no new photos yet"
-msgstr "Teruggekomen, nog geen nieuwe foto's"
-
 #: inventory_frontend/templates/partials/photo_picker.html:22
 msgid "In house, no photos at all"
 msgstr "In huis, nog helemaal geen foto's"
@@ -1194,11 +1186,6 @@ msgstr "Foto's van dit instrument"
 #: inventory_frontend/templates/partials/photo_session.html:19
 msgid "There are no photos yet."
 msgstr "Er zijn nog geen foto's."
-
-#: inventory_frontend/templates/partials/photo_todo.html:7
-#, python-format
-msgid "returned %(date)s"
-msgstr "terug sinds %(date)s"
 
 #: inventory_frontend/templates/partials/selection_bar.html:4
 msgid "selected"
@@ -2087,6 +2074,81 @@ msgstr "Het ticket is opgeslagen."
 #: inventory_frontend/views/tickets.py:360
 msgid "Reopen the ticket first to change it."
 msgstr "Heropen het ticket eerst om het te wijzigen."
+
+#: inventory_frontend/filters.py:53
+msgid "New photos needed"
+msgstr "Nieuwe foto's nodig"
+
+#: inventory_frontend/templates/partials/photo_panel.html:24
+msgid "Needs new photos"
+msgstr "Heeft nieuwe foto's nodig"
+
+#: inventory_frontend/forms.py:192
+msgid "Still good"
+msgstr "Zijn nog goed"
+
+#: inventory_frontend/forms.py:193
+msgid "New ones needed"
+msgstr "Nieuwe nodig"
+
+#: inventory_frontend/forms.py:194
+msgid "Check later"
+msgstr "Later controleren"
+
+#: inventory_frontend/templates/dashboard.html:57
+msgid "Check photos"
+msgstr "Foto's controleren"
+
+#: inventory_frontend/templates/partials/photo_check.html:21
+msgid "Photos are still good"
+msgstr "Foto's zijn nog goed"
+
+#: inventory_frontend/templates/partials/photo_check.html:5
+msgid "The photos are still good"
+msgstr "De foto's zijn nog goed"
+
+#: inventory_frontend/templates/partials/status_fields.html:36
+msgid "Are the photos still good?"
+msgstr "Zijn de foto's nog goed?"
+
+#: inventory_frontend/templates/partials/photo_picker.html:14
+msgid "These instruments were returned. Are the photos still good?"
+msgstr "Deze instrumenten zijn teruggekomen. Zijn de foto's nog goed?"
+
+#: inventory_frontend/templates/partials/photo_panel.html:12
+#, python-format
+msgid "Returned on %(date)s. Are the photos still good?"
+msgstr "Teruggekomen op %(date)s. Zijn de foto's nog goed?"
+
+#: inventory_frontend/templates/partials/photo_check.html:19
+#, python-format
+msgid "Returned on %(date)s"
+msgstr "Teruggekomen op %(date)s"
+
+#: inventory_frontend/templates/partials/photo_check.html:19
+#, python-format
+msgid "photos from %(date)s"
+msgstr "foto's van %(date)s"
+
+#: inventory_frontend/templates/partials/photo_check.html:6
+msgid "Take photos now"
+msgstr "Nu foto's maken"
+
+#: inventory_frontend/templates/partials/photo_session.html:21
+msgid "Then you do not have to take new ones."
+msgstr "Dan hoef je geen nieuwe te maken."
+
+#: inventory_frontend/views/photos.py:150
+msgid "Saved: the photos are still good."
+msgstr "Opgeslagen: de foto's zijn nog goed."
+
+#: inventory_frontend/views/photos.py:151
+msgid "Saved: this instrument needs new photos."
+msgstr "Opgeslagen: dit instrument heeft nieuwe foto's nodig."
+
+#: inventory_frontend/views/photos.py:152
+msgid "Saved: no new photos are needed."
+msgstr "Opgeslagen: er zijn geen nieuwe foto's nodig."
 
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"

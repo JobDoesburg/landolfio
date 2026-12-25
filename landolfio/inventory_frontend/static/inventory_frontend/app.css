@@ -1014,6 +1014,108 @@ div.main-photo {
     padding-top: 0.8rem;
 }
 
+.photo-checks {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 23rem), 1fr));
+}
+
+.photo-check {
+    border: 1px solid var(--app-border);
+    border-radius: 0.6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.85rem;
+}
+
+.photo-check-done {
+    align-items: center;
+    align-self: start;
+    background: var(--app-bg);
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.photo-check-photos {
+    display: grid;
+    gap: 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.photo-check-photos a:not([hidden]) {
+    display: block;
+    position: relative;
+}
+
+.photo-check-photos img {
+    aspect-ratio: 3 / 4;
+    background: #efeae4;
+    border-radius: 0.4rem;
+    display: block;
+    object-fit: cover;
+    width: 100%;
+}
+
+.photo-check-more {
+    background: rgba(29, 25, 22, 0.75);
+    border-radius: 0.35rem;
+    bottom: 0.35rem;
+    color: #fff;
+    font-size: 0.85rem;
+    padding: 0.1rem 0.45rem;
+    position: absolute;
+    right: 0.35rem;
+}
+
+.photo-check-actions {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+    margin-top: auto;
+}
+
+.photo-question {
+    background: var(--app-accent-soft);
+    border-radius: 0.6rem;
+    padding: 0.85rem;
+}
+
+.photo-strip {
+    display: flex;
+    gap: 0.4rem;
+}
+
+.photo-strip img {
+    background: #efeae4;
+    border-radius: 0.35rem;
+    height: 5rem;
+    min-width: 0;
+    object-fit: cover;
+    width: 4.5rem;
+}
+
+.photo-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.photo-choice .btn {
+    flex: 1 1 auto;
+}
+
+.btn-check:checked + .btn-light {
+    background: var(--app-accent-soft);
+    border-color: var(--app-accent);
+    color: var(--app-accent-dark);
+}
+
+#to-photograph {
+    scroll-margin-top: 5rem;
+}
+
 .photo-tiles {
     display: grid;
     gap: 0.6rem;

@@ -38,6 +38,9 @@ class Attachment(models.Model):
     upload_date = models.DateField(
         auto_now_add=True, verbose_name=_("upload date"), max_length=255
     )
+    created_at = models.DateTimeField(
+        auto_now_add=True, null=True, verbose_name=_("created at")
+    )
     order = models.PositiveIntegerField(
         default=0,
         verbose_name=_("order"),

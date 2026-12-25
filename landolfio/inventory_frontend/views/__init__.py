@@ -36,7 +36,7 @@ from .moneybird import (
     AssetUnlinkMoneybirdView,
     AssetUpdateMoneybirdView,
 )
-from .photos import PhotoPickerView, PhotoSessionView
+from .photos import PhotoPickerView, PhotoReviewView, PhotoSessionView
 from .tickets import (
     TicketCreateView,
     TicketDetailView,
@@ -79,6 +79,7 @@ __all__ = [
     "LocationDetailView",
     "LocationListView",
     "PhotoPickerView",
+    "PhotoReviewView",
     "PhotoSessionView",
     "PropertyValueAutocompleteView",
     "PublicIndexView",

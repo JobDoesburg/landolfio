@@ -50,6 +50,7 @@ WARNINGS = {
     "non_commerce_linked": gettext_lazy("Non-commerce in Moneybird"),
     "missing_sources": gettext_lazy("Missing sources"),
     "no_photos": gettext_lazy("No photos"),
+    "new_photos": gettext_lazy("New photos needed"),
     "no_price": gettext_lazy("No price"),
     "no_location": gettext_lazy("No location"),
 }
@@ -218,6 +219,12 @@ def warning_condition(warning):
         )
     if warning == "no_photos":
         return ~Exists(get_photos(asset=OuterRef("pk")))
+    if warning == "new_photos":
+        return Q(new_photos_needed_since__isnull=False) & ~Exists(
+            get_photos(
+                asset=OuterRef("pk"), created_at__gt=OuterRef("new_photos_needed_since")
+            )
+        )
     if warning == "no_price":
         return Q(listing_price__isnull=True) | Q(listing_price=0)
     if warning == "no_location":

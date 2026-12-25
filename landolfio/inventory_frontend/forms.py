@@ -8,7 +8,7 @@ from accounting.models.contact import Contact
 from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
 from inventory.models.location import Location, get_location_tree
 from inventory.models.status_type import get_status_labels
-from inventory.services import change_status
+from inventory.services import change_status, review_photos
 from new_customers.models import NewCustomer
 from new_rental_customers.models import NewRentalCustomer
 from tickets.models import Ticket, TicketType
@@ -186,6 +186,15 @@ class StatusChangeForm(forms.Form):
         widget=forms.Textarea(attrs={"class": "form-control", "rows": 3}),
         label=_("Comments"),
     )
+    photos = forms.ChoiceField(
+        required=False,
+        choices=[
+            ("good", _("Still good")),
+            ("new", _("New ones needed")),
+            ("", _("Check later")),
+        ],
+        label=_("Photos"),
+    )
     sync_to_moneybird = forms.BooleanField(
         required=False,
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
@@ -244,6 +253,8 @@ class StatusChangeForm(forms.Form):
             location=data["location"],
             location_nr=data["location_nr"],
         )
+        if data["photos"]:
+            review_photos(asset, data["photos"], data["status_date"])
         return not data["new_status"] or asset.current_status == data["new_status"]
 
 

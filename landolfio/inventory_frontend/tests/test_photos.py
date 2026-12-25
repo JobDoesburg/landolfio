@@ -39,10 +39,32 @@ class PhotoFlowTest(FrontendTestCase):
 
     def _get_todo(self):
         context = self.client.get(self.url("photos")).context
-        return (
-            [asset.name for asset in context["returned"]],
-            [asset.name for asset in context["without_photos"]],
+        return tuple(
+            [asset.name for asset in context[name]]
+            for name in ("to_check", "needing_photos", "without_photos")
         )
+
+    def _create_returned_asset(self, name="V3", days=0):
+        returned = self.create_asset(name, status="issued_rent")
+        old = Attachment.objects.create(asset=returned, attachment="old.jpg", order=1)
+        Attachment.objects.filter(pk=old.pk).update(
+            upload_date=date(2026, 1, 1), created_at=None
+        )
+        returned.create_status_change(
+            new_status="available", status_date=date.today() - timedelta(days=days)
+        )
+        return returned
+
+    def _review(self, asset, decision, **headers):
+        return self.client.post(
+            self.url("photo_review", asset.pk), {"decision": decision}, **headers
+        )
+
+    def _get_photo_names(self, asset):
+        return [
+            "old" if photo.attachment.name == "old.jpg" else photo.filename[3:6]
+            for photo in asset.attachments.all()
+        ]
 
     def test_upload_and_delete(self):
         Attachment.objects.create(asset=self.asset, attachment="old.jpg", order=3)
@@ -82,29 +104,127 @@ class PhotoFlowTest(FrontendTestCase):
         returned = self.create_asset("V3", status="issued_rent")
         Attachment.objects.create(asset=returned, attachment="old.jpg")
         Attachment.objects.update(upload_date=date(2026, 1, 1))
-        self.assertEqual(self._get_todo(), ([], ["V1"]))
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
         returned.create_status_change(
             new_status="under_review", status_date=date.today()
         )
         returned.create_status_change(new_status="available", status_date=date.today())
-        self.assertEqual(self._get_todo(), (["V3"], ["V1"]))
-        self.assertEqual(
-            self.client.get(self.url("dashboard")).context["photo_count"], 2
-        )
-        detail_url = self.url("detail", returned.pk)
-        self.assertTrue(self.client.get(detail_url).context["needs_photos"])
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+        context = self.client.get(self.url("dashboard")).context
+        self.assertEqual((context["photo_check_count"], context["photo_count"]), (1, 1))
+        context = self.client.get(self.url("detail", returned.pk)).context
+        self.assertEqual(context["photos_to_check"], returned)
+        self.assertFalse(context["needs_photos"])
         Attachment.objects.create(asset=returned, attachment="new.jpg")
-        self.assertEqual(self._get_todo(), ([], ["V1"]))
-        self.assertFalse(self.client.get(detail_url).context["needs_photos"])
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
+        context = self.client.get(self.url("detail", returned.pk)).context
+        self.assertIsNone(context["photos_to_check"])
 
-    def test_long_ago_returned_assets_are_not_listed(self):
-        returned = self.create_asset("V3", status="issued_rent")
-        Attachment.objects.create(asset=returned, attachment="old.jpg")
-        Attachment.objects.update(upload_date=date(2026, 1, 1))
-        returned.create_status_change(
-            new_status="available", status_date=date.today() - timedelta(days=31)
+    def test_returned_assets_stay_listed_until_checked(self):
+        returned = self._create_returned_asset(days=300)
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+        self.assertContains(
+            self.client.get(self.url("photo_session", returned.pk)), 'value="good"'
         )
-        self.assertEqual(self._get_todo(), ([], ["V1"]))
+        response = self._review(returned, "good")
+        self.assertRedirects(response, self.url("detail", returned.pk))
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
+        returned.create_status_change(
+            new_status="issued_rent", status_date=date.today() + timedelta(days=5)
+        )
+        returned.create_status_change(
+            new_status="available", status_date=date.today() + timedelta(days=9)
+        )
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+
+    def test_returned_assets_without_photos_only_need_photos(self):
+        self._create_returned_asset().attachments.all().delete()
+        self.assertEqual(self._get_todo(), ([], [], ["V3", "V1"]))
+
+    def test_check_from_the_list(self):
+        returned = self._create_returned_asset()
+        response = self._review(returned, "good", **HTMX)
+        self.assertContains(response, "undo")
+        self.assertContains(response, 'hx-swap-oob="true">0<')
+        response = self._review(returned, "undo", **HTMX)
+        self.assertContains(response, 'hx-swap-oob="true">1<')
+        self.assertContains(response, "photo-check-photos")
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+        response = self._review(returned, "new", **HTMX)
+        self.assertContains(response, self.url("photo_session", returned.pk))
+        self.assertEqual(self._get_todo(), ([], ["V3"], ["V1"]))
+        self._review(returned, "undo", **HTMX)
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+        self._review(returned, "wrong", **HTMX)
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+
+    def test_new_photos_come_before_the_old_ones(self):
+        returned = self._create_returned_asset()
+        url = self.url("photo_session", returned.pk)
+        for name in ("aaa", "bbb"):
+            self.client.post(url, {"photo": image_file(f"{name}.jpg")})
+        self.assertEqual(self._get_photo_names(returned), ["aaa", "bbb", "old"])
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
+        for photo in returned.attachments.exclude(attachment="old.jpg"):
+            photo.delete()
+        self.assertEqual(self._get_todo(), ([], ["V3"], ["V1"]))
+
+    def test_order_does_not_change_if_the_photos_are_still_good(self):
+        returned = self._create_returned_asset()
+        self._review(returned, "good")
+        self.client.post(
+            self.url("photo_session", returned.pk), {"photo": image_file("aaa.jpg")}
+        )
+        self.assertEqual(self._get_photo_names(returned), ["old", "aaa"])
+
+    def test_other_files_are_not_new_photos(self):
+        returned = self._create_returned_asset()
+        response = self.client.post(
+            self.url("photo_session", returned.pk),
+            {"photo": SimpleUploadedFile("a.jpg", b"no photo")},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
+
+    def test_tick_that_new_photos_are_needed(self):
+        rented = self.create_asset("V2", status="issued_rent")
+        Attachment.objects.create(asset=rented, attachment="old.jpg")
+        detail_url = self.url("detail", rented.pk)
+        self._review(rented, "new")
+        context = self.client.get(detail_url).context
+        self.assertTrue(context["needs_new_photos"])
+        self.assertFalse(context["needs_photos"])
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
+        self.assertEqual(self.get_names({"warning": "new_photos"}), ["V2"])
+        rented.create_status_change(new_status="available", status_date=date.today())
+        self.assertEqual(self._get_todo(), ([], ["V2"], ["V1"]))
+        self.assertTrue(self.client.get(detail_url).context["needs_photos"])
+        self._review(rented, "not_needed")
+        self.assertEqual(self.get_names({"warning": "new_photos"}), [])
+
+    def test_choose_when_taking_back(self):
+        for photos, expected in (
+            ("good", ([], [], ["V1"])),
+            ("new", ([], ["V2"], ["V1"])),
+            ("", (["V2"], [], ["V1"])),
+        ):
+            with self.subTest(photos):
+                Asset.objects.filter(name="V2").delete()
+                rented = self.create_asset("V2", status="issued_rent")
+                Attachment.objects.create(asset=rented, attachment="old.jpg")
+                Attachment.objects.update(upload_date=date(2026, 1, 1))
+                url = self.url("detail", rented.pk)
+                self.assertContains(self.client.get(url), 'name="photos"')
+                self.client.post(
+                    url,
+                    {
+                        "action": "create_status_change",
+                        "new_status": "available",
+                        "status_date": "2026-12-01",
+                        "photos": photos,
+                    },
+                )
+                self.assertEqual(self._get_todo(), expected)
 
     def test_scan(self):
         tag = ScanTag.objects.create(asset=self.asset)

@@ -13,6 +13,14 @@
     </div>
     <section class="panel">
         <h2 class="panel-title">{% translate "Photos of this instrument" %}</h2>
+        {% if to_check %}
+            <form method="post" action="{% url 'inventory_frontend:photo_review' asset.pk %}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{% url 'inventory_frontend:photos' %}">
+                <button type="submit" class="btn btn-light" name="decision" value="good"><i class="fas fa-check me-2"></i>{% translate "Photos are still good" %}</button>
+                <span class="small text-secondary">{% translate "Then you do not have to take new ones." %}</span>
+            </form>
+        {% endif %}
         <div class="photo-tiles" data-photo-tiles>
             {% for photo in asset.photos %}<a class="photo-tile" href="{{ photo.attachment.url }}" target="_blank"><img src="{{ photo.thumbnail_url }}" alt="{{ photo.filename }}" loading="lazy"><span>{{ photo.upload_date|date:"d-m-Y" }}</span></a>{% endfor %}
         </div>

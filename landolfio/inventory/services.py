@@ -76,7 +76,7 @@ def find_unique_unlinked_asset_for_moneybird_name(
 def store_filepond_attachment(asset, temporary_upload):
     upload_id = temporary_upload.upload_id
     with transaction.atomic():
-        Asset.objects.select_for_update().get(pk=asset.pk)
+        asset = Asset.objects.select_for_update().get(pk=asset.pk)
         stored_upload = StoredUpload.objects.filter(upload_id=upload_id).first()
         if stored_upload is None:
             upload_name = convert_heic_upload(temporary_upload)
@@ -100,6 +100,7 @@ def store_filepond_attachment(asset, temporary_upload):
         attachment = Attachment(asset=asset, order=max_order + 1)
         attachment.attachment = stored_upload.file
         attachment.save()
+        put_before_old_photos(attachment)
         mark_as_changed(asset)
         return attachment
 
@@ -127,8 +128,51 @@ def store_photo(asset, file):
             f"{name}{PHOTO_EXTENSIONS[image_format]}", file, save=False
         )
         attachment.save()
+        put_before_old_photos(attachment)
         mark_as_changed(asset)
     return attachment
+
+
+def put_before_old_photos(attachment):
+    """Put a new photo before the photos that it replaces, after the other new photos."""
+    needed_since = attachment.asset.new_photos_needed_since
+    if needed_since is None or not attachment.is_image:
+        return
+    attachments = list(attachment.asset.attachments.exclude(pk=attachment.pk))
+    position = 0
+    for index, other in enumerate(attachments, start=1):
+        if other.is_image and other.created_at and other.created_at > needed_since:
+            position = index
+    attachments.insert(position, attachment)
+    for order, item in enumerate(attachments):
+        item.order = order
+    Attachment.objects.bulk_update(attachments, ["order"])
+
+
+def review_photos(asset, decision, returned_on=None):
+    """
+    Record what somebody decided about the photos of an asset.
+
+    The photos are still good, new photos are needed, or not needed after all. With
+    "undo" it is as if nobody has looked at the photos yet.
+    """
+    if decision == "good":
+        today = timezone.localdate()
+        asset.photos_checked_on = max(returned_on or today, today)
+        asset.new_photos_needed_since = None
+    elif decision == "new":
+        asset.new_photos_needed_since = timezone.now()
+    elif decision == "not_needed":
+        asset.new_photos_needed_since = None
+    elif decision == "undo":
+        asset.photos_checked_on = None
+        asset.new_photos_needed_since = None
+    else:
+        raise ValueError("Unknown decision")
+    Asset.objects.filter(pk=asset.pk).update(
+        photos_checked_on=asset.photos_checked_on,
+        new_photos_needed_since=asset.new_photos_needed_since,
+    )
 
 
 def mark_as_changed(asset):

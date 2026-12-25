@@ -20,7 +20,8 @@ from inventory_frontend.views.tickets import get_open_tickets
 from inventory_frontend.views.mixins import StaffViewMixin
 from inventory_frontend.views.photos import (
     get_new_assets_without_photos,
-    get_returned_assets,
+    get_assets_needing_new_photos,
+    get_photos_to_check,
 )
 
 RECENT_ASSET_COUNT = 10
@@ -141,12 +142,15 @@ class DashboardView(StaffViewMixin, TemplateView):
             .order_by(F("date_due").asc(nulls_last=True), "date_created")[:8]
         )
         context["today"] = date.today()
-        context["warnings"] = [w for w in count_warnings() if w["slug"] != "no_photos"]
-        context["photo_count"] = len(
-            {
-                *get_returned_assets().values_list("pk", flat=True),
-                *get_new_assets_without_photos().values_list("pk", flat=True),
-            }
+        context["warnings"] = [
+            warning
+            for warning in count_warnings()
+            if warning["slug"] not in ("no_photos", "new_photos")
+        ]
+        context["photo_check_count"] = get_photos_to_check().count()
+        context["photo_count"] = (
+            get_assets_needing_new_photos().count()
+            + get_new_assets_without_photos().count()
         )
         context["recent_assets"] = get_recent_assets()
         context["saved_views"] = SavedView.objects.all()

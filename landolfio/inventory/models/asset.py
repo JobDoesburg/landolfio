@@ -192,6 +192,19 @@ class Asset(models.Model):
         help_text=_("Current value of the asset from Moneybird"),
     )
 
+    photos_checked_on = models.DateField(
+        verbose_name=_("photos checked on"),
+        null=True,
+        blank=True,
+        help_text=_("When somebody last saw that the photos are still good"),
+    )
+    new_photos_needed_since = models.DateTimeField(
+        verbose_name=_("new photos needed since"),
+        null=True,
+        blank=True,
+        help_text=_("Photos added after this moment replace the older photos"),
+    )
+
     attachment_count = AggregateProperty(Count("attachments"))
 
     @property

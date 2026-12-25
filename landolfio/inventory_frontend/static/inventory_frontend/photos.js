@@ -263,10 +263,13 @@
         } else {
             camera.hidden = true;
         }
-        window.scrollTo(0, 0);
     }
 
-    content.addEventListener('htmx:afterSettle', update);
+    content.addEventListener('htmx:afterSettle', event => {
+        if (event.detail.target !== content) return;
+        update();
+        window.scrollTo(0, 0);
+    });
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && scanner.track() && !scanner.isLive() && session()) openSession();

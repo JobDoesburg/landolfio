@@ -57,7 +57,7 @@ def get_quick_actions(asset):
         _("Take back"),
         "fa-rotate-left",
         [AssetStates.AVAILABLE, AssetStates.UNDER_REVIEW],
-        ["location"],
+        ["location", "photos"],
         labels,
     )
     make_available = build_action(

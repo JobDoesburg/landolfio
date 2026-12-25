@@ -171,6 +171,8 @@ class AssetAdmin(
                     "listing_price",
                     "created_at",
                     "start_date",
+                    "photos_checked_on",
+                    "new_photos_needed_since",
                     "moneybird_asset_id",
                     "moneybird_asset_url",
                     "is_margin_asset",

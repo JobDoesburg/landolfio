@@ -5,7 +5,25 @@
         <button type="button" class="btn btn-sm btn-light" id="download-attachments" hidden><i class="fas fa-download me-2"></i>{% translate "Download selection" %}</button>
         <a href="{% url 'inventory_frontend:photo_session' asset.pk %}" class="btn {% if needs_photos %}btn-primary{% else %}btn-light{% endif %}"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</a>
     </div>
-    {% if needs_photos and photos %}<p class="small text-secondary">{% translate "This instrument was returned recently and has no new photos yet." %}</p>{% endif %}
+    {% if photos_to_check %}
+        <form method="post" action="{% url 'inventory_frontend:photo_review' asset.pk %}" class="photo-question mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <p class="mb-2"><i class="fas fa-images me-2"></i>{% blocktranslate with date=photos_to_check.returned_on|date:"d-m-Y" %}Returned on {{ date }}. Are the photos still good?{% endblocktranslate %}</p>
+            <div class="photo-check-actions">
+                <button type="submit" class="btn btn-light" name="decision" value="good"><i class="fas fa-check me-2"></i>{% translate "Photos are still good" %}</button>
+                <button type="submit" class="btn btn-light" name="decision" value="new"><i class="fas fa-camera me-2"></i>{% translate "New photos needed" %}</button>
+            </div>
+        </form>
+    {% elif photos or needs_new_photos %}
+        <form method="post" action="{% url 'inventory_frontend:photo_review' asset.pk %}" class="form-check mb-3">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="decision" value="{% if needs_new_photos %}not_needed{% else %}new{% endif %}">
+            <input type="checkbox" class="form-check-input" id="needs-new-photos" autocomplete="off" data-submit-on-change {% if needs_new_photos %}checked{% endif %}>
+            <label class="form-check-label" for="needs-new-photos"><i class="fas fa-camera text-secondary me-2"></i>{% translate "Needs new photos" %}</label>
+        </form>
+    {% endif %}
     {% if photos %}
         {% include "partials/main_photo.html" with photo=photos.0 %}
     {% endif %}

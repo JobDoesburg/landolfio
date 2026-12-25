@@ -4,7 +4,7 @@
     {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
     <span class="compact-text">
         <span><strong>{{ asset.name }}</strong>{% if asset.size %} <span class="ms-1">{{ asset.size }}</span>{% endif %}</span>
-        <span class="small text-secondary text-truncate">{% if note %}{% blocktranslate with date=note|date:"d-m" %}returned {{ date }}{% endblocktranslate %} · {{ asset.category.name_singular }}{% else %}{{ asset.category.name_singular|capfirst }}{% endif %}</span>
+        <span class="small text-secondary text-truncate">{{ asset.category.name_singular|capfirst }}</span>
     </span>
     <i class="fas fa-camera text-secondary"></i>
 </a>

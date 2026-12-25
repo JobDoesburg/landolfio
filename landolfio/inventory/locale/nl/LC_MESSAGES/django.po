@@ -708,6 +708,22 @@ msgstr "statustype"
 msgid "status types"
 msgstr "statustypen"
 
+#: inventory/migrations/0028_photo_review.py:43
+msgid "photos checked on"
+msgstr "foto's gecontroleerd op"
+
+#: inventory/migrations/0028_photo_review.py:41
+msgid "When somebody last saw that the photos are still good"
+msgstr "Wanneer iemand voor het laatst zag dat de foto's nog goed zijn"
+
+#: inventory/migrations/0028_photo_review.py:33
+msgid "new photos needed since"
+msgstr "nieuwe foto's nodig sinds"
+
+#: inventory/migrations/0028_photo_review.py:31
+msgid "Photos added after this moment replace the older photos"
+msgstr "Foto's die na dit moment zijn toegevoegd vervangen de oudere foto's"
+
 #~ msgid "margin"
 #~ msgstr "marge"
 

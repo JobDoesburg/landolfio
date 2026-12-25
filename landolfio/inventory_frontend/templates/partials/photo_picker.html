@@ -8,25 +8,38 @@
         <button type="submit" class="btn btn-primary"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</button>
     </form>
     <a class="btn btn-light" href="{% url 'inventory_frontend:create' %}"><i class="fas fa-plus me-2"></i>{% translate "New instrument" %}</a>
-    {% if returned %}
+    {% if to_check %}
         <section class="panel">
-            <h2 class="panel-title">{% translate "Returned, no new photos yet" %} <span class="filter-count">{{ returned_count }}</span></h2>
-            <div class="compact-grid">{% for asset in returned %}{% include "partials/photo_todo.html" with note=asset.returned_on %}{% endfor %}</div>
-            {% if more_returned %}
+            <h2 class="panel-title"><i class="fas fa-images fa-fw text-secondary me-2"></i>{% translate "Check photos" %} <span class="filter-count" id="photo-check-count">{{ to_check_count }}</span></h2>
+            <p class="small text-secondary">{% translate "These instruments were returned. Are the photos still good?" %}</p>
+            <div class="photo-checks">{% for asset in to_check %}{% include "partials/photo_check.html" %}{% endfor %}</div>
+            {% if more_to_check %}
                 <details class="more-rows">
-                    <summary class="btn btn-light mt-3"><i class="fas fa-list me-2"></i>{% blocktranslate count count=more_returned|length %}Show {{ count }} more{% plural %}Show {{ count }} more{% endblocktranslate %}</summary>
-                    <div class="compact-grid mt-3">{% for asset in more_returned %}{% include "partials/photo_todo.html" with note=asset.returned_on %}{% endfor %}</div>
+                    <summary class="btn btn-light mt-3"><i class="fas fa-list me-2"></i>{% blocktranslate count count=more_to_check|length %}Show {{ count }} more{% plural %}Show {{ count }} more{% endblocktranslate %}</summary>
+                    <div class="photo-checks mt-3">{% for asset in more_to_check %}{% include "partials/photo_check.html" %}{% endfor %}</div>
+                </details>
+            {% endif %}
+        </section>
+    {% endif %}
+    {% if needing_photos %}
+        <section class="panel" id="to-photograph">
+            <h2 class="panel-title"><i class="fas fa-camera fa-fw text-secondary me-2"></i>{% translate "New photos needed" %} <span class="filter-count">{{ needing_photos_count }}</span></h2>
+            <div class="compact-grid">{% for asset in needing_photos %}{% include "partials/photo_todo.html" %}{% endfor %}</div>
+            {% if more_needing_photos %}
+                <details class="more-rows">
+                    <summary class="btn btn-light mt-3"><i class="fas fa-list me-2"></i>{% blocktranslate count count=more_needing_photos|length %}Show {{ count }} more{% plural %}Show {{ count }} more{% endblocktranslate %}</summary>
+                    <div class="compact-grid mt-3">{% for asset in more_needing_photos %}{% include "partials/photo_todo.html" %}{% endfor %}</div>
                 </details>
             {% endif %}
         </section>
     {% endif %}
     {% if without_photos %}
-        <section class="panel">
-            <h2 class="panel-title">{% translate "In house, no photos at all" %} <span class="filter-count">{{ without_photos_count }}</span></h2>
+        <section class="panel"{% if not needing_photos %} id="to-photograph"{% endif %}>
+            <h2 class="panel-title"><i class="fas fa-image fa-fw text-secondary me-2"></i>{% translate "In house, no photos at all" %} <span class="filter-count">{{ without_photos_count }}</span></h2>
             <div class="compact-grid">{% for asset in without_photos %}{% include "partials/photo_todo.html" %}{% endfor %}</div>
             {% if without_photos_count > without_photos|length %}<a class="btn btn-light mt-3" href="{% url 'inventory_frontend:list' %}?warning=no_photos"><i class="fas fa-list me-2"></i>{% translate "Show all" %}</a>{% endif %}
         </section>
     {% endif %}
-    {% if not returned and not without_photos %}<div class="panel text-center py-4">{% translate "Everything in house has been photographed." %}</div>{% endif %}
+    {% if not to_check and not needing_photos and not without_photos %}<div class="panel text-center py-4">{% translate "Everything in house has been photographed." %}</div>{% endif %}
     <button type="button" class="btn btn-sm btn-link text-secondary scan-button" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan a tag" %}</span></button>
 </div>

@@ -3,6 +3,8 @@
 
 {% block title %}{% translate "Take photos" %} · {% endblock %}
 
+{% block extrahead %}<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.css">{% endblock %}
+
 {% block content %}
     <div class="photo-page" id="photo-page"
          data-picker-url="{% url 'inventory_frontend:photos' %}"
@@ -32,6 +34,7 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
     <script src="{% static 'inventory_frontend/scanner.js' %}" defer></script>
     <script src="{% static 'inventory_frontend/photos.js' %}" defer></script>
 {% endblock %}

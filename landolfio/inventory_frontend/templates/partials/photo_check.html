@@ -1,0 +1,26 @@
+{% load i18n l10n %}
+{% url 'inventory_frontend:photo_review' asset.pk as review_url %}
+{% if decision == "good" or decision == "new" %}
+    <article class="photo-check photo-check-done" role="status">
+        <div class="me-auto"><strong>{{ asset.name }}</strong><br><i class="fas {% if decision == 'good' %}fa-check text-success{% else %}fa-camera text-secondary{% endif %} me-2"></i>{% if decision == "good" %}{% translate "The photos are still good" %}{% else %}{% translate "New photos needed" %}{% endif %}</div>
+        {% if decision == "new" %}{% url 'inventory_frontend:photo_session' asset.pk as session_url %}<a class="btn btn-light" href="{{ session_url }}" hx-get="{{ session_url }}" hx-target="#photo-content" hx-push-url="true"><i class="fas fa-camera me-2"></i>{% translate "Take photos now" %}</a>{% endif %}
+        <button type="button" class="btn btn-link" hx-post="{{ review_url }}" hx-vals='{"decision": "undo"}' hx-target="closest .photo-check" hx-swap="outerHTML"><i class="fas fa-undo me-2"></i>{% translate "Undo" %}</button>
+    </article>
+{% elif asset.returned_on %}
+    <article class="photo-check">
+        <div class="d-flex align-items-baseline gap-2">
+            <a class="asset-name fs-6" href="{% url 'inventory_frontend:detail' asset.pk %}">{{ asset.name }}</a>
+            <span class="small text-secondary text-truncate">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
+        </div>
+        <div class="photo-check-photos">
+            {% for photo in asset.first_photos %}<a href="{{ photo.attachment.url }}" data-fancybox="photos-{{ asset.pk }}"><img src="{{ photo.thumbnail_url }}" alt="{{ asset.name }}" loading="lazy">{% if forloop.last and asset.other_photos %}<span class="photo-check-more">+{{ asset.other_photos|length }}</span>{% endif %}</a>{% endfor %}
+            {% for photo in asset.other_photos %}<a href="{{ photo.attachment.url }}" data-fancybox="photos-{{ asset.pk }}" data-thumb-src="{{ photo.thumbnail_url }}" hidden></a>{% endfor %}
+        </div>
+        <div class="small text-secondary">{% blocktranslate with date=asset.returned_on|date:"d-m-Y" %}Returned on {{ date }}{% endblocktranslate %} · {% blocktranslate with date=asset.newest_photo_on|date:"d-m-Y" %}photos from {{ date }}{% endblocktranslate %}</div>
+        <div class="photo-check-actions">
+            <button type="button" class="btn btn-light" hx-post="{{ review_url }}" hx-vals='{"decision": "good"}' hx-target="closest .photo-check" hx-swap="outerHTML"><i class="fas fa-check me-2"></i>{% translate "Photos are still good" %}</button>
+            <button type="button" class="btn btn-light" hx-post="{{ review_url }}" hx-vals='{"decision": "new"}' hx-target="closest .photo-check" hx-swap="outerHTML"><i class="fas fa-camera me-2"></i>{% translate "New photos needed" %}</button>
+        </div>
+    </article>
+{% endif %}
+{% if request.htmx and decision %}<span class="filter-count" id="photo-check-count" hx-swap-oob="true">{{ to_check_count }}</span>{% endif %}

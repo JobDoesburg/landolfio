@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import date, datetime, time
 
 from django.conf import settings
@@ -14,6 +15,7 @@ from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import DeleteView, UpdateView
 from django_drf_filepond.models import TemporaryUpload
 
+from inventory.heic import HEIC_EXTENSIONS
 from inventory.models.asset import (
     ISSUED_STATES,
     STATES_WITH_LOCATION,
@@ -21,11 +23,16 @@ from inventory.models.asset import (
     AssetStates,
 )
 from inventory.models.asset_property import AssetProperty, AssetPropertyValue
+from inventory.models.attachment import IMAGE_EXTENSIONS
 from inventory.models.location import get_location_tree
 from inventory.models.remarks import Remark
 from inventory.services import store_filepond_attachment, sync_disposal_to_moneybird
 from inventory_frontend.context_processors import is_customer_mode
-from inventory_frontend.filters import parse_decimal, with_current_status
+from inventory_frontend.filters import (
+    parse_decimal,
+    warning_condition,
+    with_current_status,
+)
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.status_actions import get_quick_actions
 from inventory_frontend.templatetags.inventory_tags import get_status_types
@@ -35,7 +42,7 @@ from inventory_frontend.views.lists import (
     get_list_url,
 )
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
-from inventory_frontend.views.photos import get_returned_assets
+from inventory_frontend.views.photos import get_photos_to_check, replacing_photos
 
 
 def get_timeline(asset):
@@ -193,9 +200,15 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         context["today"] = date.today()
         context["upload_labels"] = get_upload_labels()
         context["scan_tags"] = asset.scantags.all()
-        context["needs_photos"] = (
-            not context["photos"] and context["location_allowed"]
-        ) or get_returned_assets().filter(pk=asset.pk).exists()
+        context["photos_to_check"] = get_photos_to_check().filter(pk=asset.pk).first()
+        context["needs_new_photos"] = (
+            Asset.objects.filter(pk=asset.pk)
+            .filter(warning_condition("new_photos"))
+            .exists()
+        )
+        context["needs_photos"] = context["location_allowed"] and (
+            context["needs_new_photos"] or not context["photos"]
+        )
         if asset.current_status in ISSUED_STATES:
             context["holder"] = next(
                 (
@@ -338,7 +351,11 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
                 messages.error(request, _("An upload expired, please try it again."))
                 continue
             try:
-                attachment = store_filepond_attachment(asset, upload)
+                is_photo = upload.upload_name.lower().endswith(
+                    IMAGE_EXTENSIONS + HEIC_EXTENSIONS
+                )
+                with replacing_photos(asset) if is_photo else nullcontext():
+                    attachment = store_filepond_attachment(asset, upload)
             except FileNotFoundError:
                 messages.error(
                     request,
