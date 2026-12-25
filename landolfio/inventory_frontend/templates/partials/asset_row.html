@@ -1,0 +1,7 @@
+{% load i18n inventory_tags %}
+{% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
+<div class="flex-grow-1" style="min-width: 0">
+    <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a>
+    <div class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}{% if asset.location and asset.location_id != location.pk %} · {{ asset.location }}{% endif %}{% if asset.location_nr %} · #{{ asset.location_nr }}{% endif %}</div>
+</div>
+<span class="small text-secondary">{% status_name asset.current_status %}</span>

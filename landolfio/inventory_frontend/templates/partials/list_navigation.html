@@ -1,0 +1,11 @@
+{% load i18n inventory_tags %}
+<div class="d-flex align-items-center gap-2 mb-3">
+    <a href="{{ back_url }}" class="btn btn-light"><i class="fas fa-arrow-left me-2"></i>{% translate "Back" %}</a>
+    {% if list_position %}
+        <span class="ms-auto small text-secondary">{% blocktranslate %}{{ list_position }} of {{ list_count }}{% endblocktranslate %}</span>
+        <div class="btn-group">
+            <a class="btn btn-light {% if not previous_asset %}disabled{% endif %}" {% if previous_asset %}href="{% asset_url previous_asset list_query %}" rel="prev" data-list-nav title="{{ previous_asset.name }}"{% else %}aria-disabled="true"{% endif %} aria-label="{% translate 'Previous' %}"><i class="fas fa-angle-left"></i></a>
+            <a class="btn btn-light {% if not next_asset %}disabled{% endif %}" {% if next_asset %}href="{% asset_url next_asset list_query %}" rel="next" data-list-nav title="{{ next_asset.name }}"{% else %}aria-disabled="true"{% endif %} aria-label="{% translate 'Next' %}"><i class="fas fa-angle-right"></i></a>
+        </div>
+    {% endif %}
+</div>

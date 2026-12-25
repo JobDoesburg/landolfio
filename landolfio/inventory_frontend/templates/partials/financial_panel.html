@@ -1,0 +1,60 @@
+{% load i18n l10n %}
+<section class="panel" id="financial-panel" {% if asset.moneybird_asset_id and not refreshed and not refresh_failed %}hx-post="{% url 'inventory_frontend:moneybird_panel' asset.pk %}" hx-trigger="load" hx-swap="outerHTML" data-request-error="{% translate 'Moneybird could not be reached. These are the last known details.' %}"{% endif %}>
+    <div class="d-flex align-items-center gap-2 mb-2">
+        <h2 class="panel-title mb-0 me-auto">{% translate "Financial" %}</h2>
+        {% if asset.moneybird_asset_id %}
+            {% if not refreshed and not refresh_failed %}<span class="small text-secondary" data-loading><i class="fas fa-sync-alt fa-spin me-1"></i>{% translate "Updating from Moneybird..." %}</span>{% endif %}
+            <span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>
+        {% endif %}
+    </div>
+    {% if removed %}<div class="alert alert-warning small py-2">{% translate "This asset no longer exists on Moneybird, so the connection is removed." %}</div>{% endif %}
+    {% if refresh_failed %}<div class="alert alert-warning small py-2">{% translate "Moneybird could not be reached. These are the last known details." %}</div>{% endif %}
+    {% if asset.has_status_warning %}<div class="alert alert-warning small py-2"><i class="fas fa-exclamation-triangle me-2"></i>{% translate "Local and financial status do not match" %}: {{ asset.current_status_display }} / {{ asset.disposal_reason_display|default:_("active") }}</div>{% endif %}
+    {% if not asset.collection.commerce and asset.moneybird_asset_id and not asset.is_disposed %}<div class="alert alert-warning small py-2"><i class="fas fa-exclamation-triangle me-2"></i>{% translate "This asset is linked to Moneybird but is not part of a commerce collection. The asset should be disposed on Moneybird." %}</div>{% endif %}
+    <dl class="facts">
+        <dt>{% translate "Purchase Price" %}</dt><dd>{% if asset.purchase_value_asset is not None %}€{{ asset.purchase_value_asset|floatformat:"2g" }}{% else %}–{% endif %}</dd>
+        {% if asset.collection.commerce %}
+            <dt>{% translate "Book value" %}</dt><dd>{% if asset.current_value is not None %}€{{ asset.current_value|floatformat:"2g" }}{% else %}–{% endif %}</dd>
+            <dt>{% translate "Source documents" %}</dt><dd>{% if asset.sources_count %}{{ asset.sources_count }}{% else %}{% translate "None" %}{% endif %}</dd>
+            <dt>{% translate "Margin" %}</dt><dd>{% if asset.is_margin_asset %}<i class="fas fa-recycle me-1"></i>{% endif %}{{ asset.is_margin_asset|yesno:_("Yes,No") }}</dd>
+        {% endif %}
+        <dt>{% translate "Moneybird" %}</dt>
+        <dd>{% if asset.moneybird_asset_id %}<a href="{{ asset.moneybird_asset_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt small me-1"></i>{{ asset.moneybird_asset_name }}</a>{% elif asset.collection.commerce %}{% translate "Not linked" %}{% else %}{% translate "Not applicable" %}{% endif %}</dd>
+    </dl>
+
+    {% if asset.moneybird_asset_id %}
+        <details class="mt-3">
+            <summary class="small">{% translate "Manage Moneybird connection" %}</summary>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <form method="post" action="{% url 'inventory_frontend:refresh_moneybird' asset.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-light"><i class="fas fa-sync-alt me-2"></i>{% translate "Refresh" %}</button></form>
+                <form method="post" action="{% url 'inventory_frontend:update_moneybird' asset.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-light"><i class="fas fa-upload me-2"></i>{% translate "Update on Moneybird" %}</button></form>
+                <form method="post" action="{% url 'inventory_frontend:unlink_moneybird' asset.pk %}" data-confirm="{% translate 'Are you sure you want to unlink this asset from Moneybird?' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-light"><i class="fas fa-unlink me-2"></i>{% translate "Unlink" %}</button></form>
+                <form method="post" action="{% url 'inventory_frontend:delete_moneybird' asset.pk %}" data-confirm="{% translate 'Are you sure you want to DELETE this asset from Moneybird? This action cannot be undone!' %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash me-2"></i>{% translate "Delete from Moneybird" %}</button></form>
+            </div>
+        </details>
+        {% if not asset.is_disposed %}
+            <details class="mt-2">
+                <summary class="small">{% translate "Dispose on Moneybird" %}</summary>
+                <form method="post" action="{% url 'inventory_frontend:dispose_moneybird' asset.pk %}" class="mt-2" data-confirm="{% translate 'This action will permanently dispose the asset and cannot be undone.' %}">
+                    {% csrf_token %}
+                    <div class="form-check mb-2"><input class="form-check-input" type="radio" name="disposal_reason" id="dispose-divested" value="divested" required><label class="form-check-label" for="dispose-divested">{% translate "Divested" %}<span class="d-block small text-secondary">{% translate "For sold or privately withdrawn assets. Value will be marked as direct costs of income." %}</span></label></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="radio" name="disposal_reason" id="dispose-out-of-use" value="out_of_use"><label class="form-check-label" for="dispose-out-of-use">{% translate "Out of Use" %}<span class="d-block small text-secondary">{% translate "For damaged, lost, or broken assets. Value will be marked as depreciation costs." %}</span></label></div>
+                    <div class="input-group input-group-sm"><input type="date" class="form-control" name="disposal_date" value="{% now 'Y-m-d' %}" required aria-label="{% translate 'Disposal Date' %}"><button type="submit" class="btn btn-outline-danger"><i class="fas fa-archive me-2"></i>{% translate "Dispose Asset" %}</button></div>
+                </form>
+            </details>
+        {% endif %}
+    {% elif asset.collection.commerce %}
+        <details class="mt-3">
+            <summary class="small">{% translate "Connect to Moneybird" %}</summary>
+            {% if asset.start_date and asset.purchase_value_asset %}
+                <form method="post" action="{% url 'inventory_frontend:create_moneybird' asset.pk %}" class="mt-2">{% csrf_token %}<button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-plus me-2"></i>{% translate "Create on Moneybird" %}</button></form>
+            {% else %}
+                <p class="small text-secondary mt-2 mb-0">{% translate "Start date and purchase value are required to create a new asset on Moneybird." %}</p>
+            {% endif %}
+            <form method="post" action="{% url 'inventory_frontend:link_moneybird' asset.pk %}" class="mt-2">
+                {% csrf_token %}
+                <div class="input-group input-group-sm"><input type="text" inputmode="numeric" pattern="[0-9]+" class="form-control" name="moneybird_asset_id" placeholder="{% translate 'Moneybird Asset ID' %}" aria-label="{% translate 'Moneybird Asset ID' %}" required><button type="submit" class="btn btn-light"><i class="fas fa-link me-2"></i>{% translate "Link to Existing Asset" %}</button></div>
+            </form>
+        </details>
+    {% endif %}
+</section>

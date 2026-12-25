@@ -1,0 +1,9 @@
+{% load l10n %}
+<div class="browse-grid">
+    {% for item in categories %}
+        <div>
+            <a class="browse-title" href="{{ browse_url }}?category={{ item.category.pk|unlocalize }}">{{ item.category }} <span class="filter-count">{{ item.count }}</span></a>
+            <div class="quick-links">{% for size in item.sizes %}<a class="chip" href="{{ browse_url }}?category={{ item.category.pk|unlocalize }}&amp;size={{ size.size.pk|unlocalize }}">{{ size.size }} <span class="filter-count">{{ size.count }}</span></a>{% endfor %}</div>
+        </div>
+    {% endfor %}
+</div>

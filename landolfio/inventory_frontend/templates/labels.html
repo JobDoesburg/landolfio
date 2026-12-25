@@ -1,0 +1,32 @@
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% translate "Labels" %} · Landolfio</title>
+    <style>
+        @page { margin: 10mm; }
+        body { font-family: system-ui, sans-serif; margin: 0; }
+        .toolbar { padding: 1rem; }
+        .labels { display: flex; flex-wrap: wrap; gap: 3mm; padding: 0 1rem; }
+        .label { align-items: center; border: 0.2mm dashed #999; box-sizing: border-box; break-inside: avoid; display: flex; gap: 3mm; height: 26mm; padding: 2mm; width: 60mm; }
+        .label img { height: 22mm; width: 22mm; }
+        .label strong { display: block; font-size: 13pt; overflow-wrap: anywhere; }
+        .label span { display: block; font-size: 8pt; }
+        @media print { .toolbar { display: none; } .labels { padding: 0; } }
+    </style>
+</head>
+<body>
+    <div class="toolbar"><button type="button" onclick="window.print()">{% translate "Print" %}</button></div>
+    <div class="labels">
+        {% for label in labels %}
+            <div class="label">
+                <img src="{{ label.qr }}" alt="">
+                <div><strong>{{ label.asset.name }}</strong><span>{{ label.asset.category.name_singular }}{% if label.asset.size %} · {{ label.asset.size }}{% endif %}</span><span>{{ label.tag.pk }}</span></div>
+            </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

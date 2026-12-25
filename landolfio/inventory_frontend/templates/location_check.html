@@ -1,0 +1,46 @@
+{% extends "app_base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Stock check" %} · {% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <a href="{% url 'inventory_frontend:location_detail' location.pk %}" class="btn btn-light"><i class="fas fa-arrow-left me-2"></i>{% translate "Back" %}</a>
+        <h1 class="h4 mb-0 me-auto">{% translate "Stock check" %}: {{ location }}</h1>
+        {% if check.finished_at %}
+            <span class="badge text-bg-light">{% blocktranslate with date=check.finished_at|date:"d-m-Y H:i" %}finished on {{ date }}{% endblocktranslate %}</span>
+        {% else %}
+            <form method="post" {% if missing %}data-confirm="{% translate 'Not all assets are found yet. Finish anyway?' %}"{% endif %}>{% csrf_token %}<input type="hidden" name="action" value="finish"><button type="submit" class="btn btn-light"><i class="fas fa-flag-checkered me-2"></i>{% translate "Finish" %}</button></form>
+        {% endif %}
+    </div>
+
+    <div id="check-page"
+         data-scan-hint="{% translate 'Point the camera at the tag' %}"
+         data-loading="{% translate 'The camera is starting…' %}"
+         data-no-scan="{% translate 'The camera cannot be used here. Enter the name of the instrument instead.' %}"
+         data-error="{% translate 'Something went wrong, please try again.' %}">
+        {% if not check.finished_at %}
+            <div class="photo-camera scan-camera mb-3" id="check-camera" hidden>
+                <video playsinline muted autoplay></video>
+                <div class="photo-camera-message" data-camera-message role="status"></div>
+            </div>
+            <div class="scan-actions mb-3">
+                <button type="button" class="btn btn-primary btn-lg" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan tags" %}</span></button>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="scan">
+                    <div class="input-group input-group-lg">
+                        <input type="text" class="form-control" name="code" id="scan-code" autocomplete="off" autocapitalize="characters" required placeholder="{% translate 'Or enter the name' %}" aria-label="{% translate 'Name of the instrument' %}">
+                        <button type="submit" class="btn btn-light"><i class="fas fa-check me-2"></i>{% translate "Found" %}</button>
+                    </div>
+                </form>
+            </div>
+        {% endif %}
+        <div id="check-content">{% include "partials/check_content.html" %}</div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'inventory_frontend/scanner.js' %}" defer></script>
+    <script src="{% static 'inventory_frontend/check.js' %}" defer></script>
+{% endblock %}

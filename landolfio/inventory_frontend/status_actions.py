@@ -1,0 +1,104 @@
+from django.utils.translation import gettext as _
+
+from inventory.models.asset import ISSUED_STATES, STATES_WITH_LOCATION, AssetStates
+from inventory.models.status_type import get_status_labels
+
+ARCHIVED_STATES = (AssetStates.SOLD, AssetStates.AMORTIZED)
+MAINTENANCE_STATES = (
+    AssetStates.UNDER_REVIEW,
+    AssetStates.MAINTENANCE_IN_HOUSE,
+    AssetStates.MAINTENANCE_EXTERNAL,
+)
+
+
+def build_action(slug, label, icon, statuses, fields, status_labels=None):
+    """Describe a form to change to one of the given statuses."""
+    status_labels = status_labels or get_status_labels()
+    return {
+        "id": slug,
+        "label": label,
+        "icon": icon,
+        "fields": fields,
+        "options": [
+            {
+                "value": status.value if status else "",
+                "label": status_labels[status] if status else _("No change"),
+                "has_location": not status or status in STATES_WITH_LOCATION,
+                "is_disposal": status in ARCHIVED_STATES,
+            }
+            for status in statuses
+        ],
+    }
+
+
+def get_bulk_action():
+    return build_action(
+        "bulk-status",
+        _("Change status"),
+        "fa-exchange-alt",
+        [None, *AssetStates],
+        ["contact", "location"],
+    )
+
+
+def get_quick_actions(asset):
+    """The status changes that make sense for the current status of an asset."""
+    labels = get_status_labels()
+    rent = build_action(
+        "rent",
+        _("Rent out"),
+        "fa-handshake",
+        [AssetStates.ISSUED_RENT, AssetStates.ISSUED_LOAN],
+        ["contact"],
+        labels,
+    )
+    take_back = build_action(
+        "return",
+        _("Take back"),
+        "fa-rotate-left",
+        [AssetStates.AVAILABLE, AssetStates.UNDER_REVIEW],
+        ["location"],
+        labels,
+    )
+    make_available = build_action(
+        "available",
+        _("Make available"),
+        "fa-check",
+        [AssetStates.AVAILABLE],
+        ["location"],
+        labels,
+    )
+    repair = build_action(
+        "repair",
+        _("To repair"),
+        "fa-screwdriver-wrench",
+        [AssetStates.MAINTENANCE_IN_HOUSE, AssetStates.MAINTENANCE_EXTERNAL],
+        ["contact", "location"],
+        labels,
+    )
+    sell = build_action(
+        "sell",
+        _("Sold"),
+        "fa-tag",
+        [AssetStates.SOLD],
+        ["contact", "moneybird"],
+        labels,
+    )
+    other = build_action(
+        "other",
+        _("Other..."),
+        "fa-ellipsis",
+        [None, *AssetStates],
+        ["contact", "location", "moneybird"],
+        labels,
+    )
+
+    if asset.current_status in ARCHIVED_STATES:
+        return [other]
+    if asset.current_status in ISSUED_STATES:
+        return [take_back, sell, other]
+    if asset.current_status in MAINTENANCE_STATES:
+        return [make_available, rent, sell, other]
+    if asset.current_status == AssetStates.AVAILABLE:
+        return [rent, repair, sell, other]
+    return [make_available, rent, repair, sell, other]

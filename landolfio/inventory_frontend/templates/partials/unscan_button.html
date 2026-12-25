@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if not check.finished_at %}
+    <form method="post" hx-post="{{ request.get_full_path }}" hx-target="#check-content">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="unscan">
+        <input type="hidden" name="asset" value="{{ asset.name }}">
+        <button type="submit" class="btn btn-sm btn-link"><i class="fas fa-undo me-2"></i>{% translate "Undo" %}</button>
+    </form>
+{% endif %}

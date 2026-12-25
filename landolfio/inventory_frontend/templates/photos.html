@@ -1,0 +1,37 @@
+{% extends "app_base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Take photos" %} · {% endblock %}
+
+{% block content %}
+    <div class="photo-page" id="photo-page"
+         data-picker-url="{% url 'inventory_frontend:photos' %}"
+         data-saving-one="{% translate '1 photo is being saved…' %}"
+         data-saving="{% translate '# photos are being saved…' %}"
+         data-saved-one="{% translate '1 photo added and saved.' %}"
+         data-saved="{% translate '# photos added and saved.' %}"
+         data-failed-one="{% translate '1 photo is not saved.' %}"
+         data-failed="{% translate '# photos are not saved.' %}"
+         data-scan-hint="{% translate 'Point the camera at the tag' %}"
+         data-loading="{% translate 'The camera is starting…' %}"
+         data-no-camera="{% translate 'The camera cannot be used here. Use the button “Choose existing photos”.' %}"
+         data-no-scan="{% translate 'The camera cannot be used here. Enter the name of the instrument instead.' %}"
+         data-confirm-delete="{% translate 'Are you sure you want to delete this photo?' %}"
+         data-error="{% translate 'Something went wrong, please try again.' %}"
+         data-remove="{% translate 'Remove' %}">
+        <div class="photo-camera" id="photo-camera" hidden>
+            <video playsinline muted autoplay></video>
+            <div class="photo-camera-message" data-camera-message></div>
+        </div>
+        <div class="photo-status" id="photo-status" role="status" hidden>
+            <i class="fas" aria-hidden="true"></i><span></span>
+            <button type="button" class="btn btn-light ms-auto" data-retry hidden><i class="fas fa-sync-alt me-2"></i>{% translate "Try again" %}</button>
+        </div>
+        <div id="photo-content">{% if asset %}{% include "partials/photo_session.html" %}{% else %}{% include "partials/photo_picker.html" %}{% endif %}</div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'inventory_frontend/scanner.js' %}" defer></script>
+    <script src="{% static 'inventory_frontend/photos.js' %}" defer></script>
+{% endblock %}

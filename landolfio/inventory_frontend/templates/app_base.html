@@ -1,0 +1,89 @@
+{% load i18n static django_bootstrap5 django_htmx %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="htmx-config" content='{"historyCacheSize": 0, "refreshOnHistoryMiss": true, "includeIndicatorStyles": false}'>
+    <title>{% block title %}{% endblock %}Landolfio</title>
+    {% bootstrap_css %}
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
+    <link href="{% static 'inventory_frontend/app.css' %}" rel="stylesheet">
+    <link rel="apple-touch-icon" href="{% static 'img/favicon/apple-touch-icon.png' %}" sizes="180x180">
+    <link rel="icon" href="{% static 'img/favicon/favicon-32x32.png' %}" sizes="32x32" type="image/png">
+    <link rel="icon" href="{% static 'img/favicon/favicon-16x16.png' %}" sizes="16x16" type="image/png">
+    <link rel="manifest" href="{% static 'img/favicon/site.webmanifest' %}">
+    <link rel="icon" href="{% static 'img/favicon/favicon.ico' %}">
+    {% block extrahead %}{% endblock %}
+</head>
+{% url 'inventory_frontend:list' as list_url %}
+<body class="app"
+      hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+      data-asset-autocomplete-url="{% url 'inventory_frontend:autocomplete' %}"
+      data-contact-autocomplete-url="{% url 'inventory_frontend:contact_autocomplete' %}"
+      data-property-autocomplete-url="{% url 'inventory_frontend:property_autocomplete' %}">
+    {% with current=request.resolver_match.url_name %}
+    <header class="app-nav">
+        <div class="container-fluid d-flex align-items-center gap-2 gap-lg-3 py-2">
+            <a href="{% if customer_mode %}{{ list_url }}{% else %}{% url 'inventory_frontend:dashboard' %}{% endif %}" class="flex-shrink-0">
+                <img src="{% static 'img/logo.png' %}" alt="Landolfio" height="38">
+            </a>
+            {% if not customer_mode %}
+                <nav class="d-none d-lg-flex gap-1" aria-label="{% translate 'Main menu' %}">
+                    <a class="nav-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house me-2"></i>{% translate "Overview" %}</a>
+                    <a class="nav-link {% if current == 'in_house' %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store me-2"></i>{% translate "In house" %}</a>
+                    <a class="nav-link {% if current == 'list' or current == 'detail' %}active{% endif %}" href="{{ list_url }}"><i class="fas fa-guitar me-2"></i>{% translate "Inventory" %}</a>
+                    <a class="nav-link {% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</a>
+                    <a class="nav-link {% if 'location' in current %}active{% endif %}" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot me-2"></i>{% translate "Locations" %}</a>
+                    <a class="nav-link {% if current == 'workshop' %}active{% endif %}" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench me-2"></i>{% translate "Workshop" %}</a>
+                </nav>
+            {% endif %}
+            <form action="{{ list_url }}" method="get" class="app-search ms-lg-auto" role="search">
+                <i class="fas fa-search app-search-icon"></i>
+                <input type="search" name="q" class="form-control" autocomplete="off"
+                       data-autocomplete="asset"
+                       aria-label="{% translate 'Search' %}"
+                       placeholder="{% translate 'Search...' %}"
+                       value="{% if current == 'list' %}{{ request.GET.q|default:'' }}{% endif %}">
+            </form>
+            {% if not customer_mode %}
+                <a href="{% url 'inventory_frontend:create' %}" class="btn btn-primary flex-shrink-0"><i class="fas fa-plus me-2"></i>{% translate "New" %}</a>
+            {% endif %}
+            <div class="{% if not customer_mode %}d-none d-lg-block{% endif %} flex-shrink-0">{% include "partials/customer_mode_button.html" with button_class="btn btn-light" %}</div>
+            {% if not customer_mode and user.is_staff %}
+                <div class="d-none d-lg-block flex-shrink-0"><a href="{% url 'admin:index' %}" class="btn btn-light"><i class="fas fa-cog me-2"></i>{% translate "Admin" %}</a></div>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="container-fluid py-3">
+        {% bootstrap_messages %}
+        {% block content %}{% endblock %}
+    </main>
+
+    {% if not customer_mode %}
+        <nav class="app-tabbar d-lg-none" aria-label="{% translate 'Main menu' %}">
+            <a class="{% if current == 'dashboard' %}active{% endif %}" href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house"></i>{% translate "Overview" %}</a>
+            <a class="{% if current == 'in_house' %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store"></i>{% translate "In house" %}</a>
+            <a class="{% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera"></i>{% translate "Photos" %}</a>
+            <a class="{% if current == 'list' or current == 'detail' %}active{% endif %}" href="{{ list_url }}"><i class="fas fa-guitar"></i>{% translate "Inventory" %}</a>
+            <div class="dropup">
+                <button type="button" class="{% if 'location' in current or current == 'workshop' %}active{% endif %}" data-bs-toggle="dropdown"><i class="fas fa-bars"></i>{% translate "More" %}</button>
+                <div class="dropdown-menu dropdown-menu-end">
+                    <a class="dropdown-item" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot fa-fw me-2"></i>{% translate "Locations" %}</a>
+                    <a class="dropdown-item" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench fa-fw me-2"></i>{% translate "Workshop" %}</a>
+                    {% include "partials/customer_mode_button.html" with button_class="dropdown-item" %}
+                    {% if user.is_staff %}<a class="dropdown-item" href="{% url 'admin:index' %}"><i class="fas fa-cog fa-fw me-2"></i>{% translate "Admin" %}</a>{% endif %}
+                </div>
+            </div>
+        </nav>
+    {% endif %}
+    {% endwith %}
+
+    {% bootstrap_javascript %}
+    {% htmx_script %}
+    {% block scripts %}{% endblock %}
+    <script src="{% static 'inventory_frontend/app.js' %}"></script>
+</body>
+</html>

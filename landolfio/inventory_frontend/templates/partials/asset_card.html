@@ -1,0 +1,32 @@
+{% load i18n inventory_tags %}
+<article class="asset-card">
+    <div class="asset-card-photo">
+        {% include "partials/photo.html" with photo_class="" %}
+        {% if asset.photos|length > 1 %}<span class="photo-count"><i class="fas fa-camera me-1"></i>{{ asset.photos|length }}</span>{% endif %}
+    </div>
+    <label class="select-asset-label"><input type="checkbox" class="form-check-input select-asset" value="{{ asset.pk }}" data-name="{{ asset.name }}" aria-label="{% blocktranslate with name=asset.name %}Select {{ name }}{% endblocktranslate %}"></label>
+    <div class="asset-card-body">
+        <div>
+            <a class="asset-name" href="{% asset_url asset list_query %}">{{ asset.name }}</a>
+            <div class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            {% status_badge asset.current_status %}
+            {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>{% endif %}
+            {% if asset.is_margin_asset %}<span class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</span>{% endif %}
+        </div>
+        {% if asset.location %}
+            <div class="small text-secondary"><i class="fas fa-location-dot me-1"></i>{{ asset.location }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}</div>
+        {% elif asset.holder %}
+            <div class="small text-secondary"><i class="fas fa-user me-1"></i>{{ asset.holder }}</div>
+        {% endif %}
+        {% for property in visible_properties %}
+            {% property_value asset property as value %}
+            {% if value %}<div class="small"><span class="text-secondary">{{ property.name }}:</span> {{ value }}</div>{% endif %}
+        {% endfor %}
+        <div class="mt-auto d-flex flex-wrap align-items-baseline column-gap-2">
+            <span class="small text-secondary">{% if asset.start_date %}<span class="text-nowrap me-2" title="{% translate 'Purchased' %}"><i class="fas fa-calendar me-1"></i>{{ asset.start_date|date:"d-m-Y" }}</span>{% endif %}{% if asset.purchase_value_asset %}<span class="text-nowrap" title="{% translate 'Purchase Price' %}">€{{ asset.purchase_value_asset|floatformat:"0g" }}</span>{% endif %}</span>
+            <span class="ms-auto">{% include "partials/price.html" %}</span>
+        </div>
+    </div>
+</article>

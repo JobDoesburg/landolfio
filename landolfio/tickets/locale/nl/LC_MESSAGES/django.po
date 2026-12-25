@@ -109,7 +109,7 @@ msgstr "aangemaakt op"
 
 #: tickets/models.py:31
 msgid "updated at"
-msgstr "geüpdate up"
+msgstr "gewijzigd op"
 
 #: tickets/models.py:32
 msgid "closed"

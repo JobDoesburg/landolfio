@@ -1,0 +1,47 @@
+{% load i18n inventory_tags %}
+{% translate "Name" as name_label %}{% translate "Location" as location_label %}{% translate "Status" as status_label %}{% translate "Listing Price" as price_label %}{% translate "Purchased" as date_label %}
+<div class="panel p-0 table-responsive">
+    <table class="table table-hover asset-table mb-0">
+        <thead>
+            <tr>
+                <th></th>
+                <th></th>
+                <th>{% sort_header "name" name_label %}</th>
+                <th class="d-none d-md-table-cell">{% sort_header "status" status_label %}</th>
+                <th class="d-none d-md-table-cell">{% sort_header "location" location_label %}</th>
+                {% for property in visible_properties %}<th class="d-none d-md-table-cell">{{ property.name }}</th>{% endfor %}
+                <th class="d-none d-md-table-cell">{% translate "Accounting" %}</th>
+                <th class="d-none d-md-table-cell text-end">{% translate "Purchase Price" %}</th>
+                <th class="text-end">{% sort_header "price" price_label %}</th>
+                <th class="d-none d-md-table-cell text-end">{% sort_header "start_date" date_label %}</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for asset in assets %}
+                <tr>
+                    <td><input type="checkbox" class="form-check-input select-asset" value="{{ asset.pk }}" data-name="{{ asset.name }}" aria-label="{% blocktranslate with name=asset.name %}Select {{ name }}{% endblocktranslate %}"></td>
+                    <td><a href="{% asset_url asset list_query %}" tabindex="-1">{% include "partials/photo.html" with photo_class="thumb" %}</a></td>
+                    <td>
+                        <a class="asset-name fs-6" href="{% asset_url asset list_query %}">{{ asset.name }}</a>
+                        <div class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
+                        {% if asset.location %}<div class="small text-secondary d-md-none"><i class="fas fa-location-dot me-1"></i>{{ asset.location }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}</div>{% endif %}
+                        <div class="small d-md-none">{% status_name asset.current_status %}</div>
+                    </td>
+                    <td class="d-none d-md-table-cell">
+                        {% status_badge asset.current_status %}
+                        {% if asset.status_since %}<div class="small text-secondary">{% blocktranslate with date=asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}</div>{% endif %}
+                    </td>
+                    <td class="d-none d-md-table-cell">{% if asset.location %}<i class="fas fa-location-dot small text-secondary me-1"></i>{{ asset.location }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}{% elif asset.holder %}<i class="fas fa-user small text-secondary me-1"></i>{{ asset.holder }}{% else %}<span class="text-secondary">–</span>{% endif %}</td>
+                    {% for property in visible_properties %}<td class="d-none d-md-table-cell">{% property_value asset property %}</td>{% endfor %}
+                    <td class="d-none d-md-table-cell">
+                        {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>{% else %}<span class="text-secondary">–</span>{% endif %}
+                        {% if asset.is_margin_asset %}<div class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</div>{% endif %}
+                    </td>
+                    <td class="d-none d-md-table-cell text-end">{% if asset.purchase_value_asset %}€{{ asset.purchase_value_asset|floatformat:"0g" }}{% else %}<span class="text-secondary">–</span>{% endif %}</td>
+                    <td class="text-end">{% include "partials/price.html" %}</td>
+                    <td class="d-none d-md-table-cell text-end text-nowrap">{{ asset.start_date|date:"d-m-Y"|default:"–" }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

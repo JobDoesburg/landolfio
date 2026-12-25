@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-02-28 21:35+0100\n"
+"POT-Creation-Date: 2026-12-25 17:39+0100\n"
 "PO-Revision-Date: 2026-02-28 21:50+0100\n"
 "Last-Translator: Job Doesburg <job.doesburg@gmail.com>\n"
 "Language-Team: \n"
@@ -24,7 +24,7 @@ msgstr "Naam"
 
 #: inventory/admin.py:182
 msgid "Financial"
-msgstr "Financieel"
+msgstr "Boekhouding"
 
 #: inventory/admin.py:214
 msgid "status"
@@ -34,7 +34,7 @@ msgstr "status"
 msgid "nr"
 msgstr "nr"
 
-#: inventory/admin.py:229 inventory/models/attachment.py:45
+#: inventory/admin.py:229 inventory/models/attachment.py:70
 msgid "attachments"
 msgstr "bijlagen"
 
@@ -42,8 +42,8 @@ msgstr "bijlagen"
 msgid "commerce"
 msgstr "handelsgoed"
 
-#: inventory/admin.py:245 inventory/models/asset.py:47
-#: inventory/models/asset.py:59
+#: inventory/admin.py:245 inventory/models/asset.py:49
+#: inventory/models/asset.py:74
 msgid "amortized"
 msgstr "afgeschreven"
 
@@ -61,19 +61,19 @@ msgstr "heeft leenovereenkomst"
 
 #: inventory/admin.py:277
 msgid "margin asset"
-msgstr "marge"
+msgstr "margegoed"
 
-#: inventory/admin.py:284 inventory/models/asset.py:143
+#: inventory/admin.py:284 inventory/models/asset.py:158
 msgid "start date"
-msgstr "startdatum"
+msgstr "aanschafdatum"
 
 #: inventory/admin.py:290
 msgid "Moneybird Asset"
-msgstr "Moneybird bezitting"
+msgstr "bezitting op Moneybird"
 
 #: inventory/admin.py:306
 msgid "Moneybird Asset URL"
-msgstr "Moneybird bezitting URL"
+msgstr "link naar bezitting op Moneybird"
 
 #: inventory/admin.py:322
 msgid "disposed"
@@ -81,7 +81,7 @@ msgstr "afgeschreven"
 
 #: inventory/admin.py:329
 msgid "disposal reason"
-msgstr "reden afschrijving"
+msgstr "reden van afschrijving"
 
 #: inventory/admin.py:402
 msgid "Categories"
@@ -93,19 +93,19 @@ msgstr "Basisinformatie"
 
 #: inventory/admin.py:410
 msgid "Type-Specific Settings"
-msgstr "Type-specifieke instellingen"
+msgstr "Instellingen per type"
 
 #: inventory/admin.py:414
 msgid ""
-"Unit is used for numeric properties. Dropdown options should be a JSON array "
-"like [\"Option 1\", \"Option 2\"]"
+"Unit is used for numeric properties. Dropdown options should be a JSON array"
+" like [\"Option 1\", \"Option 2\"]"
 msgstr ""
-"De eenheid wordt gebruikt voor numerieke eigenschappen. De opties in de "
-"vervolgkeuzelijst moeten een JSON-array zijn, zoals [“Optie 1”, “Optie 2”]."
+"De eenheid geldt voor getallen. De opties van een keuzelijst vul je in als "
+"JSON-lijst, zoals [\"Optie 1\", \"Optie 2\"]."
 
 #: inventory/admin.py:475
 msgid "Display Settings"
-msgstr "Weergave instellingen"
+msgstr "Weergave-instellingen"
 
 #: inventory/admin.py:480
 msgid "Color"
@@ -123,216 +123,246 @@ msgstr "Afbeelding"
 msgid "🗂 Inventory"
 msgstr "🗂 Inventaris"
 
-#: inventory/models/asset.py:37 inventory/models/asset.py:52
+#: inventory/models/asset.py:39 inventory/models/asset.py:67
 msgid "unknown"
 msgstr "onbekend"
 
-#: inventory/models/asset.py:38
+#: inventory/models/asset.py:40
 msgid "placeholder"
 msgstr "placeholder"
 
-#: inventory/models/asset.py:39
+#: inventory/models/asset.py:41
 msgid "to be delivered"
 msgstr "nog niet geleverd"
 
-#: inventory/models/asset.py:40
+#: inventory/models/asset.py:42
 msgid "under review"
 msgstr "onder beoordeling"
 
-#: inventory/models/asset.py:41
+#: inventory/models/asset.py:43
 msgid "maintenance in house"
 msgstr "reparatie in huis"
 
-#: inventory/models/asset.py:42
+#: inventory/models/asset.py:44
 msgid "maintenance external"
 msgstr "reparatie extern"
 
-#: inventory/models/asset.py:43 inventory/models/asset.py:53
+#: inventory/models/asset.py:45 inventory/models/asset.py:68
 msgid "available"
 msgstr "beschikbaar"
 
-#: inventory/models/asset.py:44
+#: inventory/models/asset.py:46
 msgid "issued unprocessed"
 msgstr "uitgegeven onverwerkt"
 
-#: inventory/models/asset.py:45 inventory/models/asset.py:57
+#: inventory/models/asset.py:47 inventory/models/asset.py:72
 msgid "issued rent"
 msgstr "verhuurd"
 
-#: inventory/models/asset.py:46 inventory/models/asset.py:58
+#: inventory/models/asset.py:48 inventory/models/asset.py:73
 msgid "issued loan"
 msgstr "uitgeleend"
 
-#: inventory/models/asset.py:48 inventory/models/asset.py:60
+#: inventory/models/asset.py:50 inventory/models/asset.py:75
 msgid "sold"
 msgstr "verkocht"
 
-#: inventory/models/asset.py:55
+#: inventory/models/asset.py:70
 msgid "available or amortized"
 msgstr "beschikbaar of afgeschreven"
 
-#: inventory/models/asset.py:65
+#: inventory/models/asset.py:80
 msgid "Name must be uppercase"
-msgstr "Naam moet hoofdletters zijn"
+msgstr "De naam moet in hoofdletters"
 
-#: inventory/models/asset.py:69 inventory/models/asset.py:254
+#: inventory/models/asset.py:84 inventory/models/asset.py:285
 msgid "out of use"
 msgstr "buiten gebruik"
 
-#: inventory/models/asset.py:70 inventory/models/asset.py:264
+#: inventory/models/asset.py:85 inventory/models/asset.py:293
 msgid "divested"
 msgstr "desinvestering"
 
-#: inventory/models/asset.py:74 inventory/models/status_change.py:33
+#: inventory/models/asset.py:89 inventory/models/status_change.py:33
 msgid "created at"
 msgstr "aangemaakt op"
 
-#: inventory/models/asset.py:75
+#: inventory/models/asset.py:90
 msgid "updated at"
 msgstr "gewijzigd op"
 
-#: inventory/models/asset.py:77
+#: inventory/models/asset.py:92
 msgid "id"
 msgstr "nummer"
 
-#: inventory/models/asset.py:80 inventory/models/category.py:13
+#: inventory/models/asset.py:95 inventory/models/category.py:13
 #: inventory/models/category.py:37 inventory/models/collection.py:6
-#: inventory/models/location.py:13 inventory/models/status_type.py:23
+#: inventory/models/location.py:55 inventory/models/status_type.py:24
 msgid "name"
 msgstr "naam"
 
-#: inventory/models/asset.py:92 inventory/models/category.py:8
+#: inventory/models/asset.py:107 inventory/models/category.py:8
 msgid "category"
 msgstr "categorie"
 
-#: inventory/models/asset.py:95 inventory/models/category.py:32
+#: inventory/models/asset.py:110 inventory/models/category.py:32
 msgid "size"
 msgstr "maat"
 
-#: inventory/models/asset.py:102 inventory/models/location.py:8
+#: inventory/models/asset.py:117 inventory/models/location.py:50
+#: inventory/models/location_check.py:17
 msgid "location"
 msgstr "locatie"
 
-#: inventory/models/asset.py:105
+#: inventory/models/asset.py:120
 msgid "location nr"
-msgstr "locatie nr"
+msgstr "locatienummer"
 
-#: inventory/models/asset.py:108 inventory/models/collection.py:16
+#: inventory/models/asset.py:123 inventory/models/collection.py:16
 msgid "collection"
 msgstr "collectie"
 
-#: inventory/models/asset.py:112
+#: inventory/models/asset.py:127
 msgid "listing price"
 msgstr "vraagprijs"
 
-#: inventory/models/asset.py:123
+#: inventory/models/asset.py:138
 msgid "local status"
 msgstr "lokale status"
 
-#: inventory/models/asset.py:127
+#: inventory/models/asset.py:142
 msgid "raw data"
-msgstr "raw data"
+msgstr "ruwe gegevens"
 
-#: inventory/models/asset.py:130
+#: inventory/models/asset.py:145
 msgid "Moneybird asset ID"
-msgstr "Moneybird bezitting ID"
-
-#: inventory/models/asset.py:134
-msgid "ID of the corresponding asset in Moneybird"
-msgstr "ID van de bezitting in Moneybird"
-
-#: inventory/models/asset.py:137
-msgid "Moneybird data"
-msgstr "Moneybird data"
-
-#: inventory/models/asset.py:140
-msgid "Cached data from Moneybird API"
-msgstr "Gecachde data van Moneybird API"
-
-#: inventory/models/asset.py:146
-msgid "Date when the asset was put into service"
-msgstr "Datum ingebruikname"
+msgstr "ID van bezitting op Moneybird"
 
 #: inventory/models/asset.py:149
-msgid "is margin"
-msgstr "is marge"
+msgid "ID of the corresponding asset in Moneybird"
+msgstr "ID van de bijbehorende bezitting op Moneybird"
 
 #: inventory/models/asset.py:152
+msgid "Moneybird data"
+msgstr "gegevens van Moneybird"
+
+#: inventory/models/asset.py:155
+msgid "Cached data from Moneybird API"
+msgstr "Laatst opgehaalde gegevens van Moneybird"
+
+#: inventory/models/asset.py:161
+msgid "Date when the asset was put into service"
+msgstr "Datum van aanschaf"
+
+#: inventory/models/asset.py:164
+msgid "is margin"
+msgstr "margegoed"
+
+#: inventory/models/asset.py:167
 msgid ""
 "From a tax perspective, is this property a used good to which the margin "
 "scheme applies (purchased from a consumer or purchased under the margin "
 "scheme)?"
 msgstr ""
-"Is belastingtechnisch de marge-regeling van toepassing (aangekocht van een "
-"consument of onder margeregeling)?"
+"Is dit fiscaal gezien een gebruikt goed waarop de margeregeling van "
+"toepassing is (gekocht van een particulier of onder de margeregeling)?"
 
-#: inventory/models/asset.py:156
+#: inventory/models/asset.py:171
 msgid "purchase value"
-msgstr "aankoopwaarde"
+msgstr "aanschafwaarde"
 
-#: inventory/models/asset.py:161
+#: inventory/models/asset.py:176
 msgid "Purchase value of the asset"
-msgstr "Aankoopwaarde"
+msgstr "Aanschafwaarde van het eigendom"
 
-#: inventory/models/asset.py:168
+#: inventory/models/asset.py:183
 msgid "disposal status"
-msgstr "afschrijvingsstatus"
+msgstr "reden van afschrijving"
 
-#: inventory/models/asset.py:169
+#: inventory/models/asset.py:184
 msgid "Asset disposal reason from Moneybird data"
-msgstr "Afschrijvingsreden van Moneybird"
+msgstr "Reden van afschrijving volgens Moneybird"
 
-#: inventory/models/asset.py:172
+#: inventory/models/asset.py:187
 msgid "current value"
-msgstr "huidige waarde"
+msgstr "boekwaarde"
 
-#: inventory/models/asset.py:177
+#: inventory/models/asset.py:192
 msgid "Current value of the asset from Moneybird"
-msgstr "Huidige waarde op Moneybird"
+msgstr "Boekwaarde volgens Moneybird"
 
-#: inventory/models/asset.py:271
+#: inventory/models/asset.py:300
 msgid "active depreciated"
 msgstr "actief"
 
-#: inventory/models/asset.py:275
+#: inventory/models/asset.py:304
 msgid "active"
 msgstr "lopend"
 
-#: inventory/models/asset.py:347
+#: inventory/models/asset.py:324
+msgid "No source documents on Moneybird"
+msgstr "Geen brondocumenten op Moneybird"
+
+#: inventory/models/asset.py:331
+msgid "Does not match the status in the inventory"
+msgstr "Komt niet overeen met de status in de inventaris"
+
+#: inventory/models/asset.py:382
 msgid "Asset is financially unlinked"
-msgstr "Eigendom heeft geen brondocumenten"
+msgstr "Eigendom heeft geen brondocument op Moneybird"
 
-#: inventory/models/asset.py:352
+#: inventory/models/asset.py:387
 msgid "Local status is amortized but financial disposal is not out of use"
-msgstr ""
-"Lokale status is afgeschreven maar financieel niet afgeschreven als buiten "
-"gebruik"
+msgstr "Lokaal afgeschreven, maar op Moneybird niet buiten gebruik gesteld"
 
-#: inventory/models/asset.py:356
+#: inventory/models/asset.py:391
 msgid "Local status is sold but financial disposal is not divested"
-msgstr ""
-"Lokale status is verkocht maar financieel niet afgeschreven als "
-"desinvestering"
+msgstr "Lokaal verkocht, maar op Moneybird niet gedesinvesteerd"
 
-#: inventory/models/asset.py:360
+#: inventory/models/asset.py:395
 msgid "Financial disposal is out of use but local status is not amortized"
-msgstr ""
-"Boekhoudkundig afgeschreven als buiten gebruik maar lokale status is niet "
-"afgeschreven"
+msgstr "Op Moneybird buiten gebruik gesteld, maar lokaal niet afgeschreven"
 
-#: inventory/models/asset.py:364
+#: inventory/models/asset.py:399
 msgid "Financial disposal is divested but local status is not sold"
-msgstr ""
-"Boekhoudkundig afgeschreven als desinvestering maar lokale status is niet "
-"verkocht"
+msgstr "Op Moneybird gedesinvesteerd, maar lokaal niet verkocht"
 
-#: inventory/models/asset.py:790 inventory/models/asset_on_document_line.py:12
-#: inventory/models/asset_property.py:142 inventory/models/attachment.py:19
+#: inventory/models/asset.py:536
+msgid "Only assets in a commerce collection can be on Moneybird."
+msgstr ""
+"Alleen eigendommen in een collectie met handelsgoederen kunnen op Moneybird "
+"staan."
+
+#: inventory/models/asset.py:540
+msgid "The asset already exists on Moneybird."
+msgstr "Het eigendom bestaat al op Moneybird."
+
+#: inventory/models/asset.py:543
+msgid "The asset has no purchase date."
+msgstr "Het eigendom heeft geen aanschafdatum."
+
+#: inventory/models/asset.py:546
+msgid "The asset has no purchase value."
+msgstr "Het eigendom heeft geen aanschafwaarde."
+
+#: inventory/models/asset.py:551
+msgid "The ledger account for the asset is not configured."
+msgstr "De categorie voor dit eigendom op Moneybird is niet ingesteld."
+
+#: inventory/models/asset.py:582 inventory/models/asset.py:601
+#: inventory/models/asset.py:639 inventory/models/asset.py:683
+#: inventory/models/asset.py:717 inventory/models/asset.py:752
+#: inventory/models/asset.py:785
+msgid "The asset is not linked to Moneybird."
+msgstr "Het eigendom is niet gekoppeld aan Moneybird."
+
+#: inventory/models/asset.py:846 inventory/models/asset_on_document_line.py:12
+#: inventory/models/asset_property.py:142 inventory/models/attachment.py:24
 #: inventory/models/remarks.py:9 inventory/models/status_change.py:14
 msgid "asset"
 msgstr "eigendom"
 
-#: inventory/models/asset.py:791
+#: inventory/models/asset.py:847
 msgid "assets"
 msgstr "eigendommen"
 
@@ -347,11 +377,11 @@ msgstr "waarde"
 
 #: inventory/models/asset_on_document_line.py:25
 msgid "asset subscription"
-msgstr "eigendom-abonnement"
+msgstr "eigendomsabonnement"
 
 #: inventory/models/asset_on_document_line.py:26
 msgid "assets subscriptions"
-msgstr "eigendom-abonnementen"
+msgstr "eigendomsabonnementen"
 
 #: inventory/models/asset_on_document_line.py:32
 msgid "on"
@@ -359,15 +389,15 @@ msgstr "op"
 
 #: inventory/models/asset_property.py:10
 msgid "String"
-msgstr ""
+msgstr "Tekst"
 
 #: inventory/models/asset_property.py:11
 msgid "Number"
-msgstr ""
+msgstr "Getal"
 
 #: inventory/models/asset_property.py:12
 msgid "Dropdown"
-msgstr ""
+msgstr "Keuzelijst"
 
 #: inventory/models/asset_property.py:23 inventory/models/category.py:9
 #: inventory/models/category.py:40
@@ -375,60 +405,62 @@ msgid "categories"
 msgstr "categorieën"
 
 #: inventory/models/asset_property.py:24
-#, fuzzy
-#| msgid "assets value"
 msgid "Categories this property applies to"
-msgstr "voorraadwaarde"
+msgstr "Categorieën waarvoor deze eigenschap geldt"
 
 #: inventory/models/asset_property.py:28
 msgid "property name"
-msgstr ""
+msgstr "naam van eigenschap"
 
 #: inventory/models/asset_property.py:29
 msgid "The name of this property (e.g., 'Color', 'Weight', 'Material')"
 msgstr ""
+"De naam van deze eigenschap (bijvoorbeeld 'Kleur', 'Gewicht' of 'Materiaal')"
 
-#: inventory/models/asset_property.py:36 inventory/models/status_type.py:15
+#: inventory/models/asset_property.py:36 inventory/models/status_type.py:16
 msgid "slug"
-msgstr ""
+msgstr "slug"
 
 #: inventory/models/asset_property.py:37
 msgid "URL-friendly version of property name (e.g., 'color', 'weight')"
 msgstr ""
+"Naam van de eigenschap voor in de URL (bijvoorbeeld 'kleur' of 'gewicht')"
 
 #: inventory/models/asset_property.py:43
 msgid "property type"
-msgstr ""
+msgstr "type eigenschap"
 
 #: inventory/models/asset_property.py:48
 msgid "unit"
-msgstr ""
+msgstr "eenheid"
 
 #: inventory/models/asset_property.py:49
 msgid "Unit for numeric properties (e.g., 'kg', 'cm', 'V')"
-msgstr ""
+msgstr "Eenheid voor getallen (bijvoorbeeld 'kg' of 'cm')"
 
 #: inventory/models/asset_property.py:53
 msgid "dropdown options"
-msgstr ""
+msgstr "opties van keuzelijst"
 
 #: inventory/models/asset_property.py:55
 msgid ""
 "JSON array of options for dropdown properties (e.g., [\"Red\", \"Blue\", "
 "\"Green\"])"
 msgstr ""
+"JSON-lijst met opties voor een keuzelijst (bijvoorbeeld [\"Rood\", "
+"\"Blauw\", \"Groen\"])"
 
 #: inventory/models/asset_property.py:60
 msgid "display order"
-msgstr ""
+msgstr "volgorde"
 
 #: inventory/models/asset_property.py:61
 msgid "Order in which properties are displayed"
-msgstr ""
+msgstr "Volgorde waarin eigenschappen worden getoond"
 
 #: inventory/models/asset_property.py:65
 msgid "asset property"
-msgstr ""
+msgstr "eigenschap"
 
 #: inventory/models/asset_property.py:66
 msgid "asset properties"
@@ -436,66 +468,70 @@ msgstr "eigenschappen"
 
 #: inventory/models/asset_property.py:84
 msgid "Dropdown options are required for dropdown properties"
-msgstr ""
+msgstr "Vul opties in voor een keuzelijst"
 
 #: inventory/models/asset_property.py:96
 msgid "Dropdown options must be a JSON array of strings"
-msgstr ""
+msgstr "De opties moeten een JSON-lijst met teksten zijn"
 
 #: inventory/models/asset_property.py:102
 msgid "Invalid JSON format for dropdown options"
-msgstr ""
+msgstr "De opties zijn geen geldige JSON"
 
 #: inventory/models/asset_property.py:148
 msgid "property"
-msgstr ""
+msgstr "eigenschap"
 
 #: inventory/models/asset_property.py:152
 msgid "The value of this property for this asset"
-msgstr ""
+msgstr "De waarde van deze eigenschap voor dit eigendom"
 
 #: inventory/models/asset_property.py:156
 msgid "asset property value"
-msgstr "eigenschap waarde"
+msgstr "waarde van eigenschap"
 
 #: inventory/models/asset_property.py:157
 msgid "asset property values"
-msgstr "eigenschap waardes"
+msgstr "waarden van eigenschappen"
 
 #: inventory/models/asset_property.py:169
 msgid "Property must apply to the asset's category"
-msgstr ""
+msgstr "Deze eigenschap hoort niet bij de categorie van het eigendom"
 
 #: inventory/models/asset_property.py:178
 msgid "Value must be a valid number for numeric properties"
-msgstr ""
+msgstr "De waarde moet een geldig getal zijn"
 
 #: inventory/models/asset_property.py:187
 #, python-brace-format
 msgid "Value must be one of the allowed dropdown options: {}"
-msgstr ""
+msgstr "De waarde moet een van deze opties zijn: {}"
 
-#: inventory/models/attachment.py:24 inventory/models/attachment.py:44
+#: inventory/models/attachment.py:29 inventory/models/attachment.py:69
 msgid "attachment"
 msgstr "bijlage"
 
-#: inventory/models/attachment.py:28
+#: inventory/models/attachment.py:33
+msgid "thumbnail"
+msgstr "miniatuur"
+
+#: inventory/models/attachment.py:39
 msgid "upload date"
 msgstr "uploaddatum"
 
-#: inventory/models/attachment.py:32 inventory/models/category.py:23
+#: inventory/models/attachment.py:43 inventory/models/category.py:23
 #: inventory/models/category.py:43 inventory/models/collection.py:9
-#: inventory/models/location.py:31 inventory/models/status_type.py:51
+#: inventory/models/location.py:73 inventory/models/status_type.py:52
 msgid "order"
 msgstr "volgorde"
 
-#: inventory/models/attachment.py:33
+#: inventory/models/attachment.py:44
 msgid "Order in which attachments are displayed"
-msgstr ""
+msgstr "Volgorde waarin bijlagen worden getoond"
 
-#: inventory/models/attachment.py:37
+#: inventory/models/attachment.py:48
 msgid "from"
-msgstr ""
+msgstr "van"
 
 #: inventory/models/category.py:20
 msgid "name singular"
@@ -509,21 +545,59 @@ msgstr "maten"
 msgid "collections"
 msgstr "collecties"
 
-#: inventory/models/location.py:9
+#: inventory/models/location.py:51
 msgid "locations"
 msgstr "locaties"
 
-#: inventory/models/location.py:21
+#: inventory/models/location.py:63
 msgid "parent location"
-msgstr "hoofdlocatie"
+msgstr "bovenliggende locatie"
 
-#: inventory/models/location.py:25
+#: inventory/models/location.py:67
 msgid "display as root"
-msgstr "weergeven als hoofd"
+msgstr "tonen als hoofdlocatie"
 
-#: inventory/models/location.py:27
+#: inventory/models/location.py:69
 msgid "Display this location as a root location (don't show parents in name)"
-msgstr "Weergeef deze locatie als hoofd"
+msgstr ""
+"Toon deze locatie als hoofdlocatie (zonder bovenliggende locaties in de "
+"naam)"
+
+#: inventory/models/location_check.py:24
+msgid "started by"
+msgstr "gestart door"
+
+#: inventory/models/location_check.py:26
+msgid "started at"
+msgstr "gestart op"
+
+#: inventory/models/location_check.py:28
+msgid "last scan at"
+msgstr "laatste scan op"
+
+#: inventory/models/location_check.py:31
+msgid "finished at"
+msgstr "afgerond op"
+
+#: inventory/models/location_check.py:37
+msgid "scanned assets"
+msgstr "gescande eigendommen"
+
+#: inventory/models/location_check.py:40
+msgid "missing assets"
+msgstr "ontbrekende eigendommen"
+
+#: inventory/models/location_check.py:43
+msgid "unexpected assets"
+msgstr "eigendommen die hier niet horen"
+
+#: inventory/models/location_check.py:66
+msgid "location check"
+msgstr "voorraadcontrole"
+
+#: inventory/models/location_check.py:67
+msgid "location checks"
+msgstr "voorraadcontroles"
 
 #: inventory/models/remarks.py:11 inventory/models/remarks.py:23
 msgid "remark"
@@ -552,11 +626,11 @@ msgstr ""
 
 #: inventory/models/status_change.py:27
 msgid "status date"
-msgstr "status datum"
+msgstr "statusdatum"
 
 #: inventory/models/status_change.py:28
 msgid "The date when this status change occurred"
-msgstr "De datum dat de wijziging plaatsvond"
+msgstr "De datum waarop de statuswijziging plaatsvond"
 
 #: inventory/models/status_change.py:34
 msgid "When this status change was recorded in the system"
@@ -568,7 +642,7 @@ msgstr "opmerkingen"
 
 #: inventory/models/status_change.py:40
 msgid "Optional comments about this status change"
-msgstr "Eventuele opmerkingen over deze statusverandering"
+msgstr "Eventuele opmerkingen bij deze statuswijziging"
 
 #: inventory/models/status_change.py:49
 msgid "contact"
@@ -576,59 +650,63 @@ msgstr "contact"
 
 #: inventory/models/status_change.py:50
 msgid "Moneybird contact associated with this status change"
-msgstr "Moneybird contact voor deze statusverandering"
+msgstr "Moneybird-contact bij deze statuswijziging"
 
 #: inventory/models/status_change.py:55
 msgid "status change"
-msgstr "statusverandering"
+msgstr "statuswijziging"
 
 #: inventory/models/status_change.py:56
 msgid "status changes"
-msgstr "statusveranderingen"
+msgstr "statuswijzigingen"
 
-#: inventory/models/status_type.py:17
+#: inventory/models/status_type.py:18
 msgid "Unique identifier used in code (e.g., 'available', 'issued_rent')"
 msgstr ""
+"Unieke code die het programma gebruikt (bijvoorbeeld 'available' of "
+"'issued_rent')"
 
-#: inventory/models/status_type.py:24
+#: inventory/models/status_type.py:25
 msgid "Display name for this status"
-msgstr ""
+msgstr "Naam waaronder deze status wordt getoond"
 
-#: inventory/models/status_type.py:29
+#: inventory/models/status_type.py:30
 msgid "background color"
-msgstr ""
+msgstr "achtergrondkleur"
 
-#: inventory/models/status_type.py:31
+#: inventory/models/status_type.py:32
 msgid "Hex color code for background (e.g., '#198754' for green)"
-msgstr ""
+msgstr "Hexcode van de achtergrondkleur (bijvoorbeeld '#198754' voor groen)"
 
-#: inventory/models/status_type.py:36
+#: inventory/models/status_type.py:37
 msgid "text color"
-msgstr ""
+msgstr "tekstkleur"
 
-#: inventory/models/status_type.py:38
+#: inventory/models/status_type.py:39
 msgid "Hex color code for text (e.g., '#ffffff' for white)"
-msgstr ""
+msgstr "Hexcode van de tekstkleur (bijvoorbeeld '#ffffff' voor wit)"
 
-#: inventory/models/status_type.py:43
+#: inventory/models/status_type.py:44
 msgid "is archived"
-msgstr ""
+msgstr "gearchiveerd"
 
-#: inventory/models/status_type.py:45
+#: inventory/models/status_type.py:46
 msgid "Indicates if this status means the asset is archived/no longer active"
 msgstr ""
+"Geeft aan of een eigendom met deze status gearchiveerd is en dus niet meer "
+"actief"
 
-#: inventory/models/status_type.py:52
+#: inventory/models/status_type.py:53
 msgid "Display order in lists and dropdowns"
-msgstr ""
-
-#: inventory/models/status_type.py:57
-msgid "status type"
-msgstr "status type"
+msgstr "Volgorde in lijsten en keuzelijsten"
 
 #: inventory/models/status_type.py:58
+msgid "status type"
+msgstr "statustype"
+
+#: inventory/models/status_type.py:59
 msgid "status types"
-msgstr "status types"
+msgstr "statustypen"
 
 #~ msgid "margin"
 #~ msgstr "marge"
@@ -661,12 +739,10 @@ msgstr "status types"
 #~ msgstr "eigendommen op periodieke factuurregels"
 
 #, fuzzy
-#~| msgid "categories"
 #~ msgid "No categories"
 #~ msgstr "categorieën"
 
 #, fuzzy
-#~| msgid "collections"
 #~ msgid "No collections"
 #~ msgstr "collecties"
 
@@ -680,7 +756,6 @@ msgstr "status types"
 #~ msgstr "Filter navigatie"
 
 #, fuzzy
-#~| msgid "locations"
 #~ msgid "No locations"
 #~ msgstr "locaties"
 
@@ -820,24 +895,18 @@ msgstr "status types"
 #~ msgid "ledger account"
 #~ msgstr "boekrekening"
 
-#~ msgid "No journal documents"
-#~ msgstr "Geen boekingen"
-
 #~ msgid "Ledger accounts"
 #~ msgstr "Boekrekeningen"
 
 #, fuzzy
-#~| msgid "Cancel"
 #~ msgid "balance"
 #~ msgstr "Annuleer"
 
 #, fuzzy
-#~| msgid "Not an image"
 #~ msgid "Not on balance"
 #~ msgstr "Geen afbeelding"
 
 #, fuzzy
-#~| msgid "Not on ledger accounts"
 #~ msgid "Not on results ledger accounts"
 #~ msgstr "Komt niet op boekrekeningen voor"
 
@@ -857,12 +926,10 @@ msgstr "status types"
 #~ msgstr "Geen opmerkingen"
 
 #, fuzzy
-#~| msgid "status"
 #~ msgid "New status"
 #~ msgstr "status"
 
 #, fuzzy
-#~| msgid "location"
 #~ msgid "Location nr."
 #~ msgstr "locatie"
 
@@ -1008,7 +1075,6 @@ msgstr "status types"
 #~ msgstr "Log uit"
 
 #, fuzzy
-#~| msgid "accounting status"
 #~ msgid "Accounting"
 #~ msgstr "boekhoudkundige status"
 
@@ -1055,8 +1121,8 @@ msgstr "status types"
 #~ "Drag & Drop your files or <span class=\"filepond--label-action\"> Browse "
 #~ "</span>"
 #~ msgstr ""
-#~ "Klik & sleep of <span class=\"filepond—label-action\"> Selecteer "
-#~ "bestanden </span>"
+#~ "Klik & sleep of <span class=\"filepond—label-action\"> Selecteer bestanden "
+#~ "</span>"
 
 #~ msgid "action"
 #~ msgstr "actie"

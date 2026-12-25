@@ -1,0 +1,45 @@
+{% load i18n l10n %}
+{% if request.htmx %}{% for message in messages %}<div class="alert alert-{% if message.level_tag == 'error' %}danger{% else %}{{ message.level_tag }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
+{% if unknown_code %}
+    <div class="visually-hidden" data-scan-result="unknown">{% blocktranslate with code=unknown_code %}No asset found for “{{ code }}”.{% endblocktranslate %}</div>
+{% elif scanned in unexpected %}
+    <div class="visually-hidden" data-scan-result="unexpected">{% blocktranslate with name=scanned.name %}{{ name }} does not belong here{% endblocktranslate %}</div>
+{% elif scanned %}
+    <div class="visually-hidden" data-scan-result="found">{% blocktranslate with name=scanned.name %}{{ name }} is found{% endblocktranslate %}</div>
+{% endif %}
+<section class="panel mb-3">
+    <div class="d-flex justify-content-between mb-2"><strong>{% blocktranslate with found=found|length %}{{ found }} of {{ expected_count }} found{% endblocktranslate %}</strong></div>
+    <progress class="w-100" max="{{ expected_count|default:1|unlocalize }}" value="{{ found|length|unlocalize }}"></progress>
+</section>
+
+<div class="board">
+    {% if unexpected %}
+        <section class="panel">
+            <h2 class="panel-title text-danger">{% translate "Does not belong here" %} <span class="filter-count">{{ unexpected|length }}</span></h2>
+            {% for asset in unexpected %}
+                <div class="py-2 {% if not forloop.first %}border-top{% endif %}">
+                    <div class="d-flex align-items-center gap-3">{% include "partials/asset_row.html" %}{% include "partials/unscan_button.html" %}</div>
+                    {% if not check.finished_at %}
+                        <form method="post" class="input-group input-group-sm mt-2" hx-post="{{ request.get_full_path }}" hx-target="#check-content">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="move">
+                            <input type="hidden" name="asset" value="{{ asset.name }}">
+                            <select class="form-select" name="location" aria-label="{% translate 'Location' %}">{% for target in targets %}<option value="{{ target.pk|unlocalize }}">{{ target }}</option>{% endfor %}</select>
+                            <button type="submit" class="btn btn-light"><i class="fas fa-location-dot me-2"></i>{% translate "Move here" %}</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </section>
+    {% endif %}
+    <section class="panel">
+        <h2 class="panel-title">{% if check.finished_at %}{% translate "Missing" %}{% else %}{% translate "Still to be found" %}{% endif %} <span class="filter-count">{{ missing|length }}</span></h2>
+        {% for asset in missing %}{% if not max_rows or forloop.counter <= max_rows %}<div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">{% include "partials/asset_row.html" %}</div>{% endif %}{% empty %}<p class="text-secondary mb-0">{% translate "Everything is found." %}</p>{% endfor %}
+        {% if max_rows and missing|length > max_rows %}<a class="btn btn-light w-100 mt-2" href="?all=1"><i class="fas fa-list me-2"></i>{% blocktranslate with count=missing|length %}Show all {{ count }}{% endblocktranslate %}</a>{% endif %}
+    </section>
+    <section class="panel">
+        <h2 class="panel-title">{% translate "Found" %} <span class="filter-count">{{ found|length }}</span></h2>
+        {% for asset in found %}{% if not max_rows or forloop.counter <= max_rows %}<div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">{% include "partials/asset_row.html" %}{% include "partials/unscan_button.html" %}</div>{% endif %}{% empty %}<p class="text-secondary mb-0">{% translate "Nothing has been scanned yet." %}</p>{% endfor %}
+        {% if max_rows and found|length > max_rows %}<a class="btn btn-light w-100 mt-2" href="?all=1"><i class="fas fa-list me-2"></i>{% blocktranslate with count=found|length %}Show all {{ count }}{% endblocktranslate %}</a>{% endif %}
+    </section>
+</div>

@@ -1,0 +1,21 @@
+{% load i18n l10n %}
+{% if request.htmx %}<title>{{ asset.name }} · Landolfio</title>{% endif %}
+<div class="photo-header">
+    <h1 class="h4 mb-0">{{ asset.name }} <small class="text-secondary fs-6 fw-normal">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</small></h1>
+    <a class="btn btn-light ms-auto flex-shrink-0" href="{% url 'inventory_frontend:detail' asset.pk %}"><i class="fas fa-check me-2"></i>{% translate "Done" %}</a>
+</div>
+<div class="photo-body" data-photo-session data-upload-url="{% url 'inventory_frontend:photo_session' asset.pk %}">
+    <div class="photo-buttons photo-actions">
+        <button type="button" class="btn btn-primary btn-lg" data-shoot data-open-label="{% translate 'Open the camera' %}"><i class="fas fa-camera me-2"></i><span>{% translate "Take photo" %}</span></button>
+        <input type="file" accept="image/*" capture="environment" hidden data-native-camera>
+        <label class="btn btn-light btn-lg" tabindex="0"><i class="fas fa-images me-2"></i>{% translate "Choose existing photos" %}<input type="file" accept="image/*" multiple hidden data-choose></label>
+        <a class="btn btn-light btn-lg" href="{% url 'inventory_frontend:photos' %}" hx-get="{% url 'inventory_frontend:photos' %}" hx-target="#photo-content" hx-push-url="true">{% translate "Next instrument" %}<i class="fas fa-arrow-right ms-2"></i></a>
+    </div>
+    <section class="panel">
+        <h2 class="panel-title">{% translate "Photos of this instrument" %}</h2>
+        <div class="photo-tiles" data-photo-tiles>
+            {% for photo in asset.photos %}<a class="photo-tile" href="{{ photo.attachment.url }}" target="_blank"><img src="{{ photo.thumbnail_url }}" alt="{{ photo.filename }}" loading="lazy"><span>{{ photo.upload_date|date:"d-m-Y" }}</span></a>{% endfor %}
+        </div>
+        <p class="text-secondary mb-0 photo-tiles-empty">{% translate "There are no photos yet." %}</p>
+    </section>
+</div>

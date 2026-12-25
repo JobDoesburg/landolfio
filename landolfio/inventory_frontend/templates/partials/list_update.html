@@ -1,0 +1,7 @@
+{% load l10n %}
+{% include "partials/list_results.html" %}
+{% for facet in filter.facets %}
+    {% for option in facet.options %}
+        <span class="filter-count" id="count-{{ facet.name }}-{{ option.value|unlocalize }}" hx-swap-oob="true">{{ option.count }}</span>
+    {% endfor %}
+{% endfor %}

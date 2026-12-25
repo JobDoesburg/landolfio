@@ -68,6 +68,14 @@ class StatusChange(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
-        # Update the asset's cached current status
-        if hasattr(self.asset, "_current_status_cache"):
-            del self.asset._current_status_cache
+        self.update_asset()
+
+    def delete(self, *args, **kwargs):
+        result = super().delete(*args, **kwargs)
+        self.update_asset()
+        return result
+
+    def update_asset(self):
+        """Let the asset follow its status changes."""
+        self.asset.reset_current_status()
+        self.asset.clear_location_if_not_allowed()

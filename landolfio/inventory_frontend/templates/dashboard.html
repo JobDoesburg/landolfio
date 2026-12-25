@@ -1,0 +1,83 @@
+{% extends "app_base.html" %}
+{% load i18n l10n inventory_tags %}
+
+{% block title %}{% translate "Overview" %} · {% endblock %}
+
+{% block content %}
+    {% url 'inventory_frontend:list' as list_url %}
+    <section class="panel mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h1 class="h4 mb-0 me-auto browse-heading">{% translate "Browse the inventory" %}</h1>
+            <a class="btn btn-light flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store me-2"></i>{% translate "In house" %} <span class="filter-count">{{ in_house_count }}</span></a>
+            <a class="btn btn-light flex-fill flex-lg-grow-0" href="{{ list_url }}"><i class="fas fa-guitar me-2"></i>{% translate "Full inventory" %} <span class="filter-count">{{ active_count }}</span></a>
+        </div>
+        {% include "partials/browse_grid.html" with browse_url=list_url %}
+        <dl class="browse-rows">
+            <dt>{% translate "Status" %}</dt>
+            <dd class="quick-links">{% for item in statuses %}<a class="chip chip-plain" href="{{ list_url }}?status={{ item.status.slug }}"><span class="status-dot" style="background-color: {{ item.status.background_color }}"></span><span class="first-upper d-inline-block">{{ item.status.label }}</span> <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            <dt>{% translate "Location" %}</dt>
+            <dd class="quick-links">{% for item in locations %}<a class="chip chip-plain" href="{% url 'inventory_frontend:location_detail' item.location.pk %}">{{ item.location.name }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            <dt>{% translate "Collection" %}</dt>
+            <dd class="quick-links">{% for item in collections %}<a class="chip chip-plain" href="{{ list_url }}?collection={{ item.collection.pk|unlocalize }}">{{ item.collection }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            {% if saved_views %}
+                <dt>{% translate "Saved views" %}</dt>
+                <dd class="quick-links">{% for view in saved_views %}<a class="chip chip-plain" href="{{ view.get_absolute_url }}"><i class="far fa-bookmark"></i>{{ view.name }}</a>{% endfor %}</dd>
+            {% endif %}
+        </dl>
+    </section>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <section class="panel">
+                <h2 class="panel-title">{% translate "Recently added or changed" %}</h2>
+                {% for item in recent_assets %}
+                    {% with asset=item.asset %}
+                        <div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">
+                            {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
+                            <div class="flex-grow-1" style="min-width: 0">
+                                <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a>
+                                <span class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
+                                <div class="small text-secondary text-truncate">{% if item.contact %}<i class="fas fa-user me-1"></i>{{ item.contact }}{% if item.comments %} · {% endif %}{% endif %}{{ item.comments|truncatechars:80 }}</div>
+                            </div>
+                            <div class="text-end flex-shrink-0">
+                                {% if item.kind == "status" %}{% status_badge item.status %}{% elif item.kind == "created" %}<span class="badge text-bg-light">{% translate "Added" %}</span>{% else %}<span class="badge text-bg-light">{% translate "Changed" %}</span>{% endif %}
+                                <div class="small text-secondary">{{ item.changed_at|date:"d-m-Y H:i" }}</div>
+                            </div>
+                        </div>
+                    {% endwith %}
+                {% empty %}
+                    <p class="text-secondary mb-0">{% translate "Nothing has been recorded yet." %}</p>
+                {% endfor %}
+            </section>
+        </div>
+
+        <div class="col-lg-4 d-flex flex-column gap-3">
+            <section class="panel">
+                <h2 class="panel-title">{% translate "Points of attention" %}</h2>
+                {% if photo_count %}<a class="d-flex text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}"><span><i class="fas fa-camera fa-fw text-secondary me-2"></i>{% translate "To be photographed" %}</span><span class="filter-count">{{ photo_count }}</span></a>{% endif %}
+                {% for warning in warnings %}
+                    <a class="d-flex text-decoration-none py-1" href="{{ list_url }}?warning={{ warning.slug }}"><span><i class="fas fa-exclamation-triangle fa-fw text-warning me-2"></i>{{ warning.label }}</span><span class="filter-count">{{ warning.count }}</span></a>
+                {% empty %}
+                    {% if not photo_count %}<p class="text-secondary mb-0">{% translate "Everything is in order." %}</p>{% endif %}
+                {% endfor %}
+            </section>
+
+            <section class="panel">
+                <div class="d-flex align-items-baseline">
+                    <h2 class="panel-title me-auto">{% translate "Open tickets" %} <span class="filter-count">{{ ticket_count }}</span></h2>
+                    <a class="small" href="{% url 'admin:tickets_ticket_changelist' %}">{% translate "All tickets" %}</a>
+                </div>
+                {% for ticket in tickets %}
+                    <div class="py-2 {% if not forloop.first %}border-top{% endif %}">
+                        <div class="d-flex gap-2"><a class="fw-semibold" href="{{ ticket.get_absolute_url }}">{{ ticket.ticket_type.name|default:_("Ticket") }}</a>{% if ticket.date_due %}<span class="small ms-auto {% if ticket.date_due < today %}text-danger{% else %}text-secondary{% endif %}">{{ ticket.date_due|date:"d-m-Y" }}</span>{% endif %}</div>
+                        {% if ticket.contact %}<div class="small">{{ ticket.contact }}</div>{% endif %}
+                        {% if ticket.description %}<div class="small text-secondary">{{ ticket.description|truncatechars:100 }}</div>{% endif %}
+                        {% for asset in ticket.assets.all %}<a class="small me-2" href="{% asset_url asset %}">{{ asset.name }}</a>{% endfor %}
+                    </div>
+                {% empty %}
+                    <p class="text-secondary mb-0">{% translate "There are no open tickets." %}</p>
+                {% endfor %}
+            </section>
+        </div>
+    </div>
+{% endblock %}

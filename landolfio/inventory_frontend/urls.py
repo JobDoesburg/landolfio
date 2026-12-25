@@ -1,4 +1,5 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from .views import (
     AssetAutocompleteView,
@@ -10,8 +11,8 @@ from .views import (
     AssetDisposeMoneybirdView,
     AssetLinkMoneybirdView,
     AssetListView,
+    AssetMoneybirdPanelView,
     AssetRefreshMoneybirdView,
-    AssetSearchView,
     AssetUnlinkMoneybirdView,
     AssetUpdateMoneybirdView,
     AssetUpdateView,
@@ -20,19 +21,59 @@ from .views import (
     AttachmentDownloadZipView,
     AttachmentReorderView,
     AttachmentThumbnailView,
-    BulkStatusChangeView,
+    BulkUpdateView,
     ContactAutocompleteView,
+    CustomerModeView,
+    DashboardView,
+    InHouseView,
+    LabelsView,
+    ListPreferencesView,
+    ListSelectionView,
+    LocationCheckStartView,
+    LocationCheckView,
+    LocationDetailView,
+    LocationListView,
+    PhotoPickerView,
+    PhotoSessionView,
     PropertyValueAutocompleteView,
     PublicIndexView,
+    SavedViewCreateView,
+    SavedViewDeleteView,
+    WorkshopMoveView,
+    WorkshopView,
 )
 
 app_name = "inventory_frontend"
 
 urlpatterns = [
     path("", PublicIndexView.as_view(), name="public_index"),
-    path("search/", AssetSearchView.as_view(), name="search"),
+    path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("search/", RedirectView.as_view(pattern_name="inventory_frontend:dashboard")),
+    path("in-house/", InHouseView.as_view(), name="in_house"),
+    path("photos/", PhotoPickerView.as_view(), name="photos"),
+    path("<uuid:pk>/photos/", PhotoSessionView.as_view(), name="photo_session"),
     path("list/", AssetListView.as_view(), name="list"),
-    path("bulk-update/", BulkStatusChangeView.as_view(), name="bulk_update"),
+    path("list/preferences/", ListPreferencesView.as_view(), name="list_preferences"),
+    path("list/selection/", ListSelectionView.as_view(), name="list_selection"),
+    path("views/save/", SavedViewCreateView.as_view(), name="saved_view_create"),
+    path(
+        "views/<int:pk>/delete/",
+        SavedViewDeleteView.as_view(),
+        name="saved_view_delete",
+    ),
+    path("customer-mode/", CustomerModeView.as_view(), name="customer_mode"),
+    path("bulk-update/", BulkUpdateView.as_view(), name="bulk_update"),
+    path("labels/", LabelsView.as_view(), name="labels"),
+    path("locations/", LocationListView.as_view(), name="locations"),
+    path("locations/<int:pk>/", LocationDetailView.as_view(), name="location_detail"),
+    path(
+        "locations/<int:pk>/check/",
+        LocationCheckStartView.as_view(),
+        name="location_check_start",
+    ),
+    path("checks/<int:pk>/", LocationCheckView.as_view(), name="location_check"),
+    path("workshop/", WorkshopView.as_view(), name="workshop"),
+    path("workshop/move/", WorkshopMoveView.as_view(), name="workshop_move"),
     path("autocomplete/", AssetAutocompleteView.as_view(), name="autocomplete"),
     path(
         "property-autocomplete/",
@@ -72,6 +113,11 @@ urlpatterns = [
         "<uuid:asset_pk>/attachments/download-zip/",
         AttachmentDownloadZipView.as_view(),
         name="attachment_download_zip",
+    ),
+    path(
+        "asset/<uuid:pk>/moneybird-panel/",
+        AssetMoneybirdPanelView.as_view(),
+        name="moneybird_panel",
     ),
     path(
         "asset/<uuid:pk>/create-moneybird/",

@@ -1,0 +1,10 @@
+{% load i18n %}
+<div class="d-flex align-items-baseline gap-2 py-1">
+    <a class="{% if heading %}fw-semibold fs-5{% endif %} text-decoration-none" href="{% url 'inventory_frontend:location_detail' location.pk %}">{{ location.name }}</a>
+    <span class="filter-count" {% if location.last_check %}title="{% translate 'Last stock check' %}: {{ location.last_check|date:'d-m-Y' }}"{% endif %}>{% if location.last_check %}<i class="fas fa-clipboard-check me-1"></i>{% endif %}{{ location.count }}</span>
+</div>
+{% if location.child_locations %}
+    <div class="ps-3 border-start">
+        {% for child in location.child_locations %}{% include "partials/location_node.html" with location=child heading=False %}{% endfor %}
+    </div>
+{% endif %}

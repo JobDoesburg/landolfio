@@ -3,6 +3,48 @@ from django.db.models import PROTECT, SET_NULL
 from django.utils.translation import gettext_lazy as _
 
 
+def get_location_tree():
+    """
+    Return all locations in display order, with parents and descendants resolved.
+
+    Every location gets a `child_locations` list, its `depth` in the tree and the
+    `descendant_ids` of the location and everything below it.
+    """
+    locations = list(Location.objects.all())
+    by_id = {location.pk: location for location in locations}
+    children = {}
+    for location in locations:
+        if location.parent_id:
+            location.parent = by_id[location.parent_id]
+        children.setdefault(location.parent_id, []).append(location)
+
+    def descendant_ids(location):
+        ids = {location.pk}
+        for child in children.get(location.pk, []):
+            ids |= descendant_ids(child)
+        return ids
+
+    ordered = []
+
+    def visit(location, depth):
+        location.depth = depth
+        location.descendant_ids = descendant_ids(location)
+        location.child_locations = [
+            child
+            for child in children.get(location.pk, [])
+            if not child.display_as_root
+        ]
+        ordered.append(location)
+        for child in location.child_locations:
+            visit(child, depth + 1)
+
+    roots = [loc for loc in locations if loc.parent_id is None or loc.display_as_root]
+    for root in roots:
+        visit(root, 0)
+
+    return ordered
+
+
 class Location(models.Model):
     class Meta:
         verbose_name = _("location")

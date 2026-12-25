@@ -1,0 +1,18 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "In house" %} · {% endblock %}
+
+{% block content %}
+    {% url 'inventory_frontend:in_house' as in_house_url %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h1 class="h4 mb-0 me-auto">{% translate "In house" %} <span class="filter-count">{{ count }}</span></h1>
+        <a class="btn btn-light" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot me-2"></i>{% translate "View per location" %}</a>
+    </div>
+    <form method="get" action="{{ in_house_url }}" class="page-search mb-3" role="search"
+          hx-get="{{ in_house_url }}" hx-trigger="input changed delay:300ms from:#in-house-query, submit" hx-target="#in-house" hx-replace-url="true" hx-sync="this:replace">
+        <i class="fas fa-search app-search-icon"></i>
+        <input type="search" class="form-control" id="in-house-query" name="q" value="{{ query }}" autocomplete="off" placeholder="{% translate 'Find by name, size or location' %}" aria-label="{% translate 'Find by name, size or location' %}">
+    </form>
+    <div id="in-house">{% include "partials/in_house_results.html" %}</div>
+{% endblock %}

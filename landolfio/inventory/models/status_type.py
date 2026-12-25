@@ -1,5 +1,15 @@
 from django.db import models
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
+
+from inventory.models.asset import AssetStates
+
+
+def get_status_labels():
+    """The name of every status, as it is set in the status types."""
+    labels = dict(AssetStates.choices)
+    labels.update((status.slug, status.label) for status in StatusType.objects.all())
+    return labels
 
 
 class StatusType(models.Model):
@@ -59,3 +69,8 @@ class StatusType(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def label(self):
+        """The name of this status, translated for the default status types."""
+        return gettext(self.name.lower())

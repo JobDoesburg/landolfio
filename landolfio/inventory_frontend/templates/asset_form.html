@@ -1,0 +1,45 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% if object %}{{ object.name }}{% else %}{% translate "New Asset" %}{% endif %} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 50rem">
+        <h1 class="h4 mb-3">{% if object %}{% blocktranslate with name=object.name %}Edit {{ name }}{% endblocktranslate %}{% else %}{% translate "New Asset" %}{% endif %}</h1>
+        <form method="post" class="panel">
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+            <div class="row g-3">
+                {% for field in form %}
+                    <div class="col-md-6">
+                        {% if field.name == "is_margin_asset" %}
+                            <div class="form-check mt-md-4">
+                                {{ field }}
+                                <label for="{{ field.id_for_label }}" class="form-check-label">{% translate "Margin Asset" %}</label>
+                                <div class="form-text">{% translate "Check if this is a used good subject to margin taxation" %}</div>
+                            </div>
+                        {% else %}
+                            <label for="{{ field.id_for_label }}" class="form-label first-upper d-inline-block">{{ field.label }}</label>
+                            {% if field.name == "listing_price" or field.name == "purchase_value_asset" %}
+                                <div class="input-group"><span class="input-group-text">€</span>{{ field }}</div>
+                            {% else %}
+                                {{ field }}
+                            {% endif %}
+                            {% if field.field.disabled %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                        {% endif %}
+                        {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+                <a class="btn btn-light" href="{% if object %}{% url 'inventory_frontend:detail' object.pk %}{% else %}{% url 'inventory_frontend:list' %}{% endif %}"><i class="fas fa-times me-2"></i>{% translate "Cancel" %}</a>
+                {% if object %}
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+                {% else %}
+                    <button type="submit" class="btn btn-light"><i class="fas fa-plus me-2"></i>{% translate "Create Asset" %}</button>
+                    <button type="submit" class="btn btn-primary" name="take_photos" value="1"><i class="fas fa-camera me-2"></i>{% translate "Create and take photos" %}</button>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+{% endblock %}

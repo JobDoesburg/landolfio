@@ -1,0 +1,47 @@
+{% extends "app_base.html" %}
+{% load i18n inventory_tags %}
+
+{% block title %}{% translate "Workshop" %} · {% endblock %}
+
+{% block content %}
+    <h1 class="h4 mb-3">{% translate "Workshop" %}</h1>
+    <nav class="d-flex d-lg-none flex-wrap gap-2 mb-3">
+        {% for column in columns %}<a class="chip" href="#column-{{ column.status }}">{% status_name column.status %}<span class="text-secondary">{{ column.assets|length }}</span></a>{% endfor %}
+    </nav>
+    <div class="board board-workshop" id="board" data-move-url="{% url 'inventory_frontend:workshop_move' %}">
+        {% for column in columns %}
+            <section class="board-column" id="column-{{ column.status }}">
+                <h2 class="panel-title d-flex align-items-center">{% status_name column.status %}<span class="filter-count">{{ column.assets|length }}</span></h2>
+                <div class="board-cards" data-status="{{ column.status }}">
+                    {% for asset in column.assets %}
+                        <article class="board-card" data-asset="{{ asset.name }}">
+                            <div class="d-flex gap-2">
+                                {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
+                                <div class="flex-grow-1" style="min-width: 0">
+                                    <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a>
+                                    <div class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
+                                </div>
+                                {% if asset.duration %}<span class="small text-secondary text-nowrap" title="{% blocktranslate with date=asset.status_since|date:'d-m-Y' %}since {{ date }}{% endblocktranslate %}"><i class="far fa-clock me-1"></i>{{ asset.duration }}</span>{% endif %}
+                            </div>
+                            {% if asset.last_comment %}<div class="small mt-2">{{ asset.last_comment|truncatechars:140 }}</div>{% endif %}
+                            {% if asset.location %}<div class="small text-secondary mt-1"><i class="fas fa-location-dot me-1"></i>{{ asset.location }}</div>{% endif %}
+                            <form method="post" action="{% url 'inventory_frontend:workshop_move' %}" class="mt-2">
+                                {% csrf_token %}
+                                <input type="hidden" name="asset" value="{{ asset.name }}">
+                                <select class="form-select form-select-sm" name="status" data-submit-on-change aria-label="{% translate 'Move to' %}">
+                                    {% for target in targets %}<option value="{{ target.value }}" {% if target.value == column.status %}selected{% endif %}>{{ target.label|capfirst }}</option>{% endfor %}
+                                </select>
+                            </form>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endfor %}
+        <section class="board-column d-none d-lg-block">
+            <h2 class="panel-title">{% status_name "available" %}</h2>
+            <div class="board-done" data-status="available">{% translate "Drag here when it is ready" %}</div>
+        </section>
+    </div>
+{% endblock %}
+
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>{% endblock %}

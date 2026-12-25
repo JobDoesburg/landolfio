@@ -1,0 +1,59 @@
+{% load i18n l10n %}
+{% if action.options|length == 1 %}
+    {% with option=action.options.0 %}
+        <input type="hidden" name="new_status" value="{{ option.value }}"
+               data-has-location="{{ option.has_location|yesno:'true,false' }}"
+               data-is-disposal="{{ option.is_disposal|yesno:'true,false' }}">
+    {% endwith %}
+{% else %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ action.id }}-status"><i class="fas fa-exchange-alt fa-fw text-secondary me-1"></i>{% translate "New status" %}</label>
+        <select class="form-select" name="new_status" id="{{ action.id }}-status">
+            {% for option in action.options %}
+                <option value="{{ option.value }}"
+                        data-has-location="{{ option.has_location|yesno:'true,false' }}"
+                        data-is-disposal="{{ option.is_disposal|yesno:'true,false' }}">{{ option.label|capfirst }}</option>
+            {% endfor %}
+        </select>
+    </div>
+{% endif %}
+<div class="mb-3">
+    <label class="form-label" for="{{ action.id }}-date"><i class="fas fa-calendar fa-fw text-secondary me-1"></i>{% translate "Date" %}</label>
+    <input type="date" class="form-control" name="status_date" id="{{ action.id }}-date" value="{{ today|date:'Y-m-d' }}" required>
+</div>
+{% if 'contact' in action.fields %}
+    <div class="mb-3">
+        <label class="form-label" for="{{ action.id }}-contact"><i class="fas fa-user fa-fw text-secondary me-1"></i>{% translate "Contact" %}</label>
+        <div class="position-relative">
+            <input type="text" class="form-control" name="contact_name" id="{{ action.id }}-contact"
+                   autocomplete="off" data-autocomplete="contact" placeholder="{% translate 'Search for contact...' %}" data-invalid="{% translate 'Choose a contact from the suggestions.' %}">
+        </div>
+        <input type="hidden" name="contact_id">
+    </div>
+{% endif %}
+{% if 'location' in action.fields %}
+    <div class="mb-3" data-status-location>
+        <label class="form-label" for="{{ action.id }}-location"><i class="fas fa-location-dot fa-fw text-secondary me-1"></i>{% translate "Location" %}</label>
+        <div class="input-group">
+            <select class="form-select w-50" name="location" id="{{ action.id }}-location">
+                <option value="">{% translate "Keep current location" %}</option>
+                {% for location in locations %}
+                    <option value="{{ location.pk|unlocalize }}">{{ location }}</option>
+                {% endfor %}
+            </select>
+            <span class="input-group-text">#</span>
+            <input type="number" class="form-control" name="location_nr" min="1" max="32767" aria-label="{% translate 'Location number' %}">
+        </div>
+    </div>
+{% endif %}
+<div class="mb-3">
+    <label class="form-label" for="{{ action.id }}-comments"><i class="fas fa-comment fa-fw text-secondary me-1"></i>{% translate "Comments" %}</label>
+    <textarea class="form-control" name="comments" id="{{ action.id }}-comments" rows="3"></textarea>
+</div>
+{% if 'moneybird' in action.fields and asset.moneybird_asset_id and not asset.is_disposed %}
+    <div class="form-check" data-status-moneybird>
+        <input type="checkbox" class="form-check-input" name="sync_to_moneybird" id="{{ action.id }}-moneybird" value="true">
+        <label class="form-check-label" for="{{ action.id }}-moneybird">{% translate "Also process this on Moneybird" %}</label>
+        <div class="form-text">{% translate "The asset will be disposed on Moneybird. This cannot be undone here." %}</div>
+    </div>
+{% endif %}

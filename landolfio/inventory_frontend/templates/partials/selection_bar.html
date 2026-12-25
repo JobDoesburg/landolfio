@@ -1,0 +1,77 @@
+{% load i18n l10n %}
+<div class="selection-bar" id="selection-bar" data-clear="{{ clear_selection|yesno:'true,false' }}" hidden>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="me-2"><strong data-selection-count>0</strong> {% translate "selected" %}</span>
+        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-status"><i class="fas fa-exchange-alt me-2"></i>{% translate "Status" %}</button>
+        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-location"><i class="fas fa-location-dot me-2"></i>{% translate "Location" %}</button>
+        <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-price"><i class="fas fa-tag me-2"></i>{% translate "Price" %}</button>
+        <form method="post" action="{% url 'inventory_frontend:labels' %}" target="_blank">
+            {% csrf_token %}
+            <input type="hidden" name="asset_ids">
+            <button type="submit" class="btn btn-sm btn-light"><i class="fas fa-qrcode me-2"></i>{% translate "Labels" %}</button>
+        </form>
+        <button type="button" class="btn btn-sm text-white text-decoration-underline" data-clear-selection><i class="fas fa-times me-2"></i>{% translate "Clear selection" %}</button>
+    </div>
+</div>
+
+<div class="modal fade" id="bulk-status" tabindex="-1" aria-labelledby="bulk-status-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{% url 'inventory_frontend:bulk_update' %}" data-status-form>
+            {% csrf_token %}
+            <input type="hidden" name="asset_ids">
+            <input type="hidden" name="action" value="status">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" data-current-url>
+            <div class="modal-header"><h2 class="modal-title h5" id="bulk-status-title">{% translate "Change status" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
+            <div class="modal-body">
+                <p class="small text-secondary" data-selection-names></p>
+                {% include "partials/status_fields.html" with action=bulk_action %}
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary"><i class="fas fa-check me-2"></i>{% translate "Apply" %}</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="bulk-location" tabindex="-1" aria-labelledby="bulk-location-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{% url 'inventory_frontend:bulk_update' %}">
+            {% csrf_token %}
+            <input type="hidden" name="asset_ids">
+            <input type="hidden" name="action" value="location">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" data-current-url>
+            <div class="modal-header"><h2 class="modal-title h5" id="bulk-location-title">{% translate "Change location" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
+            <div class="modal-body">
+                <p class="small text-secondary" data-selection-names></p>
+                <label class="form-label" for="bulk-location-select">{% translate "Location" %}</label>
+                <select class="form-select" name="location" id="bulk-location-select">
+                    <option value="">{% translate "No location" %}</option>
+                    {% for location in locations %}<option value="{{ location.pk|unlocalize }}">{{ location }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary"><i class="fas fa-check me-2"></i>{% translate "Apply" %}</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="bulk-price" tabindex="-1" aria-labelledby="bulk-price-title" aria-hidden="true">
+    <div class="modal-dialog">
+        <form class="modal-content" method="post" action="{% url 'inventory_frontend:bulk_update' %}">
+            {% csrf_token %}
+            <input type="hidden" name="asset_ids">
+            <input type="hidden" name="action" value="price">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}" data-current-url>
+            <div class="modal-header"><h2 class="modal-title h5" id="bulk-price-title">{% translate "Change listing price" %}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
+            <div class="modal-body">
+                <p class="small text-secondary" data-selection-names></p>
+                <div class="d-grid gap-2">
+                    <select class="form-select" name="mode" aria-label="{% translate 'Change' %}">
+                        <option value="percentage">{% translate "Change by percentage" %}</option>
+                        <option value="amount">{% translate "Set to amount (€)" %}</option>
+                    </select>
+                    <input type="number" class="form-control" name="amount" step="0.01" required aria-label="{% translate 'Amount' %}">
+                </div>
+                <div class="form-text">{% translate "Percentages are rounded to whole euros. Use a negative percentage to lower the price. Assets without a price are skipped." %}</div>
+            </div>
+            <div class="modal-footer"><button type="submit" class="btn btn-primary"><i class="fas fa-check me-2"></i>{% translate "Apply" %}</button></div>
+        </form>
+    </div>
+</div>

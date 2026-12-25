@@ -1,0 +1,10 @@
+{% load i18n %}
+{% url 'inventory_frontend:photo_session' asset.pk as session_url %}
+<a class="compact-row" href="{{ session_url }}" hx-get="{{ session_url }}" hx-target="#photo-content" hx-push-url="true" data-start-camera>
+    {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
+    <span class="compact-text">
+        <span><strong>{{ asset.name }}</strong>{% if asset.size %} <span class="ms-1">{{ asset.size }}</span>{% endif %}</span>
+        <span class="small text-secondary text-truncate">{% if note %}{% blocktranslate with date=note|date:"d-m" %}returned {{ date }}{% endblocktranslate %} · {{ asset.category.name_singular }}{% else %}{{ asset.category.name_singular|capfirst }}{% endif %}</span>
+    </span>
+    <i class="fas fa-camera text-secondary"></i>
+</a>

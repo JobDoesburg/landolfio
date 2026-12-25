@@ -1,19 +1,31 @@
 import logging
+import os
 import re
-from decimal import Decimal
 from functools import lru_cache
 from typing import Union
 
+from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.db.models import Max
+from django.utils import timezone
 from django_drf_filepond.api import store_upload
 from django_drf_filepond.models import StoredUpload, TemporaryUpload
+from PIL import Image
 
-from inventory.heic import convert_heic_upload
-from inventory.models.asset import Asset
+from inventory.heic import convert_heic_upload, heic_to_jpeg
+from inventory.models.asset import Asset, AssetStates
 from inventory.models.attachment import Attachment, attachments_directory_path
+from inventory.models.status_change import StatusChange
+from inventory.moneybird import MoneybirdAssetService
 
 MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK = 3
+PHOTO_EXTENSIONS = {
+    "JPEG": ".jpg",
+    "MPO": ".jpg",
+    "PNG": ".png",
+    "WEBP": ".webp",
+    "GIF": ".gif",
+}
 
 
 @lru_cache(maxsize=None)
@@ -116,4 +128,85 @@ def store_filepond_attachment(asset, temporary_upload):
         attachment = Attachment(asset=asset, order=max_order + 1)
         attachment.attachment = stored_upload.file
         attachment.save()
+        mark_as_changed(asset)
         return attachment
+
+
+def store_photo(asset, file):
+    """Add an uploaded photo to an asset. Raises a ValueError if it is not a photo."""
+    try:
+        with Image.open(file) as image:
+            image_format = image.format
+            image.verify()
+        file.seek(0)
+        if image_format == "HEIF":
+            file, image_format = ContentFile(heic_to_jpeg(file), file.name), "JPEG"
+    except (AttributeError, OSError, SyntaxError, Image.DecompressionBombError) as e:
+        raise ValueError("Not a photo") from e
+    if image_format not in PHOTO_EXTENSIONS:
+        raise ValueError("Not a supported photo")
+
+    name = os.path.splitext(os.path.basename(file.name))[0][:100]
+    with transaction.atomic():
+        asset = Asset.objects.select_for_update().get(pk=asset.pk)
+        max_order = asset.attachments.aggregate(Max("order"))["order__max"] or 0
+        attachment = Attachment(asset=asset, order=max_order + 1)
+        attachment.attachment.save(
+            f"{name}{PHOTO_EXTENSIONS[image_format]}", file, save=False
+        )
+        attachment.save()
+        mark_as_changed(asset)
+    return attachment
+
+
+def mark_as_changed(asset):
+    Asset.objects.filter(pk=asset.pk).update(updated_at=timezone.now())
+
+
+def change_status(
+    asset,
+    new_status,
+    status_date,
+    comments="",
+    contact=None,
+    location=None,
+    location_nr=None,
+):
+    """
+    Record a status change, optionally putting the asset in a new location.
+
+    The location is only changed if the new status is now the current status, which is
+    not the case if there is a status change with a later date.
+    """
+    with transaction.atomic():
+        status_change = StatusChange.objects.create(
+            asset=asset,
+            new_status=new_status or None,
+            status_date=status_date,
+            comments=comments,
+            contact=contact,
+        )
+        if new_status and asset.current_status != new_status:
+            return status_change
+        if location is not None and location != asset.location:
+            asset.location = location
+            asset.location_nr = location_nr
+            asset.save()
+        elif location_nr is not None and asset.location is not None:
+            asset.location_nr = location_nr
+            asset.save()
+    return status_change
+
+
+def sync_disposal_to_moneybird(asset, status, status_date, comments=""):
+    """Dispose the asset on Moneybird, because it was sold or amortized."""
+    service = MoneybirdAssetService()
+    date = status_date.strftime("%Y-%m-%d")
+    if status == AssetStates.SOLD:
+        description = f"Verkocht - {comments}" if comments else "Verkocht"
+        service.create_divestment_value_change(
+            asset.moneybird_asset_id, date, description
+        )
+    elif status == AssetStates.AMORTIZED:
+        description = f"Afgeschreven - {comments}" if comments else "Afgeschreven"
+        service.fully_depreciate_asset(asset.moneybird_asset_id, date, description)

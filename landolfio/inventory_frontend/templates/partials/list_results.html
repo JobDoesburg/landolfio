@@ -1,0 +1,86 @@
+{% load i18n l10n inventory_tags %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filters" aria-controls="filters">
+        <i class="fas fa-filter me-2"></i>{% translate "Filters" %}{% if filter.chips %} <span class="badge text-bg-secondary">{{ filter.chips|length }}</span>{% endif %}
+    </button>
+    <h1 class="h5 mb-0 me-auto">{% blocktranslate count count=paginator.count %}{{ count }} asset{% plural %}{{ count }} assets{% endblocktranslate %}</h1>
+
+    <div class="dropdown">
+        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+            <i class="fas fa-arrow-down-wide-short me-2"></i><span class="d-md-none">{% translate "Sort" %}</span><span class="d-none d-md-inline">{% for key, label in sort_options.items %}{% if key == filter.sort %}{{ label }}{% endif %}{% endfor %}{% if not filter.sort %}{% if filter.query %}{% translate "Best match" %}{% else %}{% translate "Newest first" %}{% endif %}{% endif %}</span>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end">
+            {% for key, label in sort_options.items %}
+                <a class="dropdown-item {% if key == filter.sort %}fw-bold{% endif %}" href="{% querystring sort=key page=None %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+
+    <form method="post" action="{% url 'inventory_frontend:list_preferences' %}" class="btn-group">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit" name="view" value="grid" class="btn btn-light {% if preferences.view == 'grid' %}active{% endif %}"><i class="fas fa-th-large me-2"></i>{% translate "Photos" %}</button>
+        <button type="submit" name="view" value="table" class="btn btn-light {% if preferences.view == 'table' %}active{% endif %}"><i class="fas fa-list me-2"></i>{% translate "List" %}</button>
+    </form>
+
+    <div class="dropdown d-none d-md-block">
+        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="fas fa-table-columns me-2"></i>{% translate "Display" %}</button>
+        <form method="post" action="{% url 'inventory_frontend:list_preferences' %}" class="dropdown-menu dropdown-menu-end p-3" style="min-width: 15rem">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'inventory_frontend:list' %}?{{ list_query }}">
+            <input type="hidden" name="columns_submitted" value="1">
+            <label class="form-label small mb-1" for="page-size">{% translate "Assets per page" %}</label>
+            <select class="form-select form-select-sm mb-3" name="page_size" id="page-size">
+                {% for size in page_sizes %}<option value="{{ size }}" {% if size == preferences.page_size %}selected{% endif %}>{{ size }}</option>{% endfor %}
+            </select>
+            {% if filter.properties %}
+                <div class="small mb-1">{% translate "Show properties" %}</div>
+                {% for property in filter.properties %}
+                    <label class="filter-option"><input class="form-check-input" type="checkbox" name="columns" value="{{ property.slug }}" {% if property.slug in preferences.columns %}checked{% endif %}>{{ property.name }}</label>
+                {% endfor %}
+            {% endif %}
+            <button type="submit" class="btn btn-primary btn-sm w-100 mt-2"><i class="fas fa-check me-2"></i>{% translate "Apply" %}</button>
+        </form>
+    </div>
+</div>
+
+{% if filter.chips %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for chip in filter.chips %}
+            <a class="chip" href="?{{ chip.querystring }}" data-name="{{ chip.name }}" data-value="{{ chip.value }}" title="{% translate 'Remove filter' %}"><span class="first-upper d-inline-block">{{ chip.label }}</span><i class="fas fa-times small"></i></a>
+        {% endfor %}
+        <a class="btn btn-sm btn-link" href="{% url 'inventory_frontend:list' %}"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a>
+        <div class="dropdown">
+            <button class="btn btn-sm btn-link" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="fas fa-bookmark me-2"></i>{% translate "Save these filters" %}</button>
+            <form method="post" action="{% url 'inventory_frontend:saved_view_create' %}" class="dropdown-menu p-3" style="min-width: 16rem">
+                {% csrf_token %}
+                <input type="hidden" name="querystring" value="{{ list_query }}">
+                <label class="form-label small mb-1" for="view-name">{% translate "Save these filters as" %}</label>
+                <input type="text" class="form-control form-control-sm" id="view-name" name="name" maxlength="100" required>
+                <button type="submit" class="btn btn-primary btn-sm w-100 mt-2"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% if not assets %}
+    <div class="panel text-center py-5">
+        <i class="fas fa-search fa-3x text-secondary mb-3"></i>
+        <p class="h5">{% translate "No assets found" %}</p>
+        {% if not filter.statuses and not filter.query %}<p class="text-secondary"><i class="fas fa-info-circle me-2"></i>{% translate "Archived assets are not shown. Select an archived status to see them." %}</p>{% endif %}
+        <a href="{% url 'inventory_frontend:list' %}" class="btn btn-light"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a>
+    </div>
+{% else %}
+    <div class="d-flex align-items-center gap-3 mb-2 small text-secondary">
+        <label class="d-inline-flex align-items-center gap-2"><input type="checkbox" class="form-check-input m-0 select-page">{% translate "Select this page" %}</label>
+        {% if is_paginated %}<button type="button" class="btn btn-link btn-sm p-0" data-select-all="{% url 'inventory_frontend:list_selection' %}?{{ list_query }}"><i class="fas fa-check-square me-1"></i>{% blocktranslate with count=paginator.count %}Select all {{ count }}{% endblocktranslate %}</button>{% endif %}
+    </div>
+    {% if preferences.view == 'table' %}
+        {% include "partials/asset_table.html" %}
+    {% else %}
+        <div class="asset-grid">
+            {% for asset in assets %}{% include "partials/asset_card.html" %}{% endfor %}
+        </div>
+    {% endif %}
+    {% include "partials/pagination.html" %}
+{% endif %}

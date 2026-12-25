@@ -1,0 +1,36 @@
+{% load i18n l10n %}
+{% url 'inventory_frontend:in_house' as in_house_url %}
+{% if query %}
+    {% if result_count %}
+        <section class="panel">
+            <h2 class="panel-title">{% blocktranslate count count=result_count %}{{ count }} asset found{% plural %}{{ count }} assets found{% endblocktranslate %}</h2>
+            <div class="compact-grid">{% for asset in groups.0.assets %}{% include "partials/compact_asset.html" with show_category=True show_location=True %}{% endfor %}</div>
+            {% if hidden_count %}<p class="text-secondary mt-3 mb-0"><i class="fas fa-info-circle me-2"></i>{% blocktranslate with shown=groups.0.assets|length %}Only the first {{ shown }} are shown. Type more to search more precisely.{% endblocktranslate %}</p>{% endif %}
+        </section>
+    {% else %}
+        <div class="panel text-center py-5"><i class="fas fa-search fa-3x text-secondary mb-3"></i><p class="h5 mb-0">{% translate "No assets found" %}</p></div>
+    {% endif %}
+{% elif selected %}
+    <div class="quick-links category-links mb-2">
+        <a class="chip chip-plain chip-back" href="{{ in_house_url }}"><i class="fas fa-arrow-left"></i>{% translate "All categories" %}</a>
+        {% for item in categories %}<a class="chip {% if item != selected %}chip-plain{% endif %}" {% if item == selected %}aria-current="page"{% endif %} href="{{ in_house_url }}?category={{ item.category.pk|unlocalize }}">{{ item.category }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}
+    </div>
+    {% if selected.sizes|length > 1 %}
+        <div class="quick-links">
+            <a class="chip {% if selected_size %}chip-plain{% endif %}" href="{{ in_house_url }}?category={{ selected.category.pk|unlocalize }}">{% translate "All sizes" %}</a>
+            {% for item in selected.sizes %}{% with pk=item.size.pk|unlocalize %}<a class="chip {% if selected_size != pk %}chip-plain{% endif %}" href="{{ in_house_url }}?category={{ selected.category.pk|unlocalize }}&amp;size={{ pk }}">{{ item.size }} <span class="filter-count">{{ item.count }}</span></a>{% endwith %}{% endfor %}
+        </div>
+    {% endif %}
+    {% for group in groups %}
+        <section class="panel mt-3">
+            <h2 class="panel-title">{{ selected.category }} · {{ group.size|default_if_none:_("Without size") }} <span class="filter-count">{{ group.assets|length }}</span></h2>
+            <div class="compact-grid">{% for asset in group.assets %}{% include "partials/compact_asset.html" with show_location=True hide_size=True %}{% endfor %}</div>
+        </section>
+    {% empty %}
+        <div class="panel text-center py-5 mt-3"><p class="h5 mb-0">{% translate "No assets found" %}</p></div>
+    {% endfor %}
+{% elif categories %}
+    <section class="panel">{% include "partials/browse_grid.html" with browse_url=in_house_url %}</section>
+{% else %}
+    <div class="panel text-center py-5"><p class="h5 mb-0">{% translate "No assets found" %}</p></div>
+{% endif %}

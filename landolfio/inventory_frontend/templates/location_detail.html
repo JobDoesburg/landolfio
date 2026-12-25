@@ -1,0 +1,41 @@
+{% extends "app_base.html" %}
+{% load i18n l10n %}
+
+{% block title %}{{ location }} · {% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <a href="{% url 'inventory_frontend:locations' %}" class="btn btn-light"><i class="fas fa-arrow-left me-2"></i>{% translate "Locations" %}</a>
+        <h1 class="h4 mb-0 me-auto">{{ location }} <span class="filter-count">{{ assets|length }}</span></h1>
+        <a class="btn btn-light" href="{% url 'inventory_frontend:list' %}?location={{ location.pk|unlocalize }}"><i class="fas fa-list me-2"></i>{% translate "Open in list" %}</a>
+        <form method="post" action="{% url 'inventory_frontend:location_check_start' location.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary"><i class="fas fa-clipboard-check me-2"></i>{% translate "Stock check" %}</button>
+        </form>
+    </div>
+    {% if assets|length > 12 %}
+        <div class="page-search mb-3">
+            <i class="fas fa-search app-search-icon"></i>
+            <input type="search" class="form-control" data-filter-rows="#location-assets" autocomplete="off" placeholder="{% translate 'Find by name, category or size' %}" aria-label="{% translate 'Find by name, category or size' %}">
+        </div>
+    {% endif %}
+    <div id="location-assets">
+        {% regroup assets by location as groups %}
+        {% for group in groups %}
+            <details class="panel location-group mb-3" data-filter-group {% if show_all or groups|length == 1 %}open{% endif %}>
+                <summary class="panel-title">{{ group.grouper }} <span class="filter-count ms-1" data-filter-count>{{ group.list|length }}</span></summary>
+                {% if group.grouper.pk != location.pk %}<a class="btn btn-sm btn-light mb-2" href="{% url 'inventory_frontend:location_detail' group.grouper.pk %}"><i class="fas fa-location-dot me-2"></i>{% translate "Go to location" %}</a>{% endif %}
+                <div class="compact-grid">{% for asset in group.list %}{% include "partials/compact_asset.html" with filter_text=True %}{% endfor %}</div>
+            </details>
+        {% empty %}
+            <div class="panel"><p class="text-secondary mb-0">{% translate "There are no assets in this location." %}</p></div>
+        {% endfor %}
+        <div class="panel text-center py-5" data-filter-empty hidden><i class="fas fa-search fa-3x text-secondary mb-3"></i><p class="h5 mb-0">{% translate "No assets found" %}</p></div>
+    </div>
+    {% if checks %}
+        <section class="panel">
+            <h2 class="panel-title">{% translate "Stock checks" %}</h2>
+            <div class="quick-links">{% for check in checks %}<a class="chip chip-plain" href="{% url 'inventory_frontend:location_check' check.pk %}"><i class="fas fa-clipboard-check"></i>{{ check.started_at|date:"d-m-Y H:i" }} <span class="text-secondary">{% if check.finished_at %}{% translate "finished" %}{% else %}{% translate "in progress" %}{% endif %}</span></a>{% endfor %}</div>
+        </section>
+    {% endif %}
+{% endblock %}

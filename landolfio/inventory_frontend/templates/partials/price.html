@@ -1,0 +1,2 @@
+{% load i18n %}
+{% if asset.listing_price %}<span class="price">€{{ asset.listing_price|floatformat:"0g" }}</span>{% else %}<span class="no-price">{% translate "No price" %}</span>{% endif %}

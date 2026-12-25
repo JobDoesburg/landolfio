@@ -7,11 +7,12 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import PROTECT, Count
 from django.urls import reverse
+from django.utils.html import format_html
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from inventory.moneybird import MoneybirdAssetService
-from moneybird.administration import Administration
+from moneybird.administration import Administration, MoneybirdNotConfiguredError
 
 logger = logging.getLogger(__name__)
 from queryable_properties.managers import QueryablePropertiesManager
@@ -47,6 +48,19 @@ class AssetStates(models.TextChoices):
     ISSUED_LOAN = "issued_loan", _("issued loan")
     AMORTIZED = "amortized", _("amortized")
     SOLD = "sold", _("sold")
+
+
+STATES_WITH_LOCATION = (
+    AssetStates.AVAILABLE,
+    AssetStates.UNDER_REVIEW,
+    AssetStates.MAINTENANCE_IN_HOUSE,
+)
+
+ISSUED_STATES = (
+    AssetStates.ISSUED_UNPROCESSED,
+    AssetStates.ISSUED_RENT,
+    AssetStates.ISSUED_LOAN,
+)
 
 
 class AccountingStates(models.TextChoices):
@@ -181,6 +195,11 @@ class Asset(models.Model):
     attachment_count = AggregateProperty(Count("attachments"))
 
     @property
+    def photos(self):
+        """The attachments that are images, using prefetched attachments if possible."""
+        return [a for a in self.attachments.all() if a.is_image]
+
+    @property
     def current_status(self):
         """Get the current status from the latest StatusChange with a non-null new_status."""
         if not hasattr(self, "_current_status_cache") and hasattr(
@@ -300,11 +319,17 @@ class Asset(models.Model):
 
         # Append unlink icon if financially unlinked (no sources)
         if self.is_financially_unlinked:
-            base_status += ' <i class="fa-solid fa-link-slash fa-xs"></i>'
+            base_status += format_html(
+                ' <i class="fa-solid fa-link-slash fa-xs" title="{}"></i>',
+                _("No source documents on Moneybird"),
+            )
 
         # Append warning symbol if there's a status mismatch
         if has_mismatch:
-            base_status += ' <i class="fa-solid fa-triangle-exclamation fa-xs"></i>'
+            base_status += format_html(
+                ' <i class="fa-solid fa-triangle-exclamation fa-xs" title="{}"></i>',
+                _("Does not match the status in the inventory"),
+            )
 
         return {"status": base_status, "color": base_color}
 
@@ -388,15 +413,26 @@ class Asset(models.Model):
         if self.collection and not self.collection.commerce:
             self.is_margin_asset = True
 
-        if self.current_status not in [
-            AssetStates.AVAILABLE,
-            AssetStates.UNDER_REVIEW,
-            AssetStates.MAINTENANCE_IN_HOUSE,
-        ]:
+        if self.current_status not in STATES_WITH_LOCATION:
             self.location = None
             self.location_nr = None
 
         super().save(*args, **kwargs)
+
+    def reset_current_status(self):
+        """Forget the cached status, so it is read from the status changes again."""
+        for attribute in ("_current_status_cache", "latest_status_from_changes"):
+            self.__dict__.pop(attribute, None)
+
+    def clear_location_if_not_allowed(self):
+        """Remove the location when the current status does not allow one."""
+        if self.current_status in STATES_WITH_LOCATION:
+            return
+        Asset.objects.filter(pk=self.pk).exclude(
+            location__isnull=True, location_nr__isnull=True
+        ).update(location=None, location_nr=None)
+        self.location = None
+        self.location_nr = None
 
     def get_asset_ledger_account_id(self):
         """Get the appropriate ledger account ID based on margin status."""
@@ -410,8 +446,8 @@ class Asset(models.Model):
         if not self.moneybird_asset_id:
             return None
 
-        mb = MoneybirdAssetService()
         try:
+            mb = MoneybirdAssetService()
             moneybird_data = mb.get_asset_financial_info(self.moneybird_asset_id)
             return self._refresh_from_moneybird(moneybird_data)
         except Administration.NotFound:
@@ -437,8 +473,11 @@ class Asset(models.Model):
             Administration.ServerError,
             Administration.Throttled,
             Administration.ConnectionError,
+            MoneybirdNotConfiguredError,
         ) as e:
-            logger.warning(f"Failed to refresh Moneybird data for asset {self.id}: {e}")
+            logger.warning(
+                f"Failed to refresh Moneybird data for asset {self.id}: {e!r}"
+            )
             return None
         except Exception as e:
             logger.error(f"Failed to refresh Moneybird data for asset {self.id}: {e}")
@@ -497,21 +536,23 @@ class Asset(models.Model):
 
         if not self.collection.commerce:
             raise ValueError(
-                "Only assets in commercial collections can be pushed to Moneybird"
+                gettext("Only assets in a commerce collection can be on Moneybird.")
             )
 
         if self.moneybird_asset_id:
-            raise ValueError("Asset already exists on Moneybird")
+            raise ValueError(gettext("The asset already exists on Moneybird."))
 
         if not self.start_date:
-            raise ValueError("Asset must have a start_date to push to Moneybird")
+            raise ValueError(gettext("The asset has no purchase date."))
 
         if not self.purchase_value_asset:
-            raise ValueError("Asset must have a purchase_value to push to Moneybird")
+            raise ValueError(gettext("The asset has no purchase value."))
 
         ledger_account_id = self.get_asset_ledger_account_id()
         if not ledger_account_id:
-            raise ValueError("Cannot determine ledger account ID for asset")
+            raise ValueError(
+                gettext("The ledger account for the asset is not configured.")
+            )
 
         mb = MoneybirdAssetService()
         try:
@@ -541,7 +582,7 @@ class Asset(models.Model):
     def delete_from_moneybird(self):
         """Delete the asset from Moneybird."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -560,7 +601,7 @@ class Asset(models.Model):
     def update_on_moneybird(self):
         """Update the asset on Moneybird with current local data."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -598,7 +639,7 @@ class Asset(models.Model):
     def dispose_on_moneybird(self, disposal_date, disposal_reason):
         """Dispose the asset on Moneybird with given date and reason."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -642,7 +683,7 @@ class Asset(models.Model):
     ):
         """Fully depreciate the asset on Moneybird. This will go to the "Afschrijvingskosten" account and create an "out-of-use" disposal."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -676,7 +717,7 @@ class Asset(models.Model):
     ):
         """Create a manual value change for the asset on Moneybird. This will go to the "Afschrijvingskosten" account."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -711,7 +752,7 @@ class Asset(models.Model):
     ):
         """Create an arbitrary value change for the asset on Moneybird. This will go to the "Afschrijvingskosten" account."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -744,7 +785,7 @@ class Asset(models.Model):
     def create_divestment_value_change_on_moneybird(self, change_date):
         """Create a divestment value change for the asset on Moneybird. This will go to the "Boekresultaat" account and create a "divestment" disposal."""
         if not self.moneybird_asset_id:
-            raise ValueError("Asset is not linked to Moneybird.")
+            raise ValueError(gettext("The asset is not linked to Moneybird."))
 
         mb = MoneybirdAssetService()
         try:
@@ -782,17 +823,10 @@ class Asset(models.Model):
             comments=comments,
         )
 
-        # Clear the cached current status
-        if hasattr(self, "_current_status_cache"):
-            del self._current_status_cache
-
-        # Save the asset to trigger location clearing if needed
-        self.save()
-
         return status_change
 
     def get_absolute_url(self):
-        return reverse("admin:inventory_asset_view", args=[self.id])
+        return reverse("inventory_frontend:detail", args=[self.id])
 
     @property
     def moneybird_asset_url(self):

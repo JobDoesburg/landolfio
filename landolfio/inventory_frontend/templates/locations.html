@@ -1,0 +1,20 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Locations" %} · {% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <h1 class="h4 mb-0 me-auto">{% translate "Locations" %}</h1>
+        {% if without_location %}<a class="btn btn-light" href="{% url 'inventory_frontend:list' %}?warning=no_location"><i class="fas fa-exclamation-triangle text-warning me-2"></i>{% blocktranslate count count=without_location %}{{ count }} asset without a location{% plural %}{{ count }} assets without a location{% endblocktranslate %}</a>{% endif %}
+    </div>
+    <div class="board">
+        {% for location in roots %}
+            <section class="panel">
+                {% include "partials/location_node.html" with heading=True %}
+            </section>
+        {% empty %}
+            <p class="text-secondary">{% translate "There are no locations yet." %}</p>
+        {% endfor %}
+    </div>
+{% endblock %}

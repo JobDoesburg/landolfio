@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "scantags",
     "tickets",
     "django_bootstrap5",
+    "django_htmx",
     "new_customers",
     "new_rental_customers",
     "inventory_frontend",
@@ -53,6 +54,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "django_htmx.middleware.HtmxMiddleware",
 ]
 
 ROOT_URLCONF = "website.urls"
@@ -68,6 +70,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "inventory_frontend.context_processors.customer_mode",
             ],
         },
     },

@@ -1,0 +1,113 @@
+{% load i18n l10n inventory_tags %}
+{% if saved_views %}
+    <div class="pb-2">
+        <div class="fw-semibold mb-1">{% translate "Saved views" %}</div>
+        {% for view in saved_views %}
+            <div class="d-flex align-items-center">
+                <a class="flex-grow-1 text-truncate py-1 text-decoration-none" href="{{ view.get_absolute_url }}"><i class="far fa-bookmark me-2"></i>{{ view.name }}</a>
+                <form method="post" action="{% url 'inventory_frontend:saved_view_delete' view.pk %}" data-confirm="{% blocktranslate with name=view.name %}Delete the view “{{ name }}”?{% endblocktranslate %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}" data-current-url>
+                    <button type="submit" class="btn btn-sm btn-link"><i class="fas fa-trash me-2"></i>{% translate "Delete" %}</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+<form id="filter-form" method="get" autocomplete="off" action="{% url 'inventory_frontend:list' %}"
+      hx-get="{% url 'inventory_frontend:list' %}" hx-trigger="change delay:100ms, submit"
+      hx-target="#list-results" hx-push-url="true" hx-sync="this:replace" hx-indicator="#list-results">
+    <input type="hidden" name="q" value="{{ filter.query }}">
+    <input type="hidden" name="sort" value="{{ filter.sort }}">
+
+    {% for facet in filter.facets %}
+        <details class="filter-group" {% if facet.selected or facet.name == "category" or facet.name == "status" %}open{% endif %}>
+            <summary><span>{{ facet.label }}</span></summary>
+            <div class="filter-options">
+                {% for option in facet.options %}
+                    {% if option.archived %}{% ifchanged option.archived %}<div class="small text-secondary mt-2 px-1">{% translate "Archived" %}</div>{% endifchanged %}{% endif %}
+                    <label class="filter-option {% if not option.count %}is-empty{% endif %}" {% if option.depth %}style="padding-left: {{ option.depth|add:option.depth }}rem"{% endif %}>
+                        <input class="form-check-input" type="checkbox" name="{{ facet.name }}" value="{{ option.value|unlocalize }}" {% if option.checked %}checked{% endif %}>
+                        {% if option.color %}<span class="status-dot" style="background-color: {{ option.color }}"></span>{% endif %}
+                        <span class="first-upper d-inline-block">{{ option.label }}</span>
+                        <span class="filter-count" id="count-{{ facet.name }}-{{ option.value|unlocalize }}">{{ option.count }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </details>
+    {% endfor %}
+
+    <details class="filter-group" {% if filter.min_value is not None or filter.max_value is not None %}open{% endif %}>
+        <summary><span>{% translate "Price" %}</span></summary>
+        <div class="input-group input-group-sm mt-2">
+            <span class="input-group-text">€</span>
+            <input type="number" class="form-control" name="min_value" min="0" step="any" value="{{ filter.min_value|default_if_none:''|unlocalize }}" placeholder="{{ filter.price_range.min|default_if_none:'0'|floatformat:0 }}" aria-label="{% translate 'Minimum price' %}">
+            <span class="input-group-text">–</span>
+            <input type="number" class="form-control" name="max_value" min="0" step="any" value="{{ filter.max_value|default_if_none:''|unlocalize }}" placeholder="{{ filter.price_range.max|default_if_none:''|floatformat:0 }}" aria-label="{% translate 'Maximum price' %}">
+        </div>
+    </details>
+
+    {% for property in filter.properties %}
+        <details class="filter-group" {% if property.current_values or property.current_min is not None or property.current_max is not None %}open{% endif %}>
+            <summary><span>{{ property.name }}</span></summary>
+            {% if property.property_type == 'dropdown' %}
+                <div class="filter-options">
+                    {% for option in property.get_dropdown_options %}
+                        <label class="filter-option">
+                            <input class="form-check-input" type="checkbox" name="{{ property.slug }}" value="{{ option }}" {% if option in property.current_values %}checked{% endif %}>
+                            <span>{{ option }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+            {% elif property.property_type == 'number' %}
+                <div class="input-group input-group-sm mt-2">
+                    <input type="number" class="form-control" name="{{ property.slug }}_min" step="any" value="{{ property.current_min|default_if_none:''|unlocalize }}" placeholder="{% translate 'Min' %}">
+                    <span class="input-group-text">–</span>
+                    <input type="number" class="form-control" name="{{ property.slug }}_max" step="any" value="{{ property.current_max|default_if_none:''|unlocalize }}" placeholder="{% translate 'Max' %}">
+                    {% if property.unit %}<span class="input-group-text">{{ property.unit }}</span>{% endif %}
+                </div>
+            {% else %}
+                <input type="text" class="form-control form-control-sm mt-2" name="{{ property.slug }}" value="{{ property.current_values.0|default:'' }}" placeholder="{% translate 'Contains text...' %}">
+            {% endif %}
+        </details>
+    {% endfor %}
+
+    <details class="filter-group" {% if filter.holder or filter.status_since_from or filter.status_since_to or filter.min_months %}open{% endif %}>
+        <summary><span>{% translate "Renter and period" %}</span></summary>
+        <div class="mt-2">
+            <label class="form-label small mb-1" for="filter-holder">{% translate "Current renter" %}</label>
+            <div class="position-relative">
+                <input type="text" class="form-control form-control-sm" id="filter-holder" autocomplete="off" data-autocomplete="contact" value="{{ filter.holder|default_if_none:'' }}" placeholder="{% translate 'Search for contact...' %}">
+            </div>
+            <input type="hidden" name="holder" value="{{ filter.holder.pk|default_if_none:''|unlocalize }}">
+        </div>
+        <div class="mt-2">
+            <label class="form-label small mb-1" for="filter-since-from">{% translate "In current status since" %}</label>
+            <div class="d-flex flex-column gap-1">
+                <div class="input-group input-group-sm"><span class="input-group-text">{% translate "From" %}</span><input type="date" class="form-control" id="filter-since-from" name="status_since_from" value="{{ filter.status_since_from|date:'Y-m-d' }}"></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">{% translate "Until" %}</span><input type="date" class="form-control" name="status_since_to" value="{{ filter.status_since_to|date:'Y-m-d' }}"></div>
+            </div>
+        </div>
+        <div class="mt-2">
+            <label class="form-label small mb-1" for="filter-months">{% translate "Owned for at least" %}</label>
+            <div class="input-group input-group-sm">
+                <input type="number" class="form-control" id="filter-months" name="min_months" min="1" max="1200" value="{{ filter.min_months|default_if_none:''|unlocalize }}">
+                <span class="input-group-text">{% translate "months" %}</span>
+            </div>
+        </div>
+    </details>
+
+    <details class="filter-group" {% if filter.warnings %}open{% endif %}>
+        <summary><span>{% translate "Points of attention" %}</span></summary>
+        <div class="filter-options">
+            {% for slug, label in warning_options.items %}
+                <label class="filter-option">
+                    <input class="form-check-input" type="checkbox" name="warning" value="{{ slug }}" {% if slug in filter.warnings %}checked{% endif %}>
+                    <span><i class="fas fa-exclamation-triangle text-warning me-1"></i>{{ label }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </details>
+    <noscript><button type="submit" class="btn btn-primary w-100 mt-2"><i class="fas fa-filter me-2"></i>{% translate "Filter" %}</button></noscript>
+</form>
+<button type="button" class="btn btn-primary w-100 mt-2 d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#filters"><i class="fas fa-check me-2"></i>{% translate "Show results" %}</button>

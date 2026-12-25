@@ -1,0 +1,1 @@
+{% with photo=asset.photos.0 %}{% if photo %}<img src="{{ photo.thumbnail_url }}" alt="" loading="lazy" decoding="async" class="{{ photo_class }}">{% else %}<span class="photo-placeholder {{ photo_class }}"><i class="fas fa-image"></i></span>{% endif %}{% endwith %}

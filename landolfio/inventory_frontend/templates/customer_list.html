@@ -1,0 +1,52 @@
+{% extends "app_base.html" %}
+{% load i18n l10n inventory_tags %}
+
+{% block title %}{% translate "Instruments" %} · {% endblock %}
+
+{% block content %}
+    <form method="get" class="panel mb-3">
+        <div class="row g-2 align-items-end">
+            {% for facet in filter.facets %}
+                {% if facet.name == "category" or facet.name == "size" %}
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small mb-1" for="customer-{{ facet.name }}">{{ facet.label }}</label>
+                        <select class="form-select" name="{{ facet.name }}" id="customer-{{ facet.name }}" data-submit-on-change>
+                            <option value="">{% translate "All" %}</option>
+                            {% for option in facet.options %}{% if option.count or option.checked %}<option value="{{ option.value|unlocalize }}" {% if option.checked %}selected{% endif %}>{{ option.label }}</option>{% endif %}{% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+            {% endfor %}
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="customer-max">{% translate "Maximum price" %}</label>
+                <div class="input-group"><span class="input-group-text">€</span><input type="number" class="form-control" name="max_value" id="customer-max" min="0" value="{{ filter.max_value|default_if_none:''|unlocalize }}" data-submit-on-change></div>
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small mb-1" for="customer-sort">{% translate "Sort by" %}</label>
+                <select class="form-select" name="sort" id="customer-sort" data-submit-on-change>
+                    <option value="">{% translate "Newest first" %}</option>
+                    <option value="price" {% if filter.sort == "price" %}selected{% endif %}>{{ sort_options.price }}</option>
+                    <option value="-price" {% if filter.sort == "-price" %}selected{% endif %}>{% translate "Price (high-low)" %}</option>
+                </select>
+            </div>
+        </div>
+        {% if filter.query %}<input type="hidden" name="q" value="{{ filter.query }}">{% endif %}
+        <noscript><button type="submit" class="btn btn-primary mt-2"><i class="fas fa-filter me-2"></i>{% translate "Filter" %}</button></noscript>
+    </form>
+    {% if assets %}
+        <div class="customer-grid">
+            {% for asset in assets %}
+                <a class="customer-card" href="{% asset_url asset list_query %}">
+                    {% include "partials/photo.html" with photo_class="" %}
+                    <div class="p-3">
+                        <div class="fw-semibold">{{ asset.category.name_singular|capfirst }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
+                        <div class="d-flex justify-content-between"><span class="text-secondary">{{ asset.name }}</span>{% if asset.listing_price %}<span class="price">€{{ asset.listing_price|floatformat:"0g" }}</span>{% endif %}</div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+        {% include "partials/pagination.html" %}
+    {% else %}
+        <div class="panel text-center py-5"><i class="fas fa-search fa-3x text-secondary mb-3"></i><p class="h5">{% translate "No instruments found" %}</p><a href="{% url 'inventory_frontend:list' %}" class="btn btn-light"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a></div>
+    {% endif %}
+{% endblock %}

@@ -150,9 +150,8 @@ class ThumbnailTest(TestCase):
             reverse("inventory_frontend:detail", args=[self.asset.pk])
         )
         self.assertContains(detail, f'<img src="{attachment.thumbnail_url}"')
-        self.assertContains(detail, "thumb: image.src")
         self.assertContains(
-            detail, f'data-attachment-url="{attachment.attachment.url}"'
+            detail, f'href="{attachment.attachment.url}" data-fancybox="gallery"'
         )
         overview = self.client.get(reverse("inventory_frontend:list"))
         self.assertContains(overview, attachment.thumbnail_url)

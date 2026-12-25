@@ -1,0 +1,6 @@
+{% load i18n %}
+<form action="{% url 'inventory_frontend:customer_mode' %}" method="post">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{% if customer_mode or current == 'detail' or current == 'list' %}{{ request.get_full_path }}{% endif %}">
+    <button type="submit" class="{{ button_class }}"><i class="fas fa-user-tie fa-fw me-2"></i>{% if customer_mode %}{% translate "Leave customer mode" %}{% else %}{% translate "Customer mode" %}{% endif %}</button>
+</form>
