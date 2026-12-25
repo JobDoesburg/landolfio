@@ -19,6 +19,7 @@ from .views import (
     AttachmentDownloadView,
     AttachmentDownloadZipView,
     AttachmentReorderView,
+    AttachmentThumbnailView,
     BulkStatusChangeView,
     ContactAutocompleteView,
     PropertyValueAutocompleteView,
@@ -56,6 +57,11 @@ urlpatterns = [
         "<uuid:asset_pk>/attachment/<int:attachment_pk>/download/",
         AttachmentDownloadView.as_view(),
         name="attachment_download",
+    ),
+    path(
+        "<uuid:asset_pk>/attachment/<int:attachment_pk>/thumbnail/",
+        AttachmentThumbnailView.as_view(),
+        name="attachment_thumbnail",
     ),
     path(
         "<uuid:asset_pk>/attachments/reorder/",

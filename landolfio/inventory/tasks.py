@@ -6,14 +6,23 @@ from django.tasks import task
 from django_scheduled_tasks import cron_task
 
 from inventory.models.asset import Asset
+from inventory.models.attachment import Attachment
 from inventory.moneybird import MoneybirdAssetService
 from inventory.services import (
     MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK,
     find_unique_unlinked_asset_for_moneybird_name,
 )
+from inventory.thumbnails import create_thumbnail
 from moneybird.administration import Administration
 
 logger = logging.getLogger(__name__)
+
+
+@task
+def create_attachment_thumbnail(attachment_id):
+    attachment = Attachment.objects.filter(pk=attachment_id).first()
+    if attachment is not None:
+        create_thumbnail(attachment)
 
 
 @cron_task(cron_schedule="0 3 * * *")  # 3 AM every day

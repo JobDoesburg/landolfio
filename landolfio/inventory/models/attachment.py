@@ -1,10 +1,15 @@
+import hashlib
 import os
 
 import shortuuid
 from django.db import models
+from django.templatetags.static import static
+from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 
 from inventory.models.asset import Asset
+
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".tif", ".tiff")
 
 
 def attachments_directory_path(instance, filename):
@@ -24,6 +29,12 @@ class Attachment(models.Model):
         verbose_name=_("attachment"),
         max_length=255,
     )
+    thumbnail = models.FileField(
+        verbose_name=_("thumbnail"),
+        max_length=300,
+        blank=True,
+        editable=False,
+    )
     upload_date = models.DateField(
         auto_now_add=True, verbose_name=_("upload date"), max_length=255
     )
@@ -40,6 +51,20 @@ class Attachment(models.Model):
     def filename(self):
         return os.path.basename(self.attachment.name)
 
+    @property
+    def is_image(self):
+        return self.attachment.name.lower().endswith(IMAGE_EXTENSIONS)
+
+    @property
+    def thumbnail_url(self):
+        if not self.is_image:
+            return static("img/page.jpg")
+        url = reverse(
+            "inventory_frontend:attachment_thumbnail", args=[self.asset_id, self.pk]
+        )
+        version = hashlib.sha256(self.attachment.name.encode()).hexdigest()[:8]
+        return f"{url}?v={version}"
+
     class Meta:
         verbose_name = _("attachment")
         verbose_name_plural = _("attachments")
@@ -55,12 +80,21 @@ class Attachment(models.Model):
     def delete(self, using=None, keep_parents=False):
         if self.attachment.name:
             self.attachment.storage.delete(self.attachment.name)
+        if self.thumbnail:
+            self.thumbnail.storage.delete(self.thumbnail.name)
         return super().delete(using, keep_parents)
 
     def save(self, **kwargs):
+        orig_thumbnail = None
+        if self._orig_image and self._orig_image != self.attachment.name:
+            orig_thumbnail = self.thumbnail.name
+            self.thumbnail = ""
+
         super().save(**kwargs)
         storage = self.attachment.storage
 
         if self._orig_image and self._orig_image != self.attachment.name:
             storage.delete(self._orig_image)
             self._orig_image = None
+        if orig_thumbnail:
+            self.thumbnail.storage.delete(orig_thumbnail)

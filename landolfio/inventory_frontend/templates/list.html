@@ -627,7 +627,7 @@
                     <div class="row g-0 h-100">
                         <div class="col-auto">
                             <div class="position-relative">
-                                <img src="{% if asset.attachments.first %}{{ asset.attachments.first.attachment.url }}{% else %}{% static 'img/page.jpg' %}{% endif %}"
+                                <img loading="lazy" src="{% if asset.attachments.first %}{{ asset.attachments.first.thumbnail_url }}{% else %}{% static 'img/page.jpg' %}{% endif %}"
                                      alt="Asset placeholder"
                                      class="img-fluid rounded-start"
                                      style="object-fit: cover;">
@@ -789,7 +789,7 @@
                             <tr class="clickable-row" data-href="{% url 'inventory_frontend:detail' asset.id %}" style="cursor: pointer;">
                                 <td>
                                     <div class="position-relative d-inline-block">
-                                        <img src="{% if asset.attachments.first %}{{ asset.attachments.first.attachment.url }}{% else %}{% static 'img/page.jpg' %}{% endif %}"
+                                        <img loading="lazy" src="{% if asset.attachments.first %}{{ asset.attachments.first.thumbnail_url }}{% else %}{% static 'img/page.jpg' %}{% endif %}"
                                              alt="Asset thumbnail"
                                              class="img-thumbnail"
                                              style="width: 64px; height: 64px; object-fit: cover;">

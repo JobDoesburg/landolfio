@@ -674,7 +674,8 @@
                         {% for photo in asset.attachments.all %}
                             <div class="attachment-col" data-attachment-id="{{ photo.pk|stringformat:'d' }}">
                                 <div class="position-relative attachment-item" style="aspect-ratio: 1;">
-                                    <img src="{{ photo.attachment.url }}"
+                                    <img src="{{ photo.thumbnail_url }}"
+                                         loading="lazy"
                                          data-attachment-url="{{ photo.attachment.url }}"
                                          data-attachment-caption="{{ photo.filename }} · {{ photo.upload_date}}"
                                          data-filename="{{ photo.filename }}"
@@ -1769,6 +1770,7 @@
                         const allImages = Array.from(attachmentImages).map(image => {
                             return {
                                 src: image.getAttribute('data-attachment-url'),
+                                thumb: image.src,
                                 caption: image.getAttribute('data-attachment-caption'),
                                 type: 'image',
                                 downloadUrl: image.getAttribute('data-download-url'),

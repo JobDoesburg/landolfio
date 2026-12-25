@@ -6,9 +6,10 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, OuterRef, Prefetch, Q, Subquery
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse, reverse_lazy
+from django.utils.cache import add_never_cache_headers, patch_cache_control
 from django.views import View
 from django.views.generic import CreateView, DetailView, ListView, TemplateView
 from django.views.generic.edit import DeleteView, UpdateView
@@ -1410,13 +1411,32 @@ class AttachmentDownloadView(LoginRequiredMixin, View):
             return JsonResponse({"success": False, "error": str(e)}, status=500)
 
 
+class AttachmentThumbnailView(LoginRequiredMixin, View):
+    def get(self, request, asset_pk, attachment_pk):
+        attachment = get_object_or_404(Attachment, pk=attachment_pk, asset_id=asset_pk)
+
+        if attachment.thumbnail:
+            try:
+                with attachment.thumbnail.open("rb") as file:
+                    response = HttpResponse(file.read(), content_type="image/webp")
+            except FileNotFoundError:
+                pass
+            else:
+                patch_cache_control(
+                    response, private=True, max_age=31536000, immutable=True
+                )
+                return response
+
+        response = redirect(attachment.attachment.url)
+        add_never_cache_headers(response)
+        return response
+
+
 class AttachmentDownloadZipView(LoginRequiredMixin, View):
     def post(self, request, asset_pk):
         import io
         import os
         import zipfile
-
-        from django.http import HttpResponse
 
         asset = get_object_or_404(Asset, pk=asset_pk)
 
