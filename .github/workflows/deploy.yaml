@@ -51,6 +51,7 @@ jobs:
           NINOX_DATABASE_ID: ${{ vars.NINOX_DATABASE_ID }}
           AWS_STORAGE_BUCKET_NAME: ${{ vars.AWS_STORAGE_BUCKET_NAME }}
           AWS_S3_REGION_NAME: ${{ vars.AWS_S3_REGION_NAME }}
+          AWS_S3_ENDPOINT_URL: ${{ vars.AWS_S3_ENDPOINT_URL }}
           SMTP_HOST: ${{ vars.SMTP_HOST }}
           SMTP_PORT: ${{ vars.SMTP_PORT }}
           SMTP_USE_TLS: ${{ vars.SMTP_USE_TLS }}
@@ -84,6 +85,7 @@ jobs:
           AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY}
           AWS_STORAGE_BUCKET_NAME=${AWS_STORAGE_BUCKET_NAME}
           AWS_S3_REGION_NAME=${AWS_S3_REGION_NAME}
+          AWS_S3_ENDPOINT_URL=${AWS_S3_ENDPOINT_URL}
           SMTP_HOST=${SMTP_HOST}
           SMTP_PORT=${SMTP_PORT}
           SMTP_USE_TLS=${SMTP_USE_TLS}

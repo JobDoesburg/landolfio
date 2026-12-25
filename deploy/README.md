@@ -89,6 +89,7 @@ human approval.
 | `NINOX_DATABASE_ID` | `…` | Ninox database ID. |
 | `AWS_STORAGE_BUCKET_NAME` | `landolfio-media` | S3 bucket for media uploads. |
 | `AWS_S3_REGION_NAME` | `eu-west-1` | S3 region. |
+| `AWS_S3_ENDPOINT_URL` | `https://s3.nl-ams.scw.cloud` | S3 endpoint for non-AWS providers. Leave empty for AWS. |
 | `SMTP_HOST` | `smtp.example.com` | Outgoing SMTP server. |
 | `SMTP_PORT` | `587` | SMTP port. |
 | `SMTP_USE_TLS` | `True` | Use STARTTLS. |
