@@ -18,7 +18,7 @@ x-db-env: &db-env
   POSTGRES_PORT: 5432
 
 # Minimum env needed to boot Django + report errors. Used by every service
-# that imports the Django settings (web, task-worker, task-scheduler).
+# that imports the Django settings (migrate, web, task-worker, task-scheduler).
 x-django-core-env: &django-core-env
   <<: *db-env
   LANDOLFIO_SECRET_KEY: ${LANDOLFIO_SECRET_KEY}
@@ -73,6 +73,21 @@ services:
       retries: 5
       start_period: 10s
 
+  migrate:
+    image: *landolfio-image
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - db
+      - outbound
+    depends_on:
+      database:
+        condition: service_healthy
+    environment: *django-core-env
+
   web:
     image: *landolfio-image
     restart: unless-stopped
@@ -86,6 +101,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - media:/media
     environment: *django-web-env
@@ -94,11 +111,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
-      # Generous window: every Django container now runs `migrate` on boot
-      # (via entrypoint.sh) and only one acquires Django's advisory lock;
-      # the others block. With three services and a growing schema, cold
-      # boot can take >60s.
-      start_period: 180s
+      start_period: 60s
 
   task-worker:
     image: *landolfio-image
@@ -113,6 +126,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     volumes:
       - media:/media
     environment: *django-core-env
@@ -130,6 +145,8 @@ services:
     depends_on:
       database:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment: *django-core-env
 
 networks:

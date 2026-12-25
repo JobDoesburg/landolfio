@@ -108,7 +108,10 @@ jobs:
           set -euo pipefail
           cd "$DEPLOY_DIR"
           docker compose pull
-          docker compose up -d --remove-orphans
+          if ! docker compose up -d --remove-orphans; then
+            docker compose logs --tail 100 migrate
+            exit 1
+          fi
 
       - name: "Wait for web to be healthy"
         env:

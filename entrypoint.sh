@@ -1,11 +1,8 @@
 #!/bin/sh
-# Common boot for every Django container: web, task-worker, task-scheduler.
-# Apply migrations first so workers don't race the schema. Then dispatch:
+# Common boot for every Django container: migrate, web, task-worker, task-scheduler.
 #   - no argv  → web (uWSGI)
-#   - any argv → exec it (worker / scheduler / one-off command)
+#   - any argv → exec it (migrate / worker / scheduler / one-off command)
 set -e
-
-python manage.py migrate --noinput
 
 if [ "$#" -gt 0 ]; then
     exec "$@"
