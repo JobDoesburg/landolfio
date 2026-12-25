@@ -39,6 +39,11 @@ from .views import (
     PublicIndexView,
     SavedViewCreateView,
     SavedViewDeleteView,
+    TicketCreateView,
+    TicketDetailView,
+    TicketListView,
+    TicketRegisterView,
+    TicketUpdateView,
     WorkshopMoveView,
     WorkshopView,
 )
@@ -72,6 +77,17 @@ urlpatterns = [
         name="location_check_start",
     ),
     path("checks/<int:pk>/", LocationCheckView.as_view(), name="location_check"),
+    path("tickets/", TicketListView.as_view(), name="tickets"),
+    path("tickets/<int:pk>/", TicketDetailView.as_view(), name="ticket_detail"),
+    path("tickets/<int:pk>/update/", TicketUpdateView.as_view(), name="ticket_update"),
+    path(
+        "tickets/create/<slug:kind>/", TicketCreateView.as_view(), name="ticket_create"
+    ),
+    path(
+        "tickets/register/<slug:kind>/",
+        TicketRegisterView.as_view(),
+        name="ticket_register",
+    ),
     path("workshop/", WorkshopView.as_view(), name="workshop"),
     path("workshop/move/", WorkshopMoveView.as_view(), name="workshop_move"),
     path("autocomplete/", AssetAutocompleteView.as_view(), name="autocomplete"),

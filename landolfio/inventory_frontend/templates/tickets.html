@@ -1,0 +1,41 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Tickets" %} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto ticket-page">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h1 class="h4 mb-0 me-auto ticket-heading">{% translate "Tickets" %}</h1>
+            <a class="btn btn-primary flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:ticket_register' 'renter' %}"><i class="fas fa-handshake me-2"></i>{% translate "New renter" %}</a>
+            <a class="btn btn-light flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:ticket_register' 'customer' %}"><i class="fas fa-user-plus me-2"></i>{% translate "New customer" %}</a>
+            <a class="btn btn-light flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:ticket_create' 'other' %}"><i class="fas fa-ticket me-2"></i>{% translate "Other ticket" %}</a>
+        </div>
+        <section class="panel mb-3">
+            <nav class="ticket-states" aria-label="{% translate 'Status' %}">
+                {% for item in states %}<a class="{% if item.name == state %}active{% endif %}" {% if item.name == state %}aria-current="page"{% endif %} href="{% querystring state=item.name page=None %}"><i class="fas {{ item.icon }}"></i><span>{{ item.label }} <span class="filter-count">{{ item.count }}</span></span></a>{% endfor %}
+            </nav>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <a class="chip {% if kind %}chip-plain{% endif %}" href="{% querystring kind=None page=None %}"><i class="fas fa-list"></i>{% translate "Everything" %}</a>
+                {% for item in kinds %}{% if item.count or item.name == kind %}<a class="chip {% if item.name != kind %}chip-plain{% endif %}" href="{% querystring kind=item.name page=None %}"><i class="fas {{ item.icon }}"></i>{{ item.label }} <span class="filter-count">{{ item.count }}</span></a>{% endif %}{% endfor %}
+                {% if mine %}<a class="chip" href="{% querystring mine=None page=None %}"><i class="fas fa-user-check"></i>{% translate "Only for me" %}<i class="fas fa-times small"></i></a>{% else %}<a class="chip chip-plain" href="{% querystring mine=1 page=None %}"><i class="fas fa-user-check"></i>{% translate "Only for me" %}</a>{% endif %}
+            </div>
+            <form method="get" class="mt-3">
+                <input type="hidden" name="state" value="{{ state }}">
+                {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+                {% if mine %}<input type="hidden" name="mine" value="1">{% endif %}
+                <div class="input-group">
+                    <input type="search" class="form-control" name="q" value="{{ query }}" autocomplete="off" placeholder="{% translate 'Search by name, instrument or text' %}" aria-label="{% translate 'Search by name, instrument or text' %}">
+                    <button type="submit" class="btn btn-light"><i class="fas fa-search me-2"></i>{% translate "Search" %}</button>
+                </div>
+            </form>
+        </section>
+        {% if tickets %}
+            <div class="panel ticket-list" data-list>{% include "partials/ticket_items.html" %}</div>
+            {% url 'inventory_frontend:tickets' as top_url %}
+            {% include "partials/to_top.html" %}
+        {% else %}
+            <div class="panel text-center py-5"><i class="fas {% if query %}fa-search{% else %}fa-circle-check{% endif %} fa-3x text-secondary mb-3"></i><p class="h5 mb-0">{% if query %}{% translate "No tickets found" %}{% else %}{% translate "There are no tickets here." %}{% endif %}</p></div>
+        {% endif %}
+    </div>
+{% endblock %}

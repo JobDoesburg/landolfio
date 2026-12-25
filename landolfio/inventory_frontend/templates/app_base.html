@@ -37,6 +37,7 @@
                     <a class="nav-link {% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</a>
                     <a class="nav-link {% if 'location' in current %}active{% endif %}" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot me-2"></i>{% translate "Locations" %}</a>
                     <a class="nav-link {% if current == 'workshop' %}active{% endif %}" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench me-2"></i>{% translate "Workshop" %}</a>
+                    <a class="nav-link {% if 'ticket' in current %}active{% endif %}" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-ticket me-2"></i>{% translate "Tickets" %}</a>
                 </nav>
             {% endif %}
             <form action="{{ list_url }}" method="get" class="app-search ms-lg-auto" role="search">
@@ -72,10 +73,11 @@
             <a class="{% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera"></i>{% translate "Photos" %}</a>
             <a class="{% if current == 'list' or current == 'detail' %}active{% endif %}" href="{{ list_url }}"><i class="fas fa-guitar"></i>{% translate "Inventory" %}</a>
             <div class="dropup">
-                <button type="button" class="{% if 'location' in current or current == 'workshop' %}active{% endif %}" data-bs-toggle="dropdown"><i class="fas fa-bars"></i>{% translate "More" %}</button>
+                <button type="button" class="{% if 'location' in current or 'ticket' in current or current == 'workshop' %}active{% endif %}" data-bs-toggle="dropdown"><i class="fas fa-bars"></i>{% translate "More" %}</button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot fa-fw me-2"></i>{% translate "Locations" %}</a>
                     <a class="dropdown-item" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench fa-fw me-2"></i>{% translate "Workshop" %}</a>
+                    <a class="dropdown-item" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-ticket fa-fw me-2"></i>{% translate "Tickets" %}</a>
                     {% include "partials/customer_mode_button.html" with button_class="dropdown-item" %}
                     {% include "partials/account_items.html" %}
                 </div>

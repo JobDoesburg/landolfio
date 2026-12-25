@@ -76,16 +76,45 @@ def redirect_back(request, fallback=None):
     return redirect(url)
 
 
-class AssetListView(LoginRequiredMixin, ListView):
-    context_object_name = "assets"
+class EndlessListMixin:
+    """A list to which more items are added while scrolling."""
+
     paginate_by = PAGE_SIZE
 
     @property
     def list_part(self):
-        """The end of the list to which more assets are added while scrolling."""
+        """The end of the list to which more items are added while scrolling."""
         if self.request.htmx and self.request.htmx.target in LIST_PARTS:
             return self.request.htmx.target
         return None
+
+    def paginate_queryset(self, queryset, page_size):
+        """Show the last page instead of an error if there are fewer pages by now."""
+        paginator = self.get_paginator(queryset, page_size)
+        page = paginator.get_page(self.request.GET.get(self.page_kwarg))
+        return paginator, page, page.object_list, page.has_other_pages()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context[self.context_object_name] = list(context["object_list"])
+        params = self.request.GET.copy()
+        params.pop("page", None)
+        context["list_query"] = params.urlencode()
+        page = context["page_obj"]
+        context["show_previous"] = self.list_part != "list-next" and page.has_previous()
+        context["show_next"] = self.list_part != "list-previous" and page.has_next()
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        patch_vary_headers(
+            response, ["HX-Request", "HX-History-Restore-Request", "HX-Target"]
+        )
+        return response
+
+
+class AssetListView(EndlessListMixin, LoginRequiredMixin, ListView):
+    context_object_name = "assets"
 
     def get_template_names(self):
         if self.list_part:
@@ -95,12 +124,6 @@ class AssetListView(LoginRequiredMixin, ListView):
         if self.request.htmx and not self.request.htmx.history_restore_request:
             return ["partials/list_update.html"]
         return ["list.html"]
-
-    def paginate_queryset(self, queryset, page_size):
-        """Show the last page instead of an error if there are fewer pages by now."""
-        paginator = self.get_paginator(queryset, page_size)
-        page = paginator.get_page(self.request.GET.get(self.page_kwarg))
-        return paginator, page, page.object_list, page.has_other_pages()
 
     def get_queryset(self):
         self.asset_filter = get_asset_filter(self.request)
@@ -113,7 +136,7 @@ class AssetListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         asset_filter = self.asset_filter
-        assets = context["assets"] = list(context["object_list"])
+        assets = context["assets"]
 
         locations = {location.pk: location for location in asset_filter.location_tree}
         status_types = get_status_types(self.request)
@@ -126,12 +149,9 @@ class AssetListView(LoginRequiredMixin, ListView):
             asset._status_types_by_slug = status_types
             asset.holder = contacts.get(asset.latest_contact_id)
 
-        list_params = self.request.GET.copy()
-        list_params.pop("page", None)
         preferences = get_preferences(self.request)
 
         context["filter"] = asset_filter
-        context["list_query"] = list_params.urlencode()
         context["preferences"] = preferences
         context["sort_options"] = SORT_OPTIONS
         context["warning_options"] = WARNINGS
@@ -141,9 +161,6 @@ class AssetListView(LoginRequiredMixin, ListView):
             if prop.slug in preferences["columns"]
         ]
         context["saved_views"] = SavedView.objects.all()
-        page = context["page_obj"]
-        context["show_previous"] = self.list_part != "list-next" and page.has_previous()
-        context["show_next"] = self.list_part != "list-previous" and page.has_next()
         context["as_table"] = preferences["view"] == "table" and not is_customer_mode(
             self.request
         )
@@ -155,13 +172,6 @@ class AssetListView(LoginRequiredMixin, ListView):
             CLEAR_SELECTION_KEY, False
         )
         return context
-
-    def render_to_response(self, context, **response_kwargs):
-        response = super().render_to_response(context, **response_kwargs)
-        patch_vary_headers(
-            response, ["HX-Request", "HX-History-Restore-Request", "HX-Target"]
-        )
-        return response
 
 
 class ListPreferencesView(LoginRequiredMixin, View):

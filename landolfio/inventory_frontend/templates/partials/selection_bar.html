@@ -5,11 +5,14 @@
         <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-status"><i class="fas fa-exchange-alt me-2"></i>{% translate "Status" %}</button>
         <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-location"><i class="fas fa-location-dot me-2"></i>{% translate "Location" %}</button>
         <button type="button" class="btn btn-sm btn-light" data-bs-toggle="modal" data-bs-target="#bulk-price"><i class="fas fa-tag me-2"></i>{% translate "Price" %}</button>
-        <form method="post" action="{% url 'inventory_frontend:labels' %}" target="_blank">
-            {% csrf_token %}
-            <input type="hidden" name="asset_ids">
-            <button type="submit" class="btn btn-sm btn-light"><i class="fas fa-qrcode me-2"></i>{% translate "Labels" %}</button>
-        </form>
+        <div class="dropup">
+            <button type="button" class="btn btn-sm btn-light" data-bs-toggle="dropdown" aria-expanded="false"><i class="fas fa-bars me-2"></i>{% translate "More" %}</button>
+            <form method="post" action="{% url 'inventory_frontend:labels' %}" target="_blank" class="dropdown-menu">
+                {% csrf_token %}
+                <input type="hidden" name="asset_ids">
+                <button type="submit" class="dropdown-item"><i class="fas fa-qrcode fa-fw me-2"></i>{% translate "Print labels" %}</button>
+            </form>
+        </div>
         <button type="button" class="btn btn-sm text-white text-decoration-underline" data-clear-selection><i class="fas fa-times me-2"></i>{% translate "Clear selection" %}</button>
     </div>
 </div>

@@ -1,2 +1,2 @@
 {% load i18n %}
-<a class="btn btn-light to-top" href="{% url 'inventory_frontend:list' %}?{{ list_query }}" data-to-top hidden><i class="fas fa-arrow-up me-2"></i>{% translate "Back to top" %}</a>
+<a class="btn btn-light to-top" href="{% if top_url %}{{ top_url }}{% else %}{% url 'inventory_frontend:list' %}{% endif %}?{{ list_query }}" data-to-top hidden><i class="fas fa-arrow-up me-2"></i>{% translate "Back to top" %}</a>

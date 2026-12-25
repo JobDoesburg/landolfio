@@ -16,12 +16,12 @@ from inventory_frontend.filters import (
 )
 from inventory_frontend.models import SavedView
 from inventory_frontend.views.locations import get_assets_with_location
+from inventory_frontend.views.tickets import get_open_tickets
 from inventory_frontend.views.mixins import StaffViewMixin
 from inventory_frontend.views.photos import (
     get_new_assets_without_photos,
     get_returned_assets,
 )
-from tickets.models import Ticket
 
 RECENT_ASSET_COUNT = 10
 NEW_ASSET_PERIOD = timedelta(minutes=5)
@@ -133,7 +133,7 @@ class DashboardView(StaffViewMixin, TemplateView):
             if collection.pk in collection_counts
         ]
 
-        tickets = Ticket.objects.filter(closed=False)
+        tickets = get_open_tickets()
         context["ticket_count"] = tickets.count()
         context["tickets"] = (
             tickets.select_related("ticket_type", "contact", "assigned_to")

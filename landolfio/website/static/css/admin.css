@@ -273,7 +273,7 @@ tr:nth-child(even) .errorlist {
 }
 
 .app-inventory caption::before { content: "\f7a6" !important; }
-.app-tickets caption::before { content: "\f46d" !important; }
+.app-tickets caption::before { content: "\f3ff" !important; }
 .app-new_customers caption::before { content: "\f234" !important; }
 .app-new_rental_customers caption::before { content: "\f2b5" !important; }
 .app-accounting caption::before { content: "\f24e" !important; }
@@ -426,6 +426,21 @@ thead th {
 }
 
 #changelist tbody tr:has(.action-select:checked) {
+    background: var(--selected-row);
+}
+
+#result_list tbody th {
+    background: #fff;
+    left: 0;
+    position: sticky;
+    z-index: 1;
+}
+
+#result_list tbody tr:hover th {
+    background: var(--darkened-bg);
+}
+
+#result_list tbody tr:has(.action-select:checked) th {
     background: var(--selected-row);
 }
 
@@ -705,5 +720,85 @@ ul.messagelist li {
 
     #changelist-filter {
         margin: 0;
+    }
+    #result_list,
+    #result_list thead,
+    #result_list tbody,
+    #result_list tr,
+    #result_list tbody th {
+        display: block;
+    }
+
+    #result_list thead tr {
+        padding: 0.5rem 1rem;
+    }
+
+    #result_list thead th:not(.action-checkbox-column),
+    #result_list .is-empty {
+        display: none;
+    }
+
+    #changelist table thead th.action-checkbox-column {
+        align-items: center;
+        border: 0;
+        display: flex;
+        gap: 0.6rem;
+        text-align: left;
+        white-space: normal;
+        width: auto;
+    }
+
+    #result_list thead th.action-checkbox-column::after {
+        content: attr(data-label);
+    }
+
+    #result_list thead .text span {
+        padding: 0;
+    }
+
+    #result_list tbody tr {
+        border-top: 1px solid var(--hairline-color);
+        padding: 0.75rem 1rem;
+        position: relative;
+    }
+
+    #changelist #result_list tbody th,
+    #changelist #result_list tbody td {
+        border: 0;
+        padding: 0.15rem 0;
+    }
+
+    #changelist #result_list tbody th {
+        font-size: 1rem;
+        padding-right: 2rem;
+        position: static;
+    }
+
+    #changelist #result_list tbody td:not(.is-empty) {
+        display: flex;
+        gap: 1rem;
+        justify-content: space-between;
+        overflow-wrap: anywhere;
+        text-align: right;
+        white-space: normal;
+    }
+
+    #result_list tbody td:not(.action-checkbox)::before {
+        color: var(--body-quiet-color);
+        content: attr(data-label);
+        flex: none;
+        max-width: 50%;
+        text-align: left;
+    }
+
+    #changelist #result_list tbody td.action-checkbox {
+        position: absolute;
+        right: 1rem;
+        top: 0.8rem;
+    }
+
+    #result_list input[type="checkbox"] {
+        height: 1.2rem;
+        width: 1.2rem;
     }
 }

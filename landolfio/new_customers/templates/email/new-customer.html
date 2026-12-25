@@ -12,7 +12,7 @@
         </p>
     {% endif %}
     <p>
-        {% blocktrans trimmed %}You can view the customer's details here:{% endblocktrans %}<a href="{% baseurl %}{% url 'admin:new_rental_customers_newrentalcustomer_change' obj.id %}">{% baseurl %}{% url 'admin:new_rental_customers_newrentalcustomer_change' obj.id %}</a>.
+        {% blocktrans trimmed %}You can view the customer's details here:{% endblocktrans %}<a href="{% baseurl %}{{ obj.get_absolute_url }}">{% baseurl %}{{ obj.get_absolute_url }}</a>.
     </p>
     <p>
         {% blocktrans trimmed %}There are now {{ count }} unprocessed rental customers.{% endblocktrans %}

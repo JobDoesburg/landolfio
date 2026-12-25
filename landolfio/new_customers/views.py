@@ -67,6 +67,10 @@ class NewCustomerRegistrationView(CreateView):
             messages.error(self.request, _("Something went wrong. Please contact us."))
             return self.form_invalid(form)
 
+        return self.registered(obj)
+
+    def registered(self, obj):
+        """Notify the admin, and show the customer what happens next."""
         try:
             # Notify the admin about the new customer
             send_new_customer_notification(obj)

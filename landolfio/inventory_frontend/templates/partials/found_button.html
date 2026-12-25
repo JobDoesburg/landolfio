@@ -1,0 +1,9 @@
+{% load i18n %}
+{% if not check.finished_at %}
+    <form method="post" hx-post="{{ request.get_full_path }}" hx-target="#check-content">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="scan">
+        <input type="hidden" name="code" value="{{ asset.name }}">
+        <button type="submit" class="btn btn-sm btn-light text-nowrap"><i class="fas fa-check me-2"></i>{% translate "Found" %}</button>
+    </form>
+{% endif %}

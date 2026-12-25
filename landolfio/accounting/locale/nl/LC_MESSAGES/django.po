@@ -20,7 +20,7 @@ msgstr ""
 
 #: accounting/admin/contact.py:69
 msgid "Contact details"
-msgstr "Contact gegevens"
+msgstr "Contactgegevens"
 
 #: accounting/admin/contact.py:88
 msgid "Advanced"

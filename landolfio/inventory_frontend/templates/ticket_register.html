@@ -1,0 +1,29 @@
+{% extends "app_base.html" %}
+{% load i18n django_bootstrap5 %}
+
+{% block title %}{{ kind.title }} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto" style="max-width: 50rem">
+        <h1 class="h4 mb-3"><i class="fas {{ kind.icon }} me-2"></i>{{ kind.title }}</h1>
+        <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:ticket_create' kind_name %}"><i class="fas fa-search me-2"></i>{% translate "The customer is already known" %}</a>
+        <form method="post">
+            {% csrf_token %}
+            {% bootstrap_form_errors contact type="non_fields" %}
+            {% bootstrap_form_errors form type="non_fields" %}
+            <section class="panel mb-3">
+                <h2 class="panel-title"><i class="fas fa-address-card fa-fw text-secondary me-2"></i>{% translate "Contact details" %}</h2>
+                <div class="row g-3 register-fields">{% for field in contact %}<div class="col-md-6">{% bootstrap_field field show_help=False placeholder="" wrapper_class="" %}</div>{% endfor %}</div>
+            </section>
+            <section class="panel">
+                <h2 class="panel-title"><i class="fas {{ kind.icon }} fa-fw text-secondary me-2"></i>{% if kind_name == "renter" %}{% translate "Rental" %}{% else %}{% translate "Registration" %}{% endif %}</h2>
+                <div class="row g-3 register-fields">{% for field in form %}<div class="{% if field.name == 'description' %}col-12{% else %}col-md-6{% endif %}">{% bootstrap_field field show_help=False placeholder="" wrapper_class="" %}</div>{% endfor %}</div>
+                <p class="small text-secondary mt-3 mb-0"><i class="fas fa-circle-info me-2"></i>{% translate "The customer is also added to Moneybird." %}</p>
+                <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+                    <a class="btn btn-light" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-times me-2"></i>{% translate "Cancel" %}</a>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+                </div>
+            </section>
+        </form>
+    </div>
+{% endblock %}

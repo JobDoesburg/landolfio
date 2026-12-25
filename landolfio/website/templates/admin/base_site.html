@@ -12,12 +12,11 @@
         </div>
         {% if has_permission %}
             {% block quicklinks %}
-                {% url 'admin:tickets_ticket_changelist' as tickets_url %}
                 <nav id="main-links" aria-label="{% translate 'Main menu' %}">
                     <a href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house"></i>{% translate "Overview" %}</a>
                     <a href="{% url 'inventory_frontend:list' %}"><i class="fas fa-guitar"></i>{% translate "Inventory" %}</a>
-                    <a href="{{ tickets_url }}"{% if tickets_url in request.path %} class="active"{% endif %}><i class="fas fa-clipboard-list"></i>{% translate "Tickets" %}</a>
-                    <a href="{% url 'admin:index' %}"{% if tickets_url not in request.path %} class="active"{% endif %}><i class="fas fa-cog"></i>{% translate "Admin" %}</a>
+                    <a href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-ticket"></i>{% translate "Tickets" %}</a>
+                    <a href="{% url 'admin:index' %}" class="active"><i class="fas fa-cog"></i>{% translate "Admin" %}</a>
                 </nav>
             {% endblock %}
         {% endif %}
@@ -61,4 +60,5 @@
         }
     </script>
     <script src="{% static "js/sync_database_button.js" %}" defer></script>
+    <script src="{% static "js/admin_lists.js" %}" defer></script>
 {% endblock %}

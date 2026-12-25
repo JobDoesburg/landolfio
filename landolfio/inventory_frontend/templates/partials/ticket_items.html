@@ -1,0 +1,24 @@
+{% load i18n %}
+{% if show_previous %}{% translate "Show previous" as label %}{% include "partials/list_more.html" with id="list-previous" number=page_obj.previous_page_number icon="fa-arrow-up" %}{% endif %}
+{% for ticket in tickets %}
+    <article class="ticket-row" id="ticket-{{ ticket.pk }}" data-page="{{ page_obj.number }}">
+        <i class="fas {{ ticket.kind.icon }} fa-fw ticket-icon"></i>
+        <div class="ticket-main">
+            <a class="ticket-title" href="{{ ticket.get_absolute_url }}">{% if ticket.contact %}{{ ticket.contact }}{% else %}{{ ticket.ticket_type.name|default:_("Ticket") }}{% endif %}</a>
+            <div class="small text-secondary">{% if ticket.contact %}{{ ticket.ticket_type.name|default:_("Ticket") }} · {% endif %}{% blocktranslate with date=ticket.date_created|date:"d-m-Y" %}added on {{ date }}{% endblocktranslate %}</div>
+            {% if ticket.description %}<div class="mt-1">{{ ticket.description|truncatechars:160 }}</div>{% endif %}
+            {% if ticket.assets.all %}<div class="small mt-1"><i class="fas fa-guitar text-secondary me-1"></i>{% for asset in ticket.assets.all %}{{ asset.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
+        </div>
+        {% if ticket.closed or ticket.date_due or ticket.assigned_to %}<div class="ticket-side small">
+            {% if ticket.closed %}
+                <span><i class="fas fa-circle-check text-secondary me-1"></i>{% blocktranslate with date=ticket.date_closed|date:"d-m-Y" %}closed on {{ date }}{% endblocktranslate %}</span>
+            {% elif ticket.date_due and ticket.date_due > today %}
+                <span><i class="fas fa-clock text-secondary me-1"></i>{% blocktranslate with date=ticket.date_due|date:"d-m-Y" %}until {{ date }}{% endblocktranslate %}</span>
+            {% elif ticket.date_due %}
+                <span class="text-danger"><i class="fas fa-triangle-exclamation me-1"></i>{% blocktranslate with date=ticket.date_due|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}</span>
+            {% endif %}
+            {% if ticket.assigned_to %}<span><i class="fas fa-user text-secondary me-1"></i>{% firstof ticket.assigned_to.get_full_name ticket.assigned_to.get_username %}</span>{% endif %}
+        </div>{% endif %}
+    </article>
+{% endfor %}
+{% if show_next %}{% translate "Show more" as label %}{% include "partials/list_more.html" with id="list-next" number=page_obj.next_page_number icon="fa-arrow-down" %}{% endif %}

@@ -62,6 +62,18 @@
         return row;
     }
 
+    function addPicked(input, suggestion) {
+        const picker = input.closest('[data-picker]');
+        const list = picker.querySelector('[data-picked]');
+        input.value = '';
+        input.setCustomValidity('');
+        if (Array.from(list.querySelectorAll('input')).some(item => item.value === suggestion.id)) return;
+        const chip = picker.querySelector('template').content.cloneNode(true);
+        chip.querySelector('[data-name]').textContent = suggestion.name;
+        chip.querySelector('input').value = suggestion.id;
+        list.append(chip);
+    }
+
     function initAutocomplete(input) {
         if (input.dataset.autocompleteReady) return;
         input.dataset.autocompleteReady = 'true';
@@ -78,6 +90,7 @@
         let selected = -1;
         let timeout = null;
         let requestId = 0;
+        let enterPressed = false;
 
         function close() {
             if (box) box.remove();
@@ -89,7 +102,14 @@
         function choose(suggestion) {
             close();
             if (kind === 'asset') {
-                window.location = suggestion.url;
+                if (input.dataset.pick === 'add') {
+                    addPicked(input, suggestion);
+                } else if (input.dataset.pick === 'submit') {
+                    input.value = suggestion.name;
+                    input.form.requestSubmit();
+                } else {
+                    window.location = suggestion.url;
+                }
                 return;
             }
             input.value = suggestion.name;
@@ -109,6 +129,14 @@
             });
         }
 
+        function pickTyped() {
+            const typed = input.value.trim().toLowerCase();
+            const match = suggestions[selected]
+                || suggestions.find(suggestion => suggestion.name.toLowerCase() === typed)
+                || (suggestions.length === 1 && suggestions[0]);
+            if (match) choose(match);
+        }
+
         function show(results) {
             close();
             if (!results.length || document.activeElement !== input) return;
@@ -124,9 +152,12 @@
                 box.append(row);
             });
             wrapper.append(box);
+            if (enterPressed) pickTyped();
+            enterPressed = false;
         }
 
         input.addEventListener('input', () => {
+            enterPressed = false;
             if (idInput) idInput.value = '';
             if (input.dataset.invalid) {
                 input.setCustomValidity(input.value.trim() ? input.dataset.invalid : '');
@@ -151,6 +182,12 @@
         });
 
         input.addEventListener('keydown', event => {
+            if (event.key === 'Enter' && input.dataset.pick === 'add') {
+                event.preventDefault();
+                enterPressed = !box;
+                if (box) pickTyped();
+                return;
+            }
             if (!box) return;
             if (event.key === 'ArrowDown') {
                 event.preventDefault();
@@ -167,6 +204,11 @@
         });
 
         input.addEventListener('blur', close);
+        input.form.addEventListener('submit', () => {
+            clearTimeout(timeout);
+            requestId++;
+            close();
+        });
     }
 
     /* List filters */
@@ -645,6 +687,14 @@
         once('[data-filter-rows]', initRowFilter);
         once('#scan-code', input => input.focus());
 
+        onSettle(() => init(document));
+        document.addEventListener('click', event => {
+            const button = event.target.closest('[data-unpick]');
+            if (button) button.parentElement.remove();
+        });
+        document.addEventListener('focusin', event => {
+            if (event.target.matches('[data-select-all]')) event.target.select();
+        });
         document.addEventListener('change', event => {
             if (event.target.matches('[data-submit-on-change]')) event.target.form.requestSubmit();
         });

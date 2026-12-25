@@ -5,6 +5,13 @@
     const button = page.querySelector('[data-scan]');
     if (!button) return;
 
+    const form = document.getElementById('check-form');
+    form.addEventListener('htmx:afterRequest', event => {
+        if (event.target !== form || !event.detail.successful) return;
+        form.reset();
+        document.getElementById('scan-code').focus();
+    });
+
     const texts = page.dataset;
     const scanner = createScanner(document.getElementById('check-camera'), texts);
     const label = button.querySelector('span');

@@ -3,14 +3,11 @@
 <div class="photo-header"><h1 class="h4 mb-0">{% translate "Which instrument do you want to photograph?" %}</h1></div>
 <div class="photo-body" data-photo-picker>
     {% if unknown_code %}<div class="alert alert-warning mb-0">{% blocktranslate %}No instrument belongs to “{{ unknown_code }}”. Enter its name or choose it from the list.{% endblocktranslate %}</div>{% endif %}
-    <div class="photo-buttons">
-        <button type="button" class="btn btn-primary btn-lg" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan a tag" %}</span></button>
-        <a class="btn btn-light btn-lg" href="{% url 'inventory_frontend:create' %}"><i class="fas fa-plus me-2"></i>{% translate "New instrument" %}</a>
-    </div>
-    <form method="get" action="{% url 'inventory_frontend:photos' %}" hx-get="{% url 'inventory_frontend:photos' %}" hx-target="#photo-content" class="input-group input-group-lg">
-        <input type="text" class="form-control" name="code" required autocomplete="off" autocapitalize="characters" placeholder="{% translate 'Or enter the name' %}" aria-label="{% translate 'Name of the instrument' %}">
-        <button type="submit" class="btn btn-light"><i class="fas fa-search me-2"></i>{% translate "Search" %}</button>
+    <form method="get" action="{% url 'inventory_frontend:photos' %}" hx-get="{% url 'inventory_frontend:photos' %}" hx-target="#photo-content" class="input-group input-group-lg position-relative">
+        <input type="text" class="form-control" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false" data-autocomplete="asset" data-pick="submit" placeholder="{% translate 'Type the number' %}" aria-label="{% translate 'Number of the instrument' %}">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</button>
     </form>
+    <a class="btn btn-light" href="{% url 'inventory_frontend:create' %}"><i class="fas fa-plus me-2"></i>{% translate "New instrument" %}</a>
     {% if returned %}
         <section class="panel">
             <h2 class="panel-title">{% translate "Returned, no new photos yet" %} <span class="filter-count">{{ returned_count }}</span></h2>
@@ -31,4 +28,5 @@
         </section>
     {% endif %}
     {% if not returned and not without_photos %}<div class="panel text-center py-4">{% translate "Everything in house has been photographed." %}</div>{% endif %}
+    <button type="button" class="btn btn-sm btn-link text-secondary scan-button" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan a tag" %}</span></button>
 </div>

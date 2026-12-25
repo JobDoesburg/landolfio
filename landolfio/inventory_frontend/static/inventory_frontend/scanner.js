@@ -112,6 +112,8 @@
             let previous = ignoredCode || null;
             let seen = Date.now();
             scanning = true;
+            element.hidden = false;
+            element.scrollIntoView({block: 'center'});
             const ready = await Promise.all([start(), loadCodeReader()]).then(([started]) => started, () => false);
             if (current !== run) return;
             if (!ready) {

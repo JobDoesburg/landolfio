@@ -685,16 +685,6 @@ msgstr "Stoppen met scannen"
 msgid "Scan tags"
 msgstr "Labels scannen"
 
-#: inventory_frontend/templates/location_check.html:33
-#: inventory_frontend/templates/partials/photo_picker.html:11
-msgid "Or enter the name"
-msgstr "Of vul de naam in"
-
-#: inventory_frontend/templates/location_check.html:33
-#: inventory_frontend/templates/partials/photo_picker.html:11
-msgid "Name of the instrument"
-msgstr "Naam van het instrument"
-
 #: inventory_frontend/templates/location_check.html:34
 #: inventory_frontend/templates/partials/check_content.html:40
 msgid "Found"
@@ -798,10 +788,6 @@ msgstr "Nog te vinden"
 #: inventory_frontend/templates/partials/check_content.html:37
 msgid "Everything is found."
 msgstr "Alles is gevonden."
-
-#: inventory_frontend/templates/partials/check_content.html:41
-msgid "Nothing has been scanned yet."
-msgstr "Er is nog niets gescand."
 
 #: inventory_frontend/templates/partials/customer_mode_button.html:5
 msgid "Leave customer mode"
@@ -1815,6 +1801,293 @@ msgstr "Wachtwoord wijzigen"
 msgid "Log out"
 msgstr "Uitloggen"
 
+#: inventory_frontend/forms.py:273
+msgid "Postpone until"
+msgstr "Uitstellen tot"
+
+#: inventory_frontend/forms.py:298
+msgid "Nobody"
+msgstr "Niemand"
+
+#: inventory_frontend/forms.py:354
+msgid "Wants to pay by direct debit"
+msgstr "Wil betalen via automatische incasso"
+
+#: inventory_frontend/forms.py:365
+msgid "Received on"
+msgstr "Ontvangen op"
+
+#: inventory_frontend/forms.py:395
+msgid "Numbers given by the customer"
+msgstr "Nummers opgegeven door de klant"
+
+#: inventory_frontend/forms.py:396
+msgid "Rental price"
+msgstr "Huurprijs"
+
+#: inventory_frontend/forms.py:397
+msgid "Received from"
+msgstr "Ontvangen van"
+
+#: inventory_frontend/forms.py:398
+msgid "Wants reduced liability"
+msgstr "Wil schaderisicoafkoop"
+
+#: inventory_frontend/templates/detail.html:36
+msgid "Create a ticket"
+msgstr "Ticket maken"
+
+#: inventory_frontend/templates/location_check.html:26
+msgid "Type the number of each instrument you see"
+msgstr "Typ het nummer van elk instrument dat je ziet"
+
+#: inventory_frontend/templates/partials/photo_picker.html:7
+msgid "Number of the instrument"
+msgstr "Nummer van het instrument"
+
+#: inventory_frontend/templates/partials/check_content.html:42
+msgid "Nothing has been found yet."
+msgstr "Er is nog niets gevonden."
+
+#: inventory_frontend/templates/location_check.html:28
+msgid "Type the number"
+msgstr "Typ het nummer"
+
+#: inventory_frontend/templates/partials/selection_bar.html:13
+msgid "Print labels"
+msgstr "Labels printen"
+
+#: inventory_frontend/templates/partials/ticket_items.html:8
+#, python-format
+msgid "added on %(date)s"
+msgstr "toegevoegd op %(date)s"
+
+#: inventory_frontend/templates/partials/ticket_items.html:14
+#, python-format
+msgid "closed on %(date)s"
+msgstr "gesloten op %(date)s"
+
+#: inventory_frontend/templates/partials/ticket_items.html:16
+#, python-format
+msgid "until %(date)s"
+msgstr "tot %(date)s"
+
+#: inventory_frontend/templates/ticket_detail.html:22
+msgid "Reopen"
+msgstr "Heropenen"
+
+#: inventory_frontend/templates/ticket_detail.html:24
+msgid "Done, close ticket"
+msgstr "Klaar, ticket sluiten"
+
+#: inventory_frontend/templates/ticket_detail.html:35
+msgid "Description"
+msgstr "Omschrijving"
+
+#: inventory_frontend/templates/ticket_detail.html:36
+msgid "Nothing has been written down."
+msgstr "Er is niets opgeschreven."
+
+#: inventory_frontend/templates/ticket_detail.html:41
+msgid "Rental"
+msgstr "Huur"
+
+#: inventory_frontend/templates/ticket_detail.html:41
+msgid "Registration"
+msgstr "Aanmelding"
+
+#: inventory_frontend/templates/ticket_detail.html:47
+msgid "Reduced liability"
+msgstr "Schaderisicoafkoop"
+
+#: inventory_frontend/templates/ticket_detail.html:50
+msgid "Direct debit"
+msgstr "Automatische incasso"
+
+#: inventory_frontend/templates/ticket_detail.html:51
+msgid "Mandate is active"
+msgstr "Machtiging is actief"
+
+#: inventory_frontend/templates/ticket_detail.html:51
+msgid "Wanted, but there is no mandate yet"
+msgstr "Gewenst, maar er is nog geen machtiging"
+
+#: inventory_frontend/templates/ticket_detail.html:51
+msgid "Not wanted"
+msgstr "Niet gewenst"
+
+#: inventory_frontend/templates/ticket_detail.html:55
+msgid "Send this link to the customer. They approve the direct debit through their own bank."
+msgstr "Stuur deze link naar de klant. Die keurt de automatische incasso goed via de eigen bank."
+
+#: inventory_frontend/templates/ticket_detail.html:57
+msgid "Open the link"
+msgstr "Link openen"
+
+#: inventory_frontend/templates/ticket_detail.html:62
+msgid "Get the mandate link"
+msgstr "Link voor de machtiging ophalen"
+
+#: inventory_frontend/templates/ticket_detail.html:71
+msgid "No instruments are linked to this ticket."
+msgstr "Er zijn geen instrumenten aan dit ticket gekoppeld."
+
+#: inventory_frontend/templates/ticket_detail.html:83
+msgid "Rented out since"
+msgstr "Verhuurd sinds"
+
+#: inventory_frontend/templates/ticket_detail.html:84
+msgid "Set to rented out"
+msgstr "Op verhuurd zetten"
+
+#: inventory_frontend/templates/ticket_detail.html:102
+msgid "All instruments with this customer"
+msgstr "Alle instrumenten bij deze klant"
+
+#: inventory_frontend/templates/ticket_detail.html:103
+msgid "View on Moneybird"
+msgstr "Bekijken in Moneybird"
+
+#: inventory_frontend/templates/ticket_detail.html:107
+msgid "No contact is linked to this ticket."
+msgstr "Er is geen contact aan dit ticket gekoppeld."
+
+#: inventory_frontend/templates/ticket_detail.html:112
+msgid "Handling"
+msgstr "Afhandeling"
+
+#: inventory_frontend/templates/ticket_detail.html:117
+msgid "Who does this?"
+msgstr "Wie doet dit?"
+
+#: inventory_frontend/templates/ticket_detail.html:128
+msgid "Postpone"
+msgstr "Uitstellen"
+
+#: inventory_frontend/templates/ticket_detail.html:130
+msgid "Until that day the ticket is listed under “Postponed”."
+msgstr "Tot die dag staat het ticket onder “Uitgesteld”."
+
+#: inventory_frontend/templates/ticket_detail.html:134
+msgid "Handled by"
+msgstr "Afgehandeld door"
+
+#: inventory_frontend/templates/ticket_detail.html:15
+#, python-format
+msgid "postponed until %(date)s"
+msgstr "uitgesteld tot %(date)s"
+
+#: inventory_frontend/templates/ticket_detail.html:81
+#, python-format
+msgid "Not yet rented out to %(contact)s:"
+msgstr "Nog niet verhuurd aan %(contact)s:"
+
+#: inventory_frontend/templates/ticket_form.html:4
+msgid "Edit ticket"
+msgstr "Ticket bewerken"
+
+#: inventory_frontend/templates/ticket_form.html:9
+msgid "The customer is not known yet"
+msgstr "De klant is nog niet bekend"
+
+#: inventory_frontend/templates/ticket_form.html:22
+msgid "Choose an instrument from the suggestions."
+msgstr "Kies een instrument uit de suggesties."
+
+#: inventory_frontend/templates/ticket_form.html:22
+msgid "Type the number of an instrument"
+msgstr "Typ het nummer van een instrument"
+
+#: inventory_frontend/templates/ticket_register.html:9
+msgid "The customer is already known"
+msgstr "De klant is al bekend"
+
+#: inventory_frontend/templates/ticket_register.html:21
+msgid "The customer is also added to Moneybird."
+msgstr "De klant wordt ook toegevoegd aan Moneybird."
+
+#: inventory_frontend/templates/tickets.html:10
+msgid "New renter"
+msgstr "Nieuwe huurder"
+
+#: inventory_frontend/views/tickets.py:36
+msgid "New renters"
+msgstr "Nieuwe huurders"
+
+#: inventory_frontend/templates/tickets.html:12
+msgid "Other ticket"
+msgstr "Ander ticket"
+
+#: inventory_frontend/views/tickets.py:52
+msgid "Other tickets"
+msgstr "Andere tickets"
+
+#: inventory_frontend/templates/tickets.html:19
+msgid "Everything"
+msgstr "Alles"
+
+#: inventory_frontend/templates/tickets.html:21
+msgid "Only for me"
+msgstr "Alleen voor mij"
+
+#: inventory_frontend/templates/tickets.html:28
+msgid "Search by name, instrument or text"
+msgstr "Zoek op naam, instrument of tekst"
+
+#: inventory_frontend/templates/tickets.html:38
+msgid "No tickets found"
+msgstr "Geen tickets gevonden"
+
+#: inventory_frontend/templates/tickets.html:38
+msgid "There are no tickets here."
+msgstr "Er zijn hier geen tickets."
+
+#: inventory_frontend/views/tickets.py:72
+msgid "Postponed"
+msgstr "Uitgesteld"
+
+#: inventory_frontend/views/tickets.py:77
+msgid "Closed tickets"
+msgstr "Gesloten tickets"
+
+#: inventory_frontend/views/tickets.py:252
+msgid "The ticket is closed."
+msgstr "Het ticket is gesloten."
+
+#: inventory_frontend/views/tickets.py:256
+msgid "The ticket is open again."
+msgstr "Het ticket staat weer open."
+
+#: inventory_frontend/views/tickets.py:265
+#, python-format
+msgid "Moneybird gave an error: %(error)s"
+msgstr "Moneybird gaf een fout: %(error)s"
+
+#: inventory_frontend/views/tickets.py:283
+#, python-format
+msgid "The ticket is postponed until %(date)s."
+msgstr "Het ticket is uitgesteld tot %(date)s."
+
+#: inventory_frontend/views/tickets.py:287
+msgid "The ticket is no longer postponed."
+msgstr "Het ticket is niet meer uitgesteld."
+
+#: inventory_frontend/views/tickets.py:295
+msgid "Choose a person from the list."
+msgstr "Kies een persoon uit de lijst."
+
+#: inventory_frontend/views/tickets.py:302
+msgid "This contact is not on Moneybird yet."
+msgstr "Dit contact staat nog niet in Moneybird."
+
+#: inventory_frontend/views/tickets.py:334
+msgid "The ticket is saved."
+msgstr "Het ticket is opgeslagen."
+
+#: inventory_frontend/views/tickets.py:360
+msgid "Reopen the ticket first to change it."
+msgstr "Heropen het ticket eerst om het te wijzigen."
+
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
 
@@ -1951,9 +2224,6 @@ msgstr "Uitloggen"
 
 #~ msgid "Rental Agreements"
 #~ msgstr "Huurovereenkomsten"
-
-#~ msgid "Description"
-#~ msgstr "Omschrijving"
 
 #~ msgid "Loan Agreements"
 #~ msgstr "Leenovereenkomsten"

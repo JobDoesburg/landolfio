@@ -65,7 +65,7 @@
             <section class="panel">
                 <div class="d-flex align-items-baseline">
                     <h2 class="panel-title me-auto">{% translate "Open tickets" %} <span class="filter-count">{{ ticket_count }}</span></h2>
-                    <a class="small" href="{% url 'admin:tickets_ticket_changelist' %}">{% translate "All tickets" %}</a>
+                    <a class="small" href="{% url 'inventory_frontend:tickets' %}">{% translate "All tickets" %}</a>
                 </div>
                 {% for ticket in tickets %}
                     <div class="py-2 {% if not forloop.first %}border-top{% endif %}">

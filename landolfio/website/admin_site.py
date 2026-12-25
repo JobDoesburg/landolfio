@@ -8,10 +8,13 @@ APP_ORDER = [
     "new_rental_customers",
     "accounting",
     "moneybird",
-    "scantags",
     "ninox_import",
     "auth",
     "django_otp_webauthn",
+    "sites",
+    "django_scheduled_tasks",
+    "django_tasks_database",
+    "scantags",
 ]
 APP_NAMES = {
     "django_otp_webauthn": _("Passkeys"),

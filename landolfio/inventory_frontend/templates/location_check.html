@@ -14,29 +14,28 @@
         {% endif %}
     </div>
 
-    <div id="check-page"
+    <div id="check-page" class="check-page"
          data-scan-hint="{% translate 'Point the camera at the tag' %}"
          data-loading="{% translate 'The camera is starting…' %}"
          data-no-scan="{% translate 'The camera cannot be used here. Enter the name of the instrument instead.' %}"
          data-error="{% translate 'Something went wrong, please try again.' %}">
         {% if not check.finished_at %}
+            <form method="post" class="check-form mb-3" id="check-form" hx-post="{{ request.get_full_path }}" hx-target="#check-content">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="scan">
+                <label class="form-label" for="scan-code">{% translate "Type the number of each instrument you see" %}</label>
+                <div class="input-group input-group-lg position-relative">
+                    <input type="text" class="form-control" name="code" id="scan-code" autocomplete="off" autocapitalize="characters" spellcheck="false" required data-autocomplete="asset" data-pick="submit" placeholder="{% translate 'Type the number' %}">
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check me-2"></i>{% translate "Found" %}</button>
+                </div>
+            </form>
             <div class="photo-camera scan-camera mb-3" id="check-camera" hidden>
                 <video playsinline muted autoplay></video>
                 <div class="photo-camera-message" data-camera-message role="status"></div>
             </div>
-            <div class="scan-actions mb-3">
-                <button type="button" class="btn btn-primary btn-lg" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan tags" %}</span></button>
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="scan">
-                    <div class="input-group input-group-lg">
-                        <input type="text" class="form-control" name="code" id="scan-code" autocomplete="off" autocapitalize="characters" required placeholder="{% translate 'Or enter the name' %}" aria-label="{% translate 'Name of the instrument' %}">
-                        <button type="submit" class="btn btn-light"><i class="fas fa-check me-2"></i>{% translate "Found" %}</button>
-                    </div>
-                </form>
-            </div>
         {% endif %}
         <div id="check-content">{% include "partials/check_content.html" %}</div>
+        {% if not check.finished_at %}<button type="button" class="btn btn-sm btn-link text-secondary my-3 scan-button" data-scan data-stop-label="{% translate 'Stop scanning' %}"><i class="fas fa-qrcode me-2"></i><span>{% translate "Scan tags" %}</span></button>{% endif %}
     </div>
 {% endblock %}
 

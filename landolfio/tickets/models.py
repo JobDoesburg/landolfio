@@ -76,6 +76,8 @@ class Ticket(models.Model):
     objects = InheritanceManager()
 
     def __str__(self):
+        if self.ticket_type is None:
+            return _("Ticket") + f" #{self.id}"
         return _("Ticket") + f" #{self.id}: {self.ticket_type.name}"
 
     def save(self, *args, **kwargs):
@@ -103,7 +105,7 @@ class Ticket(models.Model):
         self.save()
 
     def get_absolute_url(self):
-        return reverse("admin:tickets_ticket_change", args=(self.id,))
+        return reverse("inventory_frontend:ticket_detail", args=[self.pk])
 
     class Meta:
         verbose_name = _("ticket")

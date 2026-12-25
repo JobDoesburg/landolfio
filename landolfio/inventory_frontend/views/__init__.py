@@ -37,6 +37,13 @@ from .moneybird import (
     AssetUpdateMoneybirdView,
 )
 from .photos import PhotoPickerView, PhotoSessionView
+from .tickets import (
+    TicketCreateView,
+    TicketDetailView,
+    TicketListView,
+    TicketRegisterView,
+    TicketUpdateView,
+)
 from .workshop import WorkshopMoveView, WorkshopView
 
 __all__ = [
@@ -77,6 +84,11 @@ __all__ = [
     "PublicIndexView",
     "SavedViewCreateView",
     "SavedViewDeleteView",
+    "TicketCreateView",
+    "TicketDetailView",
+    "TicketListView",
+    "TicketRegisterView",
+    "TicketUpdateView",
     "WorkshopMoveView",
     "WorkshopView",
 ]

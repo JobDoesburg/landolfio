@@ -117,13 +117,13 @@ class AssetAdmin(
 
     list_display = (
         "name",
+        "current_status_display_admin",
         "category",
         "size",
+        "listing_price",
         "location",
         "asset_location_nr",
         "collection",
-        "listing_price",
-        "current_status_display_admin",
         "is_margin_asset_display",
         "is_disposed_display",
         "disposal_reason",

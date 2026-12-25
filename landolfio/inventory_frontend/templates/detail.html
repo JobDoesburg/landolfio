@@ -33,12 +33,13 @@
                 <div class="dropdown">
                     <button type="button" class="btn btn-light dropdown-toggle" data-bs-toggle="dropdown"><i class="fas fa-bars me-2"></i>{% translate "More" %}</button>
                     <div class="dropdown-menu dropdown-menu-end">
+                        <a class="dropdown-item" href="{% url 'inventory_frontend:ticket_create' 'other' %}?asset={{ asset.name|urlencode }}"><i class="fas fa-ticket fa-fw me-2"></i>{% translate "Create a ticket" %}</a>
+                        {% if perms.inventory.change_asset %}<a class="dropdown-item" href="{% url 'admin:inventory_asset_change' asset.pk %}"><i class="fas fa-cog fa-fw me-2"></i>{% translate "Open in admin" %}</a>{% endif %}
                         <form method="post" action="{% url 'inventory_frontend:labels' %}" target="_blank">
                             {% csrf_token %}
                             <input type="hidden" name="asset_ids" value='["{{ asset.pk }}"]'>
                             <button type="submit" class="dropdown-item"><i class="fas fa-qrcode fa-fw me-2"></i>{% translate "Print label" %}</button>
                         </form>
-                        {% if perms.inventory.change_asset %}<a class="dropdown-item" href="{% url 'admin:inventory_asset_change' asset.pk %}"><i class="fas fa-cog fa-fw me-2"></i>{% translate "Open in admin" %}</a>{% endif %}
                         {% if perms.inventory.delete_asset %}<button type="button" class="dropdown-item text-danger" data-bs-toggle="modal" data-bs-target="#delete-asset"><i class="fas fa-trash fa-fw me-2"></i>{% translate "Delete" %}</button>{% endif %}
                     </div>
                 </div>
