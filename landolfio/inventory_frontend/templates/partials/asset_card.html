@@ -1,5 +1,5 @@
 {% load i18n inventory_tags %}
-<article class="asset-card">
+<article class="asset-card" id="asset-{{ asset.pk }}" data-page="{{ page_obj.number }}">
     <div class="asset-card-photo">
         {% include "partials/photo.html" with photo_class="" %}
         {% if asset.photos|length > 1 %}<span class="photo-count"><i class="fas fa-camera me-1"></i>{{ asset.photos|length }}</span>{% endif %}

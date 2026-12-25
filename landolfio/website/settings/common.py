@@ -229,4 +229,4 @@ NOTIFICATION_EMAIL = os.environ.get("NOTIFICATION_EMAIL", "contact@vofdoesburg.n
 SITE_ID = 1
 
 # Authentication settings
-LOGIN_REDIRECT_URL = "/admin/"
+LOGIN_REDIRECT_URL = "inventory_frontend:dashboard"

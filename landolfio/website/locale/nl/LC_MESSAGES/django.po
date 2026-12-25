@@ -42,38 +42,148 @@ msgstr "Instellingen"
 msgid "Welcome,"
 msgstr "Welkom,"
 
-#: website/templates/admin/base_site.html:34
-msgid "Log out"
-msgstr "Log uit"
-
 #: website/templates/email/email.html:15 website/templates/email/email.txt:3
 msgid "This email was automatically sent by"
 msgstr "Deze e-mail werd automatisch verzonden door"
 
-#: website/templates/registration/login.html:21
-msgid "Please correct the error below."
-msgstr "Corrigeer de fout hieronder."
-
-#: website/templates/registration/login.html:21
-msgid "Please correct the errors below."
-msgstr "Corrigeer de fouten hieronder."
-
-#: website/templates/registration/login.html:36
-#, python-format
-msgid ""
-"You are authenticated as %(username)s, but are not authorized to access this "
-"page. Would you like to login to a different account?"
-msgstr ""
-"Je bent ingelogd als %(username)s, maar hebt geen toestemming om deze pagina "
-"te bezoeken. Wil je inloggen als een andere gebruiker?"
-
-#: website/templates/registration/login.html:56
-msgid "Forgotten your password or username?"
-msgstr "Gebruikersnaam of wachtwoord vergeten?"
-
-#: website/templates/registration/login.html:60
+#: website/templates/registration/login.html:4
 msgid "Log in"
-msgstr "Log in"
+msgstr "Inloggen"
+
+#: website/templates/admin/base_site.html:34
+msgid "Log out"
+msgstr "Uitloggen"
+
+#: website/templates/registration/login.html:12
+#, python-format
+msgid "You are logged in as %(username)s, but you do not have access to this page. Log in with a different account."
+msgstr "Je bent ingelogd als %(username)s, maar je hebt geen toegang tot deze pagina. Log in met een ander account."
+
+#: website/templates/registration/login.html:14
+#, python-format
+msgid "You are already logged in as %(username)s."
+msgstr "Je bent al ingelogd als %(username)s."
+
+#: website/templates/registration/login.html:33
+msgid "Forgot your password?"
+msgstr "Wachtwoord vergeten?"
+
+#: website/templates/registration/partials/show_password.html:4
+msgid "Show password"
+msgstr "Wachtwoord tonen"
+
+#: website/templates/registration/partials/to_login.html:2
+msgid "Back to log in"
+msgstr "Terug naar inloggen"
+
+#: website/templates/registration/partials/to_overview.html:2
+msgid "To the overview"
+msgstr "Naar het overzicht"
+
+#: website/templates/registration/logged_out.html:4
+msgid "Logged out"
+msgstr "Uitgelogd"
+
+#: website/templates/registration/logged_out.html:6
+msgid "You are logged out"
+msgstr "Je bent uitgelogd"
+
+#: website/templates/registration/logged_out.html:9
+msgid "Log in again"
+msgstr "Opnieuw inloggen"
+
+#: website/templates/registration/password_change_form.html:4
+msgid "Change password"
+msgstr "Wachtwoord wijzigen"
+
+#: website/templates/registration/password_change_form.html:13
+msgid "Current password"
+msgstr "Huidig wachtwoord"
+
+#: website/templates/registration/partials/new_password.html:2
+msgid "New password"
+msgstr "Nieuw wachtwoord"
+
+#: website/templates/registration/partials/new_password.html:3
+msgid "New password again"
+msgstr "Nieuw wachtwoord nog een keer"
+
+#: website/templates/registration/partials/new_password.html:4
+msgid "Choose at least 8 characters, not only digits, and not a password that is easy to guess."
+msgstr "Kies minstens 8 tekens, niet alleen cijfers, en geen wachtwoord dat makkelijk te raden is."
+
+#: website/templates/registration/password_change_form.html:17
+msgid "Save password"
+msgstr "Wachtwoord opslaan"
+
+#: website/templates/registration/password_change_done.html:4
+msgid "Password changed"
+msgstr "Wachtwoord gewijzigd"
+
+#: website/templates/registration/password_change_done.html:9
+msgid "Use your new password the next time you log in."
+msgstr "Gebruik je nieuwe wachtwoord als je de volgende keer inlogt."
+
+#: website/templates/registration/password_reset_form.html:9
+msgid "Enter your email address. You will receive an email with a link to choose a new password."
+msgstr "Vul je e-mailadres in. Je krijgt een e-mail met een link om een nieuw wachtwoord te kiezen."
+
+#: website/templates/registration/password_reset_form.html:13
+msgid "Email address"
+msgstr "E-mailadres"
+
+#: website/templates/registration/password_reset_form.html:15
+msgid "Send email"
+msgstr "E-mail versturen"
+
+#: website/templates/registration/password_reset_done.html:4
+msgid "Check your email"
+msgstr "Bekijk je e-mail"
+
+#: website/templates/registration/password_reset_done.html:9
+msgid "If this email address is known to us, you will receive an email with a link to choose a new password."
+msgstr "Als dit e-mailadres bij ons bekend is, krijg je een e-mail met een link om een nieuw wachtwoord te kiezen."
+
+#: website/templates/registration/password_reset_done.html:10
+msgid "No email after a few minutes? Check your spam folder, or whether you entered the right address."
+msgstr "Na een paar minuten nog geen e-mail? Kijk in je map met ongewenste e-mail, of controleer of je het juiste adres hebt ingevuld."
+
+#: website/templates/registration/password_reset_confirm.html:4
+msgid "Choose a new password"
+msgstr "Kies een nieuw wachtwoord"
+
+#: website/templates/registration/password_reset_confirm.html:6
+msgid "This link no longer works"
+msgstr "Deze link werkt niet meer"
+
+#: website/templates/registration/password_reset_confirm.html:19
+msgid "The link has expired or has already been used."
+msgstr "De link is verlopen of al gebruikt."
+
+#: website/templates/registration/password_reset_confirm.html:20
+msgid "Request a new link"
+msgstr "Nieuwe link aanvragen"
+
+#: website/templates/registration/password_reset_complete.html:9
+msgid "You can now log in with your new password."
+msgstr "Je kunt nu inloggen met je nieuwe wachtwoord."
+
+#: website/templates/registration/password_reset_subject.txt:1
+msgid "Choose a new password for Landolfio"
+msgstr "Kies een nieuw wachtwoord voor Landolfio"
+
+#: website/templates/registration/password_reset_email.html:1
+msgid "Someone, probably you, asked for a new password for Landolfio. Choose it here:"
+msgstr "Iemand, waarschijnlijk jijzelf, heeft een nieuw wachtwoord voor Landolfio aangevraagd. Kies het hier:"
+
+#: website/templates/registration/password_reset_email.html:6
+#, python-format
+msgid "Your username is %(username)s."
+msgstr "Je gebruikersnaam is %(username)s."
+
+#: website/templates/registration/password_reset_email.html:9
+msgid "Did you not ask for this? Then you can ignore this email, your password stays the same."
+msgstr "Heb je dit niet aangevraagd? Dan kun je deze e-mail negeren, je wachtwoord blijft hetzelfde."
 
 #~ msgid "⚖️ journal document lines"
 #~ msgstr "⚖️ boekregels"
@@ -100,9 +210,6 @@ msgstr "Log in"
 #~| msgid "Synchronize with MoneyBird"
 #~ msgid "Sync MoneyBird"
 #~ msgstr "Synchroniseren met MoneyBird"
-
-#~ msgid "Change password"
-#~ msgstr "Wachtwoord wijzigen"
 
 #~ msgid "Landolfio"
 #~ msgstr "Landolfio"

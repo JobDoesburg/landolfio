@@ -21,6 +21,14 @@
         return node;
     }
 
+    function onSettle(callback) {
+        let timeout = null;
+        document.body.addEventListener('htmx:afterSettle', () => {
+            clearTimeout(timeout);
+            timeout = setTimeout(callback, 0);
+        });
+    }
+
     /* Autocomplete */
 
     function renderSuggestion(suggestion, showPhoto) {
@@ -222,29 +230,20 @@
             document.querySelectorAll('[name=asset_ids]').forEach(input => {
                 input.value = JSON.stringify(Object.keys(selection));
             });
-            const boxes = Array.from(document.querySelectorAll('.select-asset'));
-            boxes.forEach(box => {
+            document.querySelectorAll('.select-asset').forEach(box => {
                 box.checked = box.value in selection;
-            });
-            document.querySelectorAll('.select-page').forEach(box => {
-                box.checked = boxes.length > 0 && boxes.every(b => b.checked);
             });
         }
 
         document.addEventListener('change', event => {
             const target = event.target;
-            if (!target.matches('.select-asset, .select-page')) return;
+            if (!target.matches('.select-asset')) return;
             const selection = read();
-            const boxes = target.matches('.select-page')
-                ? document.querySelectorAll('.select-asset')
-                : [target];
-            boxes.forEach(box => {
-                if (target.checked) {
-                    selection[box.value] = box.dataset.name;
-                } else {
-                    delete selection[box.value];
-                }
-            });
+            if (target.checked) {
+                selection[target.value] = target.dataset.name;
+            } else {
+                delete selection[target.value];
+            }
             write(selection);
             update();
         });
@@ -270,9 +269,103 @@
             if (next) next.value = window.location.pathname + window.location.search;
         });
 
-        document.body.addEventListener('htmx:afterSettle', update);
+        onSettle(update);
         window.addEventListener('pageshow', update);
         update();
+    }
+
+    /* Endless list */
+
+    function initList(list) {
+        const toTop = () => list.parentElement.querySelector('[data-to-top]');
+        const cards = () => Array.from(list.querySelectorAll('[data-page]'));
+        const topOf = node => node.getBoundingClientRect().top;
+        const scrollBy = distance => window.scrollBy({top: distance, behavior: 'instant'});
+        const startsHere = () => !document.getElementById('list-previous');
+        let timeout = null;
+        let replaced = null;
+
+        function firstVisible() {
+            const top = document.querySelector('.app-nav').getBoundingClientRect().bottom;
+            return cards().find(card => card.getBoundingClientRect().bottom > top);
+        }
+
+        function remember() {
+            clearTimeout(timeout);
+            timeout = null;
+            const card = firstVisible();
+            if (!card) return;
+            const url = new URL(window.location);
+            url.hash = '';
+            url.searchParams.delete('page');
+            if (card.dataset.page !== '1') url.searchParams.set('page', card.dataset.page);
+            history.replaceState({...history.state, card: card.id, top: topOf(card)}, '', url);
+        }
+
+        function restore() {
+            const card = history.state && document.getElementById(history.state.card);
+            const linked = document.getElementById(window.location.hash.slice(1));
+            if (card) {
+                scrollBy(topOf(card) - history.state.top);
+            } else if (linked) {
+                linked.scrollIntoView({block: 'center', behavior: 'instant'});
+            }
+        }
+
+        function removeDuplicates() {
+            const seen = new Set();
+            cards().forEach(card => {
+                if (seen.has(card.id)) card.remove();
+                seen.add(card.id);
+            });
+        }
+
+        const observer = new IntersectionObserver(entries => {
+            entries.filter(entry => entry.isIntersecting)
+                .forEach(entry => window.htmx.trigger(entry.target, 'more'));
+        }, {rootMargin: '1000px 0px'});
+        const observe = () => list.querySelectorAll('[data-list-more] a')
+            .forEach(link => observer.observe(link));
+
+        function updateToTop() {
+            const button = toTop();
+            if (button) button.hidden = window.scrollY < window.innerHeight;
+        }
+
+        document.body.addEventListener('htmx:beforeSwap', event => {
+            const card = firstVisible();
+            replaced = {id: event.detail.target.id, card: card, top: card && topOf(card)};
+        });
+        document.body.addEventListener('htmx:afterSwap', () => {
+            if (!replaced) return;
+            const {id, card, top} = replaced;
+            replaced = null;
+            if (id === 'list-previous' && card) scrollBy(topOf(card) - top);
+            if (id === 'list-results') window.scrollTo({top: 0, behavior: 'instant'});
+            removeDuplicates();
+        });
+        onSettle(() => {
+            observe();
+            updateToTop();
+        });
+
+        window.addEventListener('scroll', () => {
+            updateToTop();
+            clearTimeout(timeout);
+            timeout = setTimeout(remember, 200);
+        }, {passive: true});
+        document.addEventListener('click', event => {
+            if (timeout) remember();
+            if (event.target.closest('[data-to-top]') && startsHere()) {
+                event.preventDefault();
+                window.scrollTo({top: 0});
+            }
+        }, true);
+
+        history.scrollRestoration = 'manual';
+        restore();
+        observe();
+        updateToTop();
     }
 
     /* Status forms */
@@ -500,7 +593,8 @@
         });
         ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach(name => {
             document.body.addEventListener(name, event => {
-                const target = event.detail.target.closest('[data-request-error]');
+                const target = event.detail.elt.closest('[data-request-error]')
+                    || event.detail.target.closest('[data-request-error]');
                 if (!target) return;
                 target.querySelectorAll('[data-loading], .request-error').forEach(node => node.remove());
                 target.prepend(element('div', 'alert alert-warning request-error', target.dataset.requestError));
@@ -544,6 +638,7 @@
         };
         once('#filter-form', initFilters);
         once('#selection-bar', initSelection);
+        once('[data-list]', initList);
         once('#gallery', initGallery);
         once('#attachment-upload', initUpload);
         once('#board', initBoard);

@@ -61,13 +61,6 @@ body.app {
     outline-color: var(--app-accent);
 }
 
-.app .pagination {
-    --bs-pagination-active-bg: var(--app-accent);
-    --bs-pagination-active-border-color: var(--app-accent);
-    --bs-pagination-color: var(--app-ink);
-    --bs-pagination-hover-color: var(--app-accent-dark);
-}
-
 .app-nav {
     background: #fff;
     border-bottom: 1px solid var(--app-border);
@@ -528,6 +521,54 @@ tr:has(.select-asset:checked) > td {
 @media (max-width: 991.98px) {
     .selection-bar {
         bottom: 5rem;
+    }
+}
+
+[data-list] {
+    overflow-anchor: none;
+}
+
+[data-page] {
+    scroll-margin-top: 6rem;
+}
+
+[data-page]:target {
+    outline: 2px solid var(--app-accent);
+}
+
+[data-list-more] {
+    grid-column: 1 / -1;
+}
+
+.list-more {
+    padding: 0.75rem 0;
+    text-align: center;
+}
+
+.list-more .fa-spinner,
+.list-more .htmx-request i:not(.fa-spinner) {
+    display: none;
+}
+
+.list-more .htmx-request .fa-spinner {
+    display: inline-block;
+}
+
+.to-top {
+    bottom: 1rem;
+    box-shadow: 0 0.25rem 0.9rem rgba(43, 37, 33, 0.18);
+    position: fixed;
+    right: 1rem;
+    z-index: 1020;
+}
+
+@media (max-width: 991.98px) {
+    .to-top {
+        bottom: 5rem;
+    }
+
+    body:has(.selection-bar:not([hidden])) .to-top {
+        display: none;
     }
 }
 
@@ -1152,4 +1193,46 @@ div.main-photo {
     font-size: 2.5rem;
     object-fit: cover;
     width: 100%;
+}
+
+/* Log in */
+body.auth-page {
+    padding-bottom: 0;
+}
+
+.auth {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    max-width: 25rem;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(1.5rem, 12vh, 7rem) 1rem 2rem;
+}
+
+.auth-logo {
+    margin-bottom: 1rem;
+}
+
+.auth-title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.auth > .alert,
+.auth-panel {
+    width: 100%;
+}
+
+.auth-panel {
+    margin-bottom: 1rem;
+    padding: 1.5rem;
+}
+
+.auth .input-group-text {
+    background: var(--app-bg);
+    color: var(--app-muted);
 }

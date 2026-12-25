@@ -128,7 +128,9 @@ class AssetDetailTest(FrontendTestCase):
         self.assertEqual(context["previous_asset"].name, "V1")
         self.assertEqual(context["next_asset"].name, "V3")
         self.assertEqual(context["list_count"], 3)
-        self.assertEqual(context["back_url"], f"{self.url('list')}?{query}")
+        self.assertEqual(
+            context["back_url"], f"{self.url('list')}?{query}#asset-{asset.pk}"
+        )
         response = self.client.post(url, {"action": "update_all", "listing_price": "9"})
         self.assertRedirects(response, url)
 

@@ -1,0 +1,9 @@
+{% load i18n %}
+{% querystring page=number as page_query %}
+<{{ as_table|yesno:"tr,div" }} id="{{ id }}" data-list-more>
+    {% if as_table %}<td colspan="{{ visible_properties|length|add:9 }}">{% endif %}
+    <div class="list-more" data-request-error="{% translate 'Something went wrong, please try again.' %}">
+        <a class="btn btn-light" href="{{ page_query }}" hx-get="{{ request.path }}{{ page_query }}" hx-trigger="more, click" hx-target="closest [data-list-more]" hx-swap="outerHTML"><i class="fas {{ icon }} me-2"></i><i class="fas fa-spinner fa-spin me-2"></i>{{ label }}</a>
+    </div>
+    {% if as_table %}</td>{% endif %}
+</{{ as_table|yesno:"tr,div" }}>

@@ -18,7 +18,7 @@
         {% block extrastyle %}{% endblock %}
         {% block extrahead %}{% endblock %}
     </head>
-    <body class="bg-light">
+    <body class="{% block bodyclass %}bg-light{% endblock %}">
         <main>
             {% block main %}{% endblock %}
         </main>

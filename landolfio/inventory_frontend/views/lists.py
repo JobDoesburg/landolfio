@@ -24,8 +24,8 @@ from inventory_frontend.status_actions import get_bulk_action
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.mixins import StaffViewMixin
 
-PAGE_SIZES = (24, 48, 96, 192)
-DEFAULT_PAGE_SIZE = 48
+PAGE_SIZE = 60
+LIST_PARTS = ("list-previous", "list-next")
 LIST_VIEWS = ("grid", "table")
 PREFERENCES_KEY = "list_preferences"
 CLEAR_SELECTION_KEY = "clear_selection"
@@ -45,7 +45,6 @@ def get_preferences(request):
     stored = request.session.get(PREFERENCES_KEY, {})
     return {
         "view": stored.get("view", LIST_VIEWS[0]),
-        "page_size": stored.get("page_size", DEFAULT_PAGE_SIZE),
         "columns": stored.get("columns", []),
     }
 
@@ -79,16 +78,23 @@ def redirect_back(request, fallback=None):
 
 class AssetListView(LoginRequiredMixin, ListView):
     context_object_name = "assets"
+    paginate_by = PAGE_SIZE
+
+    @property
+    def list_part(self):
+        """The end of the list to which more assets are added while scrolling."""
+        if self.request.htmx and self.request.htmx.target in LIST_PARTS:
+            return self.request.htmx.target
+        return None
 
     def get_template_names(self):
+        if self.list_part:
+            return ["partials/list_items.html"]
         if is_customer_mode(self.request):
             return ["customer_list.html"]
         if self.request.htmx and not self.request.htmx.history_restore_request:
             return ["partials/list_update.html"]
         return ["list.html"]
-
-    def get_paginate_by(self, queryset):
-        return get_preferences(self.request)["page_size"]
 
     def paginate_queryset(self, queryset, page_size):
         """Show the last page instead of an error if there are fewer pages by now."""
@@ -127,7 +133,6 @@ class AssetListView(LoginRequiredMixin, ListView):
         context["filter"] = asset_filter
         context["list_query"] = list_params.urlencode()
         context["preferences"] = preferences
-        context["page_sizes"] = PAGE_SIZES
         context["sort_options"] = SORT_OPTIONS
         context["warning_options"] = WARNINGS
         context["visible_properties"] = [
@@ -136,8 +141,11 @@ class AssetListView(LoginRequiredMixin, ListView):
             if prop.slug in preferences["columns"]
         ]
         context["saved_views"] = SavedView.objects.all()
-        context["page_range"] = context["paginator"].get_elided_page_range(
-            context["page_obj"].number, on_each_side=2, on_ends=1
+        page = context["page_obj"]
+        context["show_previous"] = self.list_part != "list-next" and page.has_previous()
+        context["show_next"] = self.list_part != "list-previous" and page.has_next()
+        context["as_table"] = preferences["view"] == "table" and not is_customer_mode(
+            self.request
         )
         if self.get_template_names() == ["list.html"]:
             context["bulk_action"] = get_bulk_action()
@@ -150,7 +158,9 @@ class AssetListView(LoginRequiredMixin, ListView):
 
     def render_to_response(self, context, **response_kwargs):
         response = super().render_to_response(context, **response_kwargs)
-        patch_vary_headers(response, ["HX-Request", "HX-History-Restore-Request"])
+        patch_vary_headers(
+            response, ["HX-Request", "HX-History-Restore-Request", "HX-Target"]
+        )
         return response
 
 
@@ -161,9 +171,6 @@ class ListPreferencesView(LoginRequiredMixin, View):
         preferences = get_preferences(request)
         if request.POST.get("view") in LIST_VIEWS:
             preferences["view"] = request.POST["view"]
-        page_size = request.POST.get("page_size", "")
-        if page_size.isdecimal() and int(page_size) in PAGE_SIZES:
-            preferences["page_size"] = int(page_size)
         if "columns_submitted" in request.POST:
             preferences["columns"] = list(
                 AssetProperty.objects.filter(

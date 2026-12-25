@@ -1074,10 +1074,6 @@ msgstr "Lijst"
 msgid "Display"
 msgstr "Weergave"
 
-#: inventory_frontend/templates/partials/list_results.html:32
-msgid "Assets per page"
-msgstr "Eigendommen per pagina"
-
 #: inventory_frontend/templates/partials/list_results.html:37
 msgid "Show properties"
 msgstr "Eigenschappen tonen"
@@ -1107,10 +1103,6 @@ msgstr ""
 "Gearchiveerde eigendommen worden niet getoond. Kies een gearchiveerde status"
 " om ze te zien."
 
-#: inventory_frontend/templates/partials/list_results.html:74
-msgid "Select this page"
-msgstr "Deze pagina selecteren"
-
 #: inventory_frontend/templates/partials/list_results.html:75
 #, python-format
 msgid "Select all %(count)s"
@@ -1119,10 +1111,6 @@ msgstr "Alle %(count)s selecteren"
 #: inventory_frontend/templates/partials/location_node.html:4
 msgid "Last stock check"
 msgstr "Laatste voorraadcontrole"
-
-#: inventory_frontend/templates/partials/pagination.html:3
-msgid "Pages"
-msgstr "Pagina's"
 
 #: inventory_frontend/templates/partials/photo_panel.html:4
 msgid "Photos and files"
@@ -1739,6 +1727,18 @@ msgstr "Ninox import"
 msgid "Find by name, category or size"
 msgstr "Zoek op naam, categorie of maat"
 
+#: inventory_frontend/templates/partials/list_items.html
+msgid "Show previous"
+msgstr "Vorige tonen"
+
+#: inventory_frontend/templates/partials/list_items.html
+msgid "Show more"
+msgstr "Meer tonen"
+
+#: inventory_frontend/templates/partials/to_top.html
+msgid "Back to top"
+msgstr "Naar boven"
+
 #: inventory_frontend/templates/location_detail.html
 msgid "Go to location"
 msgstr "Naar locatie"
@@ -1801,6 +1801,19 @@ msgid "%(count)s year"
 msgid_plural "%(count)s years"
 msgstr[0] "%(count)s jaar"
 msgstr[1] "%(count)s jaar"
+
+#: inventory_frontend/templates/partials/account_items.html:6
+#, python-format
+msgid "Logged in as %(name)s"
+msgstr "Ingelogd als %(name)s"
+
+#: inventory_frontend/templates/partials/account_items.html:7
+msgid "Change password"
+msgstr "Wachtwoord wijzigen"
+
+#: inventory_frontend/templates/partials/account_items.html:10
+msgid "Log out"
+msgstr "Uitloggen"
 
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"

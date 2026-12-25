@@ -30,9 +30,9 @@ from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.status_actions import get_quick_actions
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.lists import (
+    AssetListView,
     get_asset_filter,
     get_list_url,
-    get_preferences,
 )
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
 from inventory_frontend.views.photos import get_returned_assets
@@ -130,10 +130,10 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         if asset.pk not in pks:
             return context
         position = pks.index(asset.pk)
-        page = position // get_preferences(self.request)["page_size"] + 1
+        page = position // AssetListView.paginate_by + 1
         if page > 1:
             params["page"] = page
-            context["back_url"] = get_list_url(params.urlencode())
+        context["back_url"] = f"{get_list_url(params.urlencode())}#asset-{asset.pk}"
         neighbours = Asset.objects.in_bulk(
             [
                 pks[index]

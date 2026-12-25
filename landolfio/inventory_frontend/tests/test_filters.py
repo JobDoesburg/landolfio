@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from accounting.models.contact import Contact
 from inventory.models.asset import Asset
@@ -11,6 +12,7 @@ from inventory.models.remarks import Remark
 from inventory.services import change_status
 from inventory_frontend.models import SavedView
 from inventory_frontend.tests.base import FrontendTestCase
+from inventory_frontend.views.lists import AssetListView
 
 
 class ListFilterTest(FrontendTestCase):
@@ -19,14 +21,17 @@ class ListFilterTest(FrontendTestCase):
             self.create_asset(f"V{i}")
             self.create_asset(f"C{i}", category=self.cellos)
             self.create_asset(f"B{i}", category=self.basses)
-        self.client.post(self.url("list_preferences"), {"page_size": "24"})
         params = {"category": [self.violins.pk, self.cellos.pk]}
         response = self.client.get(self.url("list"), params)
         self.assertEqual(response.context["paginator"].count, 60)
-        link = f"?category={self.violins.pk}&amp;category={self.cellos.pk}&amp;page=2"
+        self.assertNotContains(response, "list-next")
+        params["category"].append(self.basses.pk)
+        response = self.client.get(self.url("list"), params)
+        link = f"?category={self.violins.pk}&amp;category={self.cellos.pk}"
+        link += f"&amp;category={self.basses.pk}&amp;page=2"
         self.assertContains(response, link)
         response = self.client.get(self.url("list"), {**params, "page": 2})
-        self.assertEqual(response.context["paginator"].count, 60)
+        self.assertEqual(response.context["paginator"].count, 90)
 
     def test_search_gives_no_duplicates(self):
         asset = self.create_asset("V100")
@@ -220,17 +225,71 @@ class ListFilterTest(FrontendTestCase):
         self.assertNotContains(response, "1234")
 
 
-class PageNumberTest(FrontendTestCase):
-    def test_page_after_the_last_page(self):
-        for number in range(30):
+@patch.object(AssetListView, "paginate_by", 10)
+class EndlessListTest(FrontendTestCase):
+    def setUp(self):
+        super().setUp()
+        for number in range(1, 26):
             self.create_asset(f"V{number}")
-        self.client.post(self.url("list_preferences"), {"page_size": "24"})
-        self.assertEqual(len(self.get_names({"page": "2"})), 6)
-        self.assertEqual(len(self.get_names({"page": "9"})), 6)
-        self.assertEqual(len(self.get_names({"page": "x"})), 24)
-        url = f"{self.url('list')}?status=available&page=2"
-        self.client.post(self.url("customer_mode"), {"next": url})
-        self.assertEqual(self.client.get(url).status_code, 200)
+        self.names = [f"V{number}" for number in range(1, 26)]
+
+    def get_part(self, page, part=None):
+        headers = {"HX-Request": "true", "HX-Target": part} if part else {}
+        return self.client.get(
+            self.url("list"), {"sort": "name", "page": page}, headers=headers
+        )
+
+    def assertParts(self, response, previous, following):
+        self.assertEqual('id="list-previous"' in response.text, previous)
+        self.assertEqual('id="list-next"' in response.text, following)
+
+    def test_whole_list_can_be_loaded_in_both_directions(self):
+        for view in ("grid", "table"):
+            self.client.post(self.url("list_preferences"), {"view": view})
+            for part, pages in (("list-next", (1, 2, 3)), ("list-previous", (3, 2, 1))):
+                names = []
+                for page in pages:
+                    response = self.get_part(page, part)
+                    self.assertTemplateUsed(response, "partials/list_items.html")
+                    self.assertTemplateNotUsed(response, "partials/list_results.html")
+                    self.assertParts(
+                        response,
+                        part == "list-previous" and page > 1,
+                        part == "list-next" and page < 3,
+                    )
+                    loaded = [asset.name for asset in response.context["assets"]]
+                    names = names + loaded if part == "list-next" else loaded + names
+                self.assertEqual(names, self.names)
+
+    def test_page_in_the_middle_continues_in_both_directions(self):
+        self.assertParts(self.get_part(1), False, True)
+        self.assertParts(self.get_part(2), True, True)
+        self.assertParts(self.get_part(3), True, False)
+
+    def test_page_after_the_last_page(self):
+        for page, count in (("3", 5), ("9", 5), ("x", 10)):
+            self.assertEqual(len(self.get_part(page).context["assets"]), count)
+
+    def test_back_from_an_asset_leads_to_its_place_in_the_list(self):
+        for name, page in (("V4", ""), ("V15", "&page=2")):
+            asset = Asset.objects.get(name=name)
+            response = self.client.get(
+                self.url("detail", asset.pk), {"list": "sort=name"}
+            )
+            url = f"{self.url('list')}?sort=name{page}"
+            self.assertEqual(response.context["back_url"], f"{url}#asset-{asset.pk}")
+            self.assertContains(self.client.get(url), f'id="asset-{asset.pk}"')
+
+    def test_customer_list(self):
+        self.client.post(self.url("customer_mode"))
+        response = self.get_part(2)
+        self.assertTemplateUsed(response, "customer_list.html")
+        self.assertParts(response, True, True)
+        response = self.get_part(2, "list-next")
+        self.assertTemplateNotUsed(response, "customer_list.html")
+        self.assertTemplateUsed(response, "partials/customer_card.html")
+        self.assertParts(response, False, True)
+        self.assertNotContains(response, "select-asset")
 
 
 class BulkUpdateTest(FrontendTestCase):

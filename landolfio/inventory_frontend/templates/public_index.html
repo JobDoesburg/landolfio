@@ -1,17 +1,9 @@
-{% extends "page.html" %}
-{% load static i18n %}
+{% extends "auth.html" %}
+{% load i18n %}
 
-{% block header %}
-    <h2 class="text-center">Landolfio</h2>
-    <p class="lead text-center">
-        {% translate "Inventory management" %}
-    </p>
-{% endblock %}
+{% block heading %}Landolfio{% endblock %}
 
 {% block content %}
-    <div class="text-center">
-        <a href="{% url 'inventory_frontend:dashboard' %}" class="btn btn-primary btn-lg">
-            <i class="fas fa-sign-in-alt me-2"></i>{% translate "Login" %}
-        </a>
-    </div>
+    <p class="text-center">{% translate "Inventory management" %}</p>
+    <a href="{% url 'inventory_frontend:dashboard' %}" class="btn btn-primary btn-lg w-100"><i class="fas fa-right-to-bracket me-2"></i>{% translate "Login" %}</a>
 {% endblock %}

@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if show_previous %}{% translate "Show previous" as label %}{% include "partials/list_more.html" with id="list-previous" number=page_obj.previous_page_number icon="fa-arrow-up" %}{% endif %}
+{% for asset in assets %}
+    {% if customer_mode %}
+        {% include "partials/customer_card.html" %}
+    {% elif as_table %}
+        {% include "partials/asset_table_row.html" %}
+    {% else %}
+        {% include "partials/asset_card.html" %}
+    {% endif %}
+{% endfor %}
+{% if show_next %}{% translate "Show more" as label %}{% include "partials/list_more.html" with id="list-next" number=page_obj.next_page_number icon="fa-arrow-down" %}{% endif %}

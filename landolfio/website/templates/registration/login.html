@@ -1,64 +1,35 @@
-{% extends "admin/base_site.html" %}
-{% load i18n static %}
+{% extends "auth.html" %}
+{% load i18n django_bootstrap5 %}
 
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static "admin/css/login.css" %}">{% endblock %}
+{% block title %}{% translate "Log in" %} · {% endblock %}
 
-{% block bodyclass %}{{ block.super }} login{% endblock %}
-
-{% block usertools %}{% endblock %}
-
-{% block nav-global %}{% endblock %}
-
-{% block nav-sidebar %}{% endblock %}
-
-{% block content_title %}{% endblock %}
-
-{% block breadcrumbs %}{% endblock %}
+{% block heading %}{% translate "Log in" %}{% endblock %}
 
 {% block content %}
-{% if form.errors and not form.non_field_errors %}
-<p class="errornote">
-{% if form.errors.items|length == 1 %}{% translate "Please correct the error below." %}{% else %}{% translate "Please correct the errors below." %}{% endif %}
-</p>
-{% endif %}
+    {% if user.is_authenticated %}
+        <div class="alert alert-warning">
+            <i class="fas fa-circle-user me-2"></i>{% if app_path %}{% blocktranslate trimmed with username=user.get_username %}
+                You are logged in as {{ username }}, but you do not have access to this page. Log in with a different account.
+            {% endblocktranslate %}{% else %}{% blocktranslate trimmed with username=user.get_username %}
+                You are already logged in as {{ username }}.
+            {% endblocktranslate %}{% endif %}
+        </div>
+    {% endif %}
+    {% include "registration/partials/errors.html" %}
+    <form action="{{ app_path }}" method="post" id="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {% bootstrap_field form.username addon_before='<i class="fas fa-user fa-fw"></i>' placeholder="" show_help=False %}
+        {% bootstrap_field form.password addon_before='<i class="fas fa-lock fa-fw"></i>' placeholder="" show_help=False %}
+        {% include "registration/partials/show_password.html" %}
+        <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-right-to-bracket me-2"></i>{% translate "Log in" %}</button>
+    </form>
+{% endblock %}
 
-{% if form.non_field_errors %}
-{% for error in form.non_field_errors %}
-<p class="errornote">
-    {{ error }}
-</p>
-{% endfor %}
-{% endif %}
-
-<div id="content-main">
-{% if user.is_authenticated %}
-    <p class="errornote">
-    {% blocktranslate trimmed %}
-        You are authenticated as {{ username }}, but are not authorized to
-        access this page. Would you like to login to a different account?
-    {% endblocktranslate %}
-    </p>
-{% endif %}
-
-<form action="{{ app_path }}" method="post" id="login-form">{% csrf_token %}
-  <div class="form-row">
-    {{ form.username.errors }}
-    {{ form.username.label_tag }} {{ form.username }}
-  </div>
-  <div class="form-row">
-    {{ form.password.errors }}
-    {{ form.password.label_tag }} {{ form.password }}
-    <input type="hidden" name="next" value="{{ next }}">
-  </div>
-  {% url 'admin_password_reset' as password_reset_url %}
-  {% if password_reset_url %}
-  <div class="password-reset-link">
-    <a href="{{ password_reset_url }}">{% translate 'Forgotten your password or username?' %}</a>
-  </div>
-  {% endif %}
-  <div class="submit-row">
-    <input type="submit" value="{% translate 'Log in' %}">
-  </div>
-</form>
-</div>
+{% block below %}
+    {% if user.is_authenticated %}
+        {% include "registration/partials/to_overview.html" with button_class="btn-link" %}
+    {% else %}
+        <a href="{% url 'password_reset' %}" class="btn btn-link"><i class="fas fa-key me-2"></i>{% translate "Forgot your password?" %}</a>
+    {% endif %}
 {% endblock %}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% load i18n django_bootstrap5 static %}
+
+{% block extrastyle %}<link href="{% static 'inventory_frontend/app.css' %}" rel="stylesheet">{% endblock %}
+
+{% block bodyclass %}app auth-page{% endblock %}
+
+{% block main %}
+    <div class="auth">
+        <a href="{% url 'inventory_frontend:public_index' %}" class="auth-logo"><img src="{% static 'img/logo.svg' %}" alt="Landolfio" width="96" height="96"></a>
+        <h1 class="auth-title">{% block heading %}{% endblock %}</h1>
+        {% bootstrap_messages %}
+        <div class="panel auth-panel">{% block content %}{% endblock %}</div>
+        {% block below %}{% endblock %}
+    </div>
+{% endblock %}
+
+{% block body_js %}<script src="{% static 'js/show_password.js' %}" defer></script>{% endblock %}

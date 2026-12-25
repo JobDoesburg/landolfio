@@ -1,0 +1,8 @@
+{% load inventory_tags %}
+<a class="customer-card" id="asset-{{ asset.pk }}" data-page="{{ page_obj.number }}" href="{% asset_url asset list_query %}">
+    {% include "partials/photo.html" with photo_class="" %}
+    <div class="p-3">
+        <div class="fw-semibold">{{ asset.category.name_singular|capfirst }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
+        <div class="d-flex justify-content-between"><span class="text-secondary">{{ asset.name }}</span>{% if asset.listing_price %}<span class="price">€{{ asset.listing_price|floatformat:"0g" }}</span>{% endif %}</div>
+    </div>
+</a>
