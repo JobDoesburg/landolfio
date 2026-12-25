@@ -1,7 +1,7 @@
 # Deployment
 
 Production deployment for Landolfio runs as a Docker Compose stack on the
-`landolfio.vofdoesburg.nl` AWS EC2 VM, orchestrated by
+`landolfio` Scaleway instance (nl-ams), orchestrated by
 `.github/workflows/deploy.yaml`. It fires after the `Build and push` workflow
 publishes a fresh `:latest` image to GHCR on `master`.
 
@@ -9,17 +9,20 @@ The deploy runs on a **self-hosted GitHub Actions runner installed on the VM
 itself**. The runner polls GitHub over outbound HTTPS; GitHub never connects
 inbound. This avoids needing inbound SSH from GitHub-hosted runners.
 
+The instance has no open inbound ports. Pangolin terminates TLS and reaches
+`web` through the newt container, on the external Docker network
+`pangolin_proxy`. That network must exist before the first deploy.
+
 ## Contents of this directory
 
 | File | Purpose |
 | --- | --- |
-| `docker-compose.yml` | Service definitions: `caddy`, `database`, `web`, `task-worker`, `task-scheduler`. All tuneable values come from `.env`. |
-| `Caddyfile` | Caddy reverse proxy config for `landolfio.vofdoesburg.nl`. |
+| `docker-compose.yml` | Service definitions: `database`, `web`, `task-worker`, `task-scheduler`. All tuneable values come from `.env`. |
 | `.env.example` | Template for the `.env` file the workflow writes on the VM. Never commit a real `.env`. |
 
 ## VM prerequisites (one-time setup)
 
-These commands run as `ubuntu` (the EC2 functional user) with sudo.
+These commands run as `root`.
 
 ```bash
 # Docker Engine + Compose plugin (skip if already installed).
@@ -46,9 +49,8 @@ Follow [GitHub's self-hosted runner instructions](https://github.com/jobdoesburg
 version. Run them as the `github-runner` user (`sudo -iu github-runner`).
 Use these settings:
 
-- **Runner name**: `landolfio-vm`.
-- **Labels**: `landolfio-vm,production`. `landolfio-vm` identifies the
-  machine; `production` is the tier that `deploy.yaml`'s `runs-on:` filters on.
+- **Runner name**: `landolfio-scaleway`.
+- **Labels**: `scaleway`, which `deploy.yaml`'s `runs-on:` filters on.
 - **Install as a service**: `sudo ./svc.sh install github-runner && sudo ./svc.sh start`.
 
 ## GitHub Environment
@@ -78,7 +80,7 @@ human approval.
 | Variable | Example | Purpose |
 | --- | --- | --- |
 | `DEPLOY_DIR` | `/opt/landolfio` | Where the compose stack lives on the VM. |
-| `DJANGO_HOSTNAME` | `landolfio.vofdoesburg.nl` | The single hostname Caddy terminates TLS for and serves directly on this VM. Also used as the `Host:` header for the web healthcheck. |
+| `DJANGO_HOSTNAME` | `landolfio.vofdoesburg.nl` | The public hostname. Used as the `Host:` header for the web healthcheck. |
 | `DJANGO_ALLOWED_HOSTS` | `landolfio.vofdoesburg.nl,landolfio.jobdoesburg.dev` | Django's allowlist (comma-separated). Include `DJANGO_HOSTNAME` plus any hostname that reaches Django via an upstream reverse proxy. |
 | `DJANGO_LOG_LEVEL` | `INFO` | Django log level. |
 | `MONEYBIRD_ADMINISTRATION_ID` | `123456789` | Moneybird administration ID. |
@@ -87,8 +89,8 @@ human approval.
 | `MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID` | `…` | Ledger account for non-margin assets. |
 | `NINOX_TEAM_ID` | `…` | Ninox team ID. |
 | `NINOX_DATABASE_ID` | `…` | Ninox database ID. |
-| `AWS_STORAGE_BUCKET_NAME` | `landolfio-media` | S3 bucket for media uploads. |
-| `AWS_S3_REGION_NAME` | `eu-west-1` | S3 region. |
+| `AWS_STORAGE_BUCKET_NAME` | `landolfio-media-7f3a91` | S3 bucket for media uploads. |
+| `AWS_S3_REGION_NAME` | `nl-ams` | S3 region. |
 | `AWS_S3_ENDPOINT_URL` | `https://s3.nl-ams.scw.cloud` | S3 endpoint for non-AWS providers. Leave empty for AWS. |
 | `SMTP_HOST` | `smtp.example.com` | Outgoing SMTP server. |
 | `SMTP_PORT` | `587` | SMTP port. |
@@ -105,7 +107,7 @@ human approval.
 Runs directly on the VM via the self-hosted runner:
 
 1. Checks out the commit that produced the freshly pushed image.
-2. Copies `docker-compose.yml` and `Caddyfile` from the repo into `$DEPLOY_DIR/`.
+2. Copies `docker-compose.yml` from the repo into `$DEPLOY_DIR/`.
 3. Writes `$DEPLOY_DIR/.env` (mode 600) from the Environment's secrets and vars.
 4. Runs `docker compose pull && docker compose up -d --remove-orphans`.
 5. Polls `docker inspect` until the `web` container reports `healthy`; fails
@@ -129,8 +131,7 @@ Every build is published with an immutable `sha-<commit-sha>` tag, and every
 release adds semver tags. To roll back:
 
 ```bash
-ssh ubuntu@landolfio.vofdoesburg.nl
-sudo -iu deploy-landolfio
+ssh landolfio-scw
 cd /opt/landolfio
 # Edit docker-compose.yml to pin a previous image. Prefer a semver tag:
 #   image: ghcr.io/jobdoesburg/landolfio:1.2.3

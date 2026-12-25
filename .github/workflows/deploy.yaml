@@ -14,7 +14,7 @@ jobs:
   deploy:
     name: "Deploy to production"
     if: ${{ github.event.workflow_run.conclusion == 'success' }}
-    runs-on: [self-hosted, production]
+    runs-on: [self-hosted, scaleway]
     environment: landolfio.vofdoesburg.nl
     timeout-minutes: 15
 
@@ -24,13 +24,12 @@ jobs:
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
 
-      - name: "Copy compose + Caddyfile into deploy dir"
+      - name: "Copy compose file into deploy dir"
         env:
           DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
         run: |
           set -euo pipefail
           install -m 640 -g deploy-landolfio deploy/docker-compose.yml "$DEPLOY_DIR/docker-compose.yml"
-          install -m 640 -g deploy-landolfio deploy/Caddyfile "$DEPLOY_DIR/Caddyfile"
 
       - name: "Write .env in deploy dir"
         env:

@@ -55,34 +55,6 @@ x-django-web-env: &django-web-env
   SMTP_FROM_EMAIL: ${SMTP_FROM_EMAIL}
 
 services:
-  caddy:
-    image: caddy:2-alpine
-    restart: unless-stopped
-    logging: *default-logging
-    security_opt:
-      - no-new-privileges:true
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
-    environment:
-      DJANGO_HOSTNAME: ${DJANGO_HOSTNAME}
-    depends_on:
-      web:
-        condition: service_healthy
-    networks:
-      - web
-    healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-
   database:
     image: postgres:17-alpine
     restart: unless-stopped
@@ -108,7 +80,6 @@ services:
     security_opt:
       - no-new-privileges:true
     networks:
-      - web
       - db
       - outbound
       - pangolin_proxy
@@ -162,20 +133,16 @@ services:
     environment: *django-core-env
 
 networks:
-  # Public-facing (caddy) + backend HTTP (web).
-  web:
   # Database-only network; no internet access, no external services.
   db:
     internal: true
   # Outbound-only network for services that reach external APIs (Moneybird, Ninox, S3, SMTP).
   outbound:
-  # External network managed by the Pangolin reverse proxy stack — used to
-  # reach `web` from outside the compose project on a separate hostname.
+  # External network of the newt container. Pangolin terminates TLS and
+  # reaches `web` through it.
   pangolin_proxy:
     external: true
 
 volumes:
   pg-data:
   media:
-  caddy-data:
-  caddy-config:

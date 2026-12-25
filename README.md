@@ -21,8 +21,8 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **Python**: 3.12+
 - **Database**: PostgreSQL 17
 - **Task Queue**: Django Tasks with database backend
-- **Web Server**: uWSGI behind Caddy (auto-HTTPS)
-- **Storage**: AWS S3 via django-storages
+- **Web Server**: uWSGI behind Pangolin (HTTPS)
+- **Storage**: S3-compatible object storage (Scaleway) via django-storages
 - **Containerization**: Docker Compose
 - **Deployment**: Self-hosted GitHub Actions runner — every push to `master` builds an image and auto-deploys to production
 
@@ -108,7 +108,6 @@ variables, image tagging strategy, and rollback procedure.
 
 The stack consists of:
 
-- **caddy** — reverse proxy with automatic HTTPS
 - **database** — PostgreSQL 17
 - **web** — Django app served by uWSGI
 - **task-worker** — background task processor
