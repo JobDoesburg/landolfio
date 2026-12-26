@@ -428,6 +428,12 @@ class HandOutForm(forms.Form):
         widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
         label=_("Name or phone number of the customer"),
     )
+    note = forms.CharField(
+        required=False,
+        max_length=1000,
+        widget=forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+        label=_("Note"),
+    )
     status_date = forms.DateField(
         widget=HTML5DateInput(attrs={"class": "form-control"}),
         input_formats=["%Y-%m-%d"],
@@ -460,4 +466,7 @@ class HandOutForm(forms.Form):
         if not assets and not self.errors:
             self.add_error("numbers", _("Type the number of the instrument."))
         data["handed_out"] = assets
+        data["all_comments"] = "\n".join(
+            filter(None, (data.get(name, "").strip() for name in ("comments", "note")))
+        )
         return data

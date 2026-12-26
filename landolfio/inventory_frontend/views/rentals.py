@@ -14,10 +14,14 @@ from django.views.generic import FormView, ListView, TemplateView
 
 from inventory.models.asset import Asset, AssetStates
 from inventory.services import find_assets_by_number
-from inventory_frontend.forms import HandOutForm
+from inventory.models.location import get_location_tree
+from inventory_frontend.forms import HandOutForm, StatusChangeForm
 from inventory_frontend.rentals import (
     LOCATIONS_KEY,
+    LaterStatusError,
+    apply_to_all,
     confirm_rental,
+    describe_outcome,
     describe_renters,
     get_handed_out_assets,
     get_latest_status_changes,
@@ -30,7 +34,7 @@ from inventory_frontend.rentals import (
     make_qr_code,
     undo_hand_out,
 )
-from inventory_frontend.status_actions import ARCHIVED_STATES
+from inventory_frontend.status_actions import ARCHIVED_STATES, get_handed_out_actions
 from inventory_frontend.views.lists import EndlessListMixin
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
 from inventory_frontend.views.tickets import MONEYBIRD_ERRORS, handle_changed_details
@@ -61,6 +65,49 @@ def count_rentals():
     }
 
 
+def get_action(slug):
+    return next((a for a in get_handed_out_actions() if a["slug"] == slug), None)
+
+
+def get_form_context(action, key, assets, comments=""):
+    """What is needed to show the form for an action, on a page with several forms."""
+    return {
+        "action": action | {"id": f"{action['slug']}-{key}", "comments": comments},
+        "form_assets": assets,
+        "locations": get_location_tree(),
+        "photos": assets[0].photos if len(assets) == 1 else [],
+        "today": timezone.localdate(),
+    }
+
+
+def choose_assets(request, assets):
+    """The assets that were ticked in the form."""
+    chosen = request.POST.getlist("asset")
+    return [asset for asset in assets if str(asset.pk) in chosen]
+
+
+def change_statuses(request, action, assets, default_comments=""):
+    """Process the form for an action, and return the form and what went wrong."""
+    if not assets:
+        return None, _("Tick at least one instrument.")
+    data = request.POST.copy()
+    if not data.get("comments", "").strip():
+        data["comments"] = default_comments
+    form = StatusChangeForm(data, assets=assets)
+    if not form.is_valid():
+        return form, " ".join(e for errors in form.errors.values() for e in errors)
+    allowed = [option["value"] for option in action["options"]]
+    if form.cleaned_data["new_status"] not in allowed:
+        raise Http404
+    try:
+        apply_to_all(form, assets)
+    except LaterStatusError as error:
+        return form, _("The status changed after this date already: %(names)s") % {
+            "names": error
+        }
+    return form, None
+
+
 class HandOutView(StaffViewMixin, FormView):
     """Record that a customer takes along an instrument, and give them the form."""
 
@@ -71,8 +118,12 @@ class HandOutView(StaffViewMixin, FormView):
         assets = Asset.objects.filter(name__in=self.request.GET.getlist("asset"))
         initial = {"assets": list(assets.select_related("category", "size"))}
         for change in get_latest_status_changes(self.get_earlier()).values():
-            initial |= {"comments": change.comments, "status_date": change.status_date}
+            initial["status_date"] = change.status_date
         return initial
+
+    def get_comments(self, assets):
+        changes = get_latest_status_changes(assets).values()
+        return next((change.comments for change in changes if change.comments), "")
 
     def get_earlier(self):
         """What this customer already took along."""
@@ -94,6 +145,7 @@ class HandOutView(StaffViewMixin, FormView):
             context["can_undo"] = len(get_undoable_changes(done)) == len(done)
             return context
         context["earlier"] = self.get_earlier()
+        context["earlier_comments"] = self.get_comments(context["earlier"])
         form = context["form"]
         context["chosen_assets"] = (
             get_assets(form.data.getlist("assets"))
@@ -111,9 +163,8 @@ class HandOutView(StaffViewMixin, FormView):
         data = form.cleaned_data
         assets = data["handed_out"]
         earlier = self.get_earlier()
-        locations = hand_out(
-            assets, data["status_date"], data["comments"].strip(), earlier
-        )
+        comments = data["all_comments"] or self.get_comments(earlier)
+        locations = hand_out(assets, data["status_date"], comments, earlier)
         self.request.session[LOCATIONS_KEY] = (
             self.request.session.get(LOCATIONS_KEY, {}) | locations
         )
@@ -194,20 +245,84 @@ class RentalListView(EndlessListMixin, StaffViewMixin, ListView):
         )
         context["handed_out"] = group_handed_out(handed_out)
         context["handed_out_count"] = len(handed_out)
+        context["actions"] = get_handed_out_actions()
         context["renter_count"] = context["paginator"].count
         context["to_process_count"] = context["renter_count"] + len(handed_out)
         return context
+
+
+class HandedOutView(StaffViewMixin, View):
+    """Process assets that were handed out together, without a registration."""
+
+    def get(self, request):
+        if not request.htmx:
+            return redirect("inventory_frontend:rentals")
+        group = self.get_group(request.GET.getlist("asset"))
+        return self.render(group, get_action(request.GET.get("choose")))
+
+    def post(self, request):
+        action = get_action(request.POST.get("action"))
+        if action is None:
+            raise Http404
+        ids = request.POST.getlist("group") or request.POST.getlist("asset")
+        group = self.get_group(ids)
+        error = None
+        if group["assets"]:
+            chosen = choose_assets(request, group["assets"])
+            form, error = change_statuses(request, action, chosen)
+            if not error:
+                outcome = describe_outcome(
+                    chosen,
+                    form.cleaned_data["new_status"],
+                    form.cleaned_data["contact"],
+                )
+                group = self.get_group(ids) | {"outcome": outcome}
+        if not request.htmx:
+            if error:
+                messages.error(request, error)
+            return redirect("inventory_frontend:rentals")
+        return self.render(group, action, error)
+
+    def get_group(self, ids):
+        assets = list(
+            get_handed_out_assets()
+            .filter(pk__in=[asset.pk for asset in get_assets(ids)])
+            .select_related("category", "size")
+            .order_by("name")
+        )
+        groups = group_handed_out(assets)
+        return {
+            "assets": assets,
+            "note": next((group["note"] for group in groups if group["note"]), ""),
+            "query": urlencode([("asset", asset.pk) for asset in assets]),
+            "outcome": "" if assets else _("This has already been processed."),
+        }
+
+    def render(self, group, action=None, error=None):
+        context = {"group": group, "error": error, "actions": get_handed_out_actions()}
+        if group["outcome"]:
+            context["counts"] = count_rentals()
+        elif action:
+            comments = "" if action["slug"] == "return" else group["note"]
+            if error:
+                comments = self.request.POST.get("comments", "")
+            assets = group["assets"]
+            context |= get_form_context(action, assets[0].pk, assets, comments)
+        return render(self.request, "partials/handed_out.html", context)
 
 
 class RentalProcessView(StaffViewMixin, View):
     """Process the registration of one renter."""
 
     def get(self, request, pk):
-        return redirect("inventory_frontend:ticket_detail", pk)
+        if not request.htmx:
+            return redirect("inventory_frontend:ticket_detail", pk)
+        ticket = self.get_ticket(pk, lock=False)
+        return self.render(ticket, get_action(request.GET.get("choose")))
 
     def post(self, request, pk):
-        self.rented = []
-        error = None
+        self.processed = []
+        self.outcome = error = None
         try:
             with transaction.atomic():
                 ticket = self.get_ticket(pk)
@@ -220,11 +335,21 @@ class RentalProcessView(StaffViewMixin, View):
             if error:
                 messages.error(request, error)
             return redirect("inventory_frontend:rentals")
+        is_return = error and request.POST.get("action") == "return"
+        return self.render(ticket, get_action("return") if is_return else None, error)
+
+    def render(self, ticket, action=None, error=None):
         describe_renters([ticket])
-        context = {"ticket": ticket, "rented": self.rented, "error": error}
-        if ticket.closed:
+        context = {"ticket": ticket, "error": error}
+        if ticket.closed or getattr(self, "outcome", None):
+            context["processed"] = getattr(self, "processed", [])
+            context["outcome"] = getattr(self, "outcome", None)
             context["counts"] = count_rentals()
-        return render(request, "partials/rental.html", context)
+        elif action and action["slug"] == "return" and ticket.to_rent:
+            assets = [item["asset"] for item in ticket.to_rent]
+            comments = self.request.POST.get("comments", "")
+            context |= get_form_context(action, ticket.pk, assets, comments)
+        return render(self.request, "partials/rental.html", context)
 
     def get_ticket(self, pk, lock=True):
         tickets = NewRentalCustomer.objects.all()
@@ -239,12 +364,37 @@ class RentalProcessView(StaffViewMixin, View):
         elif action == "close":
             ticket.close()
         elif action == "confirm":
-            return self.confirm(request, ticket)
+            return self.confirm(request, ticket, AssetStates.ISSUED_RENT)
+        elif action == "loan":
+            return self.confirm(request, ticket, AssetStates.ISSUED_LOAN)
+        elif action == "return":
+            return self.take_back(request, ticket)
         else:
             raise Http404
         return None
 
-    def confirm(self, request, ticket):
+    def take_back(self, request, ticket):
+        describe_renters([ticket])
+        to_rent = [item["asset"] for item in ticket.to_rent]
+        if not to_rent:
+            return _("The status of this instrument already changed.")
+        assets = choose_assets(request, to_rent)
+        comments = ""
+        if ticket.contact:
+            comments = _("Back from %(contact)s") % {"contact": ticket.contact}
+        form, error = change_statuses(request, get_action("return"), assets, comments)
+        if not error:
+            others = [i["asset"] for i in ticket.items if i["asset"] not in assets]
+            if len(assets) < len(to_rent):
+                ticket.assets.set(others)
+            else:
+                ticket.assets.add(*assets, *others)
+                ticket.close()
+            self.processed = assets
+            self.outcome = describe_outcome(assets, form.cleaned_data["new_status"])
+        return error
+
+    def confirm(self, request, ticket, status):
         numbers = request.POST.get("numbers", "").strip()
         chosen, unknown = find_assets_by_number(numbers)
         if unknown or (numbers and not chosen):
@@ -261,5 +411,6 @@ class RentalProcessView(StaffViewMixin, View):
         describe_renters([ticket])
         if not chosen and not ticket.to_rent:
             return _("Type the number of the instrument.")
-        self.rented = confirm_rental(ticket, chosen)
+        self.processed = confirm_rental(ticket, chosen, status)
+        self.outcome = describe_outcome(self.processed, status, ticket.contact)
         return None

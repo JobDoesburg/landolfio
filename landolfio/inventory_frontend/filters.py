@@ -109,8 +109,28 @@ def with_current_status(queryset):
     )
 
 
+def get_families():
+    """
+    The categories, with the bows directly after the instruments they belong to.
+
+    The name of an instrument is also the name of the family, such as cello for the
+    categories cello and cellostok.
+    """
+    families = {}
+    for category in Category.objects.all():
+        family = category.name_singular.lower().removesuffix(BOW_SUFFIX)
+        families.setdefault(family, []).append(category)
+    for family, categories in families.items():
+        categories.sort(key=lambda category: category.name_singular.lower() != family)
+    return families
+
+
 def count_by_category(assets):
-    """The categories and sizes of these assets, with how many there are of each."""
+    """
+    The categories and sizes of these assets, with how many there are of each.
+
+    Categories of the same family follow each other.
+    """
     counts = {}
     for category, size, count in (
         assets.order_by()
@@ -123,6 +143,7 @@ def count_by_category(assets):
     return [
         {
             "category": category,
+            "family": family,
             "count": sum(counts[category.pk].values()),
             "sizes": [
                 {"size": size, "count": counts[category.pk][size.pk]}
@@ -130,10 +151,13 @@ def count_by_category(assets):
                 if size.pk in counts[category.pk]
             ],
         }
-        for category in Category.objects.all()
+        for family, categories in get_families().items()
+        for category in categories
         if category.pk in counts
     ]
 
+
+BOW_SUFFIX = "stok"
 
 PUBLIC_SEARCH_FIELDS = (
     "name",
@@ -539,7 +563,16 @@ class AssetFilter:
                 }
             )
 
-        simple("category", _("Category"), Category.objects.all(), self.categories)
+        families = get_families().values()
+        simple(
+            "category",
+            _("Category"),
+            [category for family in families for category in family],
+            self.categories,
+        )
+        bows = {category.pk for family in families for category in family[1:]}
+        for option in options[-1]["options"]:
+            option["depth"] = int(option["value"] in bows)
         simple("size", _("Size"), Size.objects.all(), self.sizes)
 
         status_counts = self._counts("status", "effective_status")

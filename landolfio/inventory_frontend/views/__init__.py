@@ -45,6 +45,7 @@ from .tickets import (
     TicketUpdateView,
 )
 from .rentals import (
+    HandedOutView,
     HandOutCardView,
     HandOutView,
     RentalListView,
@@ -77,6 +78,7 @@ __all__ = [
     "CustomerModeView",
     "DashboardView",
     "HandOutCardView",
+    "HandedOutView",
     "HandOutView",
     "InHouseView",
     "LabelsView",

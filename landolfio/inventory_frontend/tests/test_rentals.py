@@ -108,8 +108,8 @@ class HandOutTest(RentalTestCase):
         earlier = [self.violin.pk, bow.pk]
         response = self.client.get(url, {"with": earlier})
         self.assertEqual(response.context["earlier"], [self.violin, bow])
-        self.assertEqual(response.context["form"].initial["comments"], "Robert")
-        response = self.hand_out(**{"with": earlier}, numbers="c2", comments="Robert")
+        self.assertEqual(response.context["earlier_comments"], "Robert")
+        response = self.hand_out(**{"with": earlier}, numbers="c2")
         self.assertEqual(
             self.client.get(response.url).context["done"],
             [self.violin, bow, self.cello],
@@ -128,6 +128,18 @@ class HandOutTest(RentalTestCase):
         self.client.post(url, {"action": "undo", "assets": [*earlier, self.cello.pk]})
         self.assertEqual(self.get_status(self.cello), "available")
         self.assertEqual(self.get_status(other), "issued_unprocessed")
+
+    def test_note(self):
+        response = self.hand_out(
+            numbers="v1", comments="Robert 06-12345678", note="2 weeks\non trial"
+        )
+        note = "Robert 06-12345678\n2 weeks\non trial"
+        self.assertEqual(self.violin.status_changes.last().comments, note)
+        sharing = self.client.get(response.url).context["sharing"]
+        self.assertTrue(sharing["whatsapp"].startswith("https://wa.me/31612345678?"))
+        self.assertContains(self.client.get(self.url("rentals")), "2 weeks<br>on trial")
+        self.create_renter()
+        self.assertContains(self.client.get(self.url("rentals")), "2 weeks<br>on trial")
 
     def test_mistakes(self):
         sold = self.create_asset("S3", status="sold")
@@ -197,6 +209,108 @@ class HandOutTest(RentalTestCase):
         self.assertEqual(response.context["quick_actions"][0]["id"], "rent")
 
 
+class HandedOutTest(RentalTestCase):
+    def setUp(self):
+        super().setUp()
+        self.assets = [self.violin, self.cello]
+        self.client.post(
+            self.url("hand_out"),
+            {
+                "status_date": self.today.isoformat(),
+                "numbers": "V1 C2",
+                "comments": "Robert",
+            },
+        )
+
+    def process(self, action, **data):
+        data = {"status_date": self.today.isoformat(), "comments": ""} | data
+        return self.client.post(
+            self.url("handed_out"),
+            {"asset": [asset.pk for asset in self.assets], "action": action} | data,
+            headers={"HX-Request": "true"},
+        )
+
+    def open(self, **data):
+        return self.client.get(
+            self.url("handed_out"),
+            {"asset": [asset.pk for asset in self.assets]} | data,
+            headers={"HX-Request": "true"},
+        )
+
+    def test_form(self):
+        self.assertContains(self.open(choose="loan"), "Robert</textarea>")
+        response = self.open(choose="return")
+        self.assertContains(response, 'name="location"')
+        self.assertNotContains(response, "Robert</textarea>")
+        self.assertNotContains(self.open(), "<textarea")
+        response = self.client.get(self.url("handed_out"))
+        self.assertRedirects(response, self.url("rentals"))
+
+    def test_lent_out(self):
+        response = self.process(
+            "loan",
+            new_status="issued_loan",
+            contact_name="Clara",
+            contact_id=self.clara.pk,
+            comments="Robert",
+        )
+        self.assertIn("Clara", response.context["group"]["outcome"])
+        self.assertEqual(response.context["counts"]["handed-out"], 0)
+        for asset in self.assets:
+            self.assertEqual(self.get_status(asset), "issued_loan")
+            change = asset.status_changes.last()
+            self.assertEqual((change.contact, change.comments), (self.clara, "Robert"))
+        self.process("loan", new_status="issued_loan")
+        self.assertEqual(self.violin.status_changes.count(), 3)
+
+    def test_back_again(self):
+        response = self.process(
+            "return", new_status="available", location=self.shop.pk, location_nr=3
+        )
+        self.assertTrue(response.context["group"]["outcome"])
+        violin = Asset.objects.get(pk=self.violin.pk)
+        self.assertEqual(violin.current_status, "available")
+        self.assertEqual((violin.location, violin.location_nr), (self.shop, 3))
+
+    def test_part_of_it_is_back(self):
+        response = self.process(
+            "return",
+            asset=[self.cello.pk],
+            group=[self.violin.pk, self.cello.pk],
+            new_status="available",
+        )
+        self.assertTrue(response.context["group"]["outcome"])
+        self.assertEqual(response.context["group"]["assets"], [self.violin])
+        self.assertEqual(self.get_status(self.cello), "available")
+        self.assertEqual(self.get_status(self.violin), "issued_unprocessed")
+
+    def test_mistakes(self):
+        yesterday = (self.today - timedelta(days=1)).isoformat()
+        for action, data in (
+            ("return", {"new_status": "available", "status_date": yesterday}),
+            ("loan", {"new_status": "issued_loan", "status_date": "x"}),
+            ("loan", {"new_status": "issued_loan", "contact_name": "Nobody"}),
+            ("loan", {"asset": [], "group": [self.violin.pk]}),
+        ):
+            with self.subTest(data=data):
+                response = self.process(action, **data)
+                self.assertTrue(response.context["error"])
+                self.assertContains(response, "<textarea")
+        for action, status in (("loan", "sold"), ("return", ""), ("x", "available")):
+            response = self.process(action, new_status=status)
+            self.assertEqual(response.status_code, 404)
+        for asset in self.assets:
+            self.assertEqual(self.get_status(asset), "issued_unprocessed")
+            self.assertEqual(asset.status_changes.count(), 2)
+
+    def test_only_for_staff(self):
+        self.client.post(self.url("customer_mode"))
+        self.process("loan", new_status="issued_loan")
+        self.client.logout()
+        self.process("loan", new_status="issued_loan")
+        self.assertEqual(self.get_status(self.violin), "issued_unprocessed")
+
+
 class ProcessRentalTest(RentalTestCase):
     def process(self, renter, **data):
         data.setdefault("action", "confirm")
@@ -246,6 +360,57 @@ class ProcessRentalTest(RentalTestCase):
         self.process(renter)
         self.assertEqual(self.cello.status_changes.count(), 2)
 
+    def test_lent_out(self):
+        renter = self.create_renter("v1")
+        response = self.process(renter, action="loan")
+        self.assertIn("Clara", response.context["outcome"])
+        self.assertEqual(self.get_status(self.violin), "issued_loan")
+        self.assertEqual(self.violin.status_changes.last().contact, self.clara)
+        renter = self.create_renter("zz9")
+        self.process(renter, action="loan", numbers="c2")
+        self.assertEqual(self.get_status(self.cello), "issued_loan")
+
+    def test_back_again(self):
+        self.violin.create_status_change(
+            new_status="issued_unprocessed", status_date=self.today
+        )
+        renter = self.create_renter("v1")
+        url = self.url("rental_process", renter.pk)
+        response = self.client.get(
+            url, {"choose": "return"}, headers={"HX-Request": "true"}
+        )
+        self.assertContains(response, 'name="location"')
+        data = {"action": "return", "new_status": "available", "asset": self.violin.pk}
+        yesterday = self.today - timedelta(days=1)
+        response = self.process(renter, status_date=yesterday.isoformat(), **data)
+        self.assertTrue(response.context["error"])
+        self.assertContains(response, 'name="location"')
+        renter.refresh_from_db()
+        self.assertFalse(renter.closed)
+        response = self.process(renter, status_date=self.today.isoformat(), **data)
+        renter.refresh_from_db()
+        self.assertTrue(renter.closed)
+        self.assertEqual(self.get_status(self.violin), "available")
+        self.assertIn("Clara", self.violin.status_changes.last().comments)
+
+    def test_part_of_it_is_back(self):
+        renter = self.create_renter("v1 c2")
+        self.process(
+            renter,
+            action="return",
+            new_status="available",
+            asset=self.cello.pk,
+            status_date=self.today.isoformat(),
+        )
+        renter.refresh_from_db()
+        self.assertFalse(renter.closed)
+        self.assertEqual(self.get_status(self.cello), "available")
+        response = self.process(renter)
+        self.assertEqual(response.context["processed"], [self.violin])
+        self.assertEqual(self.get_status(self.cello), "available")
+        renter.refresh_from_db()
+        self.assertTrue(renter.closed)
+
     def test_contact_is_added_when_already_rented_out(self):
         self.violin.create_status_change(
             new_status="issued_rent", status_date=self.today
@@ -281,7 +446,7 @@ class ProcessRentalTest(RentalTestCase):
         response = self.process(first)
         self.assertEqual(response.context["counts"]["renters"], 1)
         response = self.process(second)
-        self.assertEqual(response.context["rented"], [self.cello])
+        self.assertEqual(response.context["processed"], [self.cello])
         self.assertEqual(self.violin.status_changes.last().contact, robert)
 
         third = self.create_renter(date_received=self.today + timedelta(days=30))

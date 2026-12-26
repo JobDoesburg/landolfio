@@ -74,6 +74,8 @@ def group_handed_out(assets):
         group = groups.setdefault(key, {"assets": [], "note": ""})
         group["assets"].append(asset)
         group["note"] = group["note"] or (change.comments if change else "")
+    for group in groups.values():
+        group["query"] = urlencode([("asset", asset.pk) for asset in group["assets"]])
     return list(groups.values())
 
 
@@ -106,6 +108,38 @@ def hand_out(assets, status_date, comments="", earlier=()):
             created_at=timezone.now()
         )
     return locations
+
+
+class LaterStatusError(Exception):
+    """The status of an asset already changed after the chosen date."""
+
+
+def apply_to_all(form, assets):
+    """Change the status of all these assets, or of none of them."""
+    with transaction.atomic():
+        outdated = [asset.name for asset in assets if not form.apply(asset)]
+        if outdated:
+            raise LaterStatusError(", ".join(outdated))
+
+
+def describe_outcome(assets, status, contact=None):
+    """What happened to the assets, for the person who processed them."""
+    texts = {
+        AssetStates.ISSUED_RENT: (
+            _("%(names)s is rented out to %(contact)s"),
+            _("%(names)s is rented out"),
+        ),
+        AssetStates.ISSUED_LOAN: (
+            _("%(names)s is lent out to %(contact)s"),
+            _("%(names)s is lent out"),
+        ),
+    }
+    with_contact, without_contact = texts.get(status, (_("%(names)s is back"),) * 2)
+    names = ", ".join(str(asset) for asset in assets)
+    return (with_contact if contact else without_contact) % {
+        "names": names,
+        "contact": contact,
+    }
 
 
 def get_undoable_changes(assets):
@@ -152,7 +186,7 @@ def get_registration_url(assets=(), day=None):
 
 def find_mobile_number(text):
     """A Dutch mobile phone number in a note, in the way that WhatsApp wants it."""
-    digits = re.sub(r"[\s\-.()]", "", text or "")
+    digits = re.sub(r"[^\S\n]|[\-.()]", "", text or "")
     match = re.search(r"(?<!\d)(?:\+31|0031|0)0?(6\d{8})(?!\d)", digits)
     return f"31{match[1]}" if match else ""
 
@@ -197,6 +231,15 @@ def describe_renters(tickets):
         .defer("moneybird_data", "raw_data")
         .in_bulk({pk for pks in found.values() for pk in pks})
     )
+    handed_out = [
+        asset
+        for asset in assets.values()
+        if asset.effective_status == AssetStates.ISSUED_UNPROCESSED
+    ]
+    for asset in handed_out:
+        asset.note = ""
+    for pk, change in get_latest_status_changes(handed_out).items():
+        assets[pk].note = change.comments
     contacts = Contact.objects.in_bulk(
         {asset.latest_contact_id for asset in assets.values()} - {None}
     )
@@ -238,11 +281,11 @@ def describe_rental(ticket, asset, contacts):
     }
 
 
-def confirm_rental(ticket, chosen=()):
+def confirm_rental(ticket, chosen=(), status=AssetStates.ISSUED_RENT):
     """
-    Rent out the assets of a registration to the customer, and close the registration.
+    Rent or lend out the assets of a registration, and close the registration.
 
-    The chosen assets are always rented out. Otherwise it only concerns the assets of
+    The chosen assets are always included. Otherwise it only concerns the assets of
     which the status did not change after the customer received them.
     """
     if chosen:
@@ -254,13 +297,13 @@ def confirm_rental(ticket, chosen=()):
     changes = get_latest_status_changes(assets)
     for asset in assets:
         change = changes.get(asset.pk)
-        if change and change.new_status in RENTED_STATES and not change.contact_id:
+        if change and change.new_status == status and not change.contact_id:
             change.contact = ticket.contact
             change.save()
             continue
         change_status(
             asset,
-            AssetStates.ISSUED_RENT,
+            status,
             (
                 max(ticket.received_on, change.status_date)
                 if change

@@ -41,6 +41,38 @@ def get_bulk_action():
     )
 
 
+def get_handed_out_actions():
+    """What can be done with assets that were handed out, besides renting them out."""
+    labels = get_status_labels()
+    actions = [
+        build_action(
+            "rent",
+            _("Rented out to a known customer"),
+            "fa-handshake",
+            [AssetStates.ISSUED_RENT],
+            ["contact"],
+            labels,
+        ),
+        build_action(
+            "loan",
+            _("Lent out"),
+            "fa-handshake-angle",
+            [AssetStates.ISSUED_LOAN],
+            ["contact"],
+            labels,
+        ),
+        build_action(
+            "return",
+            _("Back again"),
+            "fa-rotate-left",
+            [AssetStates.AVAILABLE, AssetStates.UNDER_REVIEW],
+            ["location", "photos"],
+            labels,
+        ),
+    ]
+    return [action | {"slug": action["id"]} for action in actions]
+
+
 def get_quick_actions(asset):
     """The status changes that make sense for the current status of an asset."""
     labels = get_status_labels()

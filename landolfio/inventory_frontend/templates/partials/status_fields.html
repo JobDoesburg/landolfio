@@ -59,7 +59,7 @@
 {% endif %}
 <div class="mb-3">
     <label class="form-label" for="{{ action.id }}-comments"><i class="fas fa-comment fa-fw text-secondary me-1"></i>{% translate "Comments" %}</label>
-    <textarea class="form-control" name="comments" id="{{ action.id }}-comments" rows="3"></textarea>
+    <textarea class="form-control" name="comments" id="{{ action.id }}-comments" rows="3">{{ action.comments }}</textarea>
 </div>
 {% if 'moneybird' in action.fields and asset.moneybird_asset_id and not asset.is_disposed %}
     <div class="form-check" data-status-moneybird>

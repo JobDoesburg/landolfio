@@ -757,8 +757,8 @@ div.main-photo {
 /* Dashboard */
 .browse-grid {
     display: grid;
-    gap: 1.25rem 1.5rem;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
 }
 
 @media (max-width: 991.98px) {
@@ -769,6 +769,15 @@ div.main-photo {
     .category-links .chip-plain:not(.chip-back) {
         display: none;
     }
+}
+
+.browse-family {
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.9rem 1rem 1rem;
 }
 
 .browse-title {
@@ -1632,7 +1641,19 @@ body.auth-page {
     flex: none;
 }
 
-.handed-out:not(:has([id])) {
+.rental-columns > div {
+    min-width: 0;
+}
+
+.process-form {
+    min-width: 0;
+    border-top: 1px solid var(--app-border);
+    margin-top: 0.5rem;
+    padding: 1rem 0 0.5rem;
+    width: 100%;
+}
+
+.handed-out:not(.is-done):not(:has([id^="handed-out-"])) {
     display: none;
 }
 
@@ -1673,6 +1694,11 @@ body.auth-page {
 @media (max-width: 575.98px) {
     .handed-out > div {
         flex: 1 0 100%;
+    }
+
+    .handed-out .dropdown {
+        display: flex;
+        flex: 1;
     }
 
     .handed-out .btn {

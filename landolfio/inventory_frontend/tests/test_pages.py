@@ -21,6 +21,7 @@ from inventory.models.asset_property import (
     AssetPropertyValue,
 )
 from inventory.models.attachment import Attachment
+from inventory.models.category import Category
 from inventory.models.location_check import LocationCheck
 from inventory.models.remarks import Remark
 from inventory.models.status_change import StatusChange
@@ -530,6 +531,30 @@ class OverviewPagesTest(FrontendTestCase):
             [(i["category"].name, i["count"]) for i in response.context["categories"]],
             [("Violins", 3), ("Cellos", 1)],
         )
+
+    def test_bows_follow_their_instruments(self):
+        Category.objects.all().delete()
+        for name in ("Cellostok", "Dwarsfluit", "Viool", "Cello", "Vioolstok"):
+            category = Category.objects.create(name=name, name_singular=name)
+            self.create_asset(f"{name}-1", category=category)
+        response = self.client.get(self.url("dashboard"))
+        self.assertEqual(
+            [
+                (item["family"], item["category"].name)
+                for item in response.context["categories"]
+            ],
+            [
+                ("cello", "Cello"),
+                ("cello", "Cellostok"),
+                ("dwarsfluit", "Dwarsfluit"),
+                ("viool", "Viool"),
+                ("viool", "Vioolstok"),
+            ],
+        )
+        self.assertContains(response, 'class="browse-family"', count=3)
+        response = self.client.get(self.url("list"))
+        options = response.context["filter"].facets[0]["options"]
+        self.assertEqual([option["depth"] for option in options], [0, 1, 0, 0, 1])
 
     def test_in_house_category_and_size(self):
         self.create_assets_in_house()

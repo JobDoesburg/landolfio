@@ -2292,18 +2292,11 @@ msgstr "Niet overnemen"
 msgid "View ticket"
 msgstr "Ticket bekijken"
 
-msgid "Is already rented out to this customer"
-msgstr "Staat al op verhuurd aan deze klant"
-
 msgid "Correct, rented out"
 msgstr "Klopt, verhuurd"
 
 msgid "No contact"
 msgstr "Geen contact"
-
-#, python-format
-msgid "<strong>%(names)s</strong> is rented out to %(contact)s"
-msgstr "<strong>%(names)s</strong> is verhuurd aan %(contact)s"
 
 #, python-format
 msgid "The registration of %(contact)s is done"
@@ -2483,3 +2476,82 @@ msgstr "Ongedaan gemaakt. Dit is niet meer meegegeven: %(names)s"
 
 #~ msgid "No transaction history"
 #~ msgstr "Geen transactiegeschiedenis"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is rented out to %(contact)s"
+msgstr "%(names)s is verhuurd aan %(contact)s"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is rented out"
+msgstr "%(names)s is verhuurd"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is lent out to %(contact)s"
+msgstr "%(names)s is uitgeleend aan %(contact)s"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is lent out"
+msgstr "%(names)s is uitgeleend"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is back"
+msgstr "%(names)s is weer terug"
+
+#: inventory_frontend/status_actions.py
+msgid "Rented out to a known customer"
+msgstr "Verhuurd aan een bekende klant"
+
+#: inventory_frontend/status_actions.py
+msgid "Lent out"
+msgstr "Uitgeleend"
+
+#: inventory_frontend/status_actions.py
+msgid "Back again"
+msgstr "Weer terug"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "For example: lent out until Friday, or on trial."
+msgstr "Bijvoorbeeld: te leen tot vrijdag, of op proef."
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "to this customer"
+msgstr "aan deze klant"
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "Lent out to this customer"
+msgstr "Uitgeleend aan deze klant"
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "Only close the ticket"
+msgstr "Alleen het ticket sluiten"
+
+#: inventory_frontend/views/rentals.py
+msgid "The status of this instrument already changed."
+msgstr "De status van dit instrument is al veranderd."
+
+#: inventory_frontend/views/rentals.py
+msgid "This has already been processed."
+msgstr "Dit is al verwerkt."
+
+#: inventory_frontend/views/rentals.py
+#, python-format
+msgid "Back from %(contact)s"
+msgstr "Terug van %(contact)s"
+
+#: inventory_frontend/views/rentals.py
+#, python-format
+msgid "The status changed after this date already: %(names)s"
+msgstr "De status is na deze datum al veranderd: %(names)s"
+
+#: inventory_frontend/templates/partials/process_form.html
+msgid "What is it about?"
+msgstr "Om welke gaat het?"
+
+#: inventory_frontend/views/rentals.py
+msgid "Tick at least one instrument."
+msgstr "Vink minstens één instrument aan."

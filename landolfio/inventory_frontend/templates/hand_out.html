@@ -33,7 +33,7 @@
             <form method="post" action="{% url 'inventory_frontend:hand_out' %}" class="panel">
                 {% csrf_token %}
                 <h1 class="h4 mb-3">{% if earlier %}{% translate "What else does the customer take along?" %}{% else %}{% translate "What does the customer take along?" %}{% endif %}</h1>
-                {% if earlier %}<p class="text-secondary"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with names=earlier|join:", " %}Already handed out: {{ names }}{% endblocktranslate %}</p>{% endif %}
+                {% if earlier %}<p class="text-secondary"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with names=earlier|join:", " %}Already handed out: {{ names }}{% endblocktranslate %}{% if earlier_comments %}<br><i class="fas fa-comment me-2"></i>{{ earlier_comments|linebreaksbr }}{% endif %}</p>{% endif %}
                 {% for asset in earlier %}<input type="hidden" name="with" value="{{ asset.pk }}">{% endfor %}
                 {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
                 <div data-picker>
@@ -50,6 +50,12 @@
                         {{ form.comments }}
                         <div class="form-text">{% translate "Not required. It helps to remember later who has it." %}</div>
                         {% for error in form.comments.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-12 order-1">
+                        <label class="form-label" for="{{ form.note.id_for_label }}"><i class="fas fa-comment fa-fw text-secondary me-1"></i>{{ form.note.label }}</label>
+                        {{ form.note }}
+                        <div class="form-text">{% translate "For example: lent out until Friday, or on trial." %}</div>
+                        {% for error in form.note.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     </div>
                     <div class="col-sm-4">
                         <label class="form-label" for="{{ form.status_date.id_for_label }}"><i class="fas fa-calendar fa-fw text-secondary me-1"></i>{{ form.status_date.label }}</label>

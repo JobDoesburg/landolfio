@@ -1,0 +1,20 @@
+{% load i18n %}
+<form method="post" action="{{ url }}" class="process-form" hx-post="{{ url }}" hx-target="closest {{ target }}" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" data-status-form>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ action.slug }}">
+    {% for asset in assets %}<input type="hidden" name="group" value="{{ asset.pk }}">{% endfor %}
+    <h4 class="h6 mb-3"><i class="fas {{ action.icon }} fa-fw text-secondary me-1"></i>{{ action.label }}</h4>
+    {% if assets|length > 1 %}
+        <fieldset class="mb-3">
+            <legend class="form-label fs-6"><i class="fas fa-guitar fa-fw text-secondary me-1"></i>{% translate "What is it about?" %}</legend>
+            {% for asset in assets %}<div class="form-check"><input type="checkbox" class="form-check-input" name="asset" value="{{ asset.pk }}" id="{{ action.id }}-{{ asset.pk }}" checked><label class="form-check-label" for="{{ action.id }}-{{ asset.pk }}">{{ asset }}</label></div>{% endfor %}
+        </fieldset>
+    {% else %}
+        {% for asset in assets %}<input type="hidden" name="asset" value="{{ asset.pk }}">{% endfor %}
+    {% endif %}
+    {% include "partials/status_fields.html" %}
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+        <button type="button" class="btn btn-light" hx-get="{{ cancel_url }}" hx-target="closest {{ target }}" hx-swap="outerHTML"><i class="fas fa-times me-2"></i>{% translate "Cancel" %}</button>
+    </div>
+</form>
