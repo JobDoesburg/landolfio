@@ -14,6 +14,7 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.location import get_location_tree
 from inventory.models.location_check import LocationCheck
 from inventory.models.status_type import get_status_labels
+from inventory.numbers import shorten_registration
 from inventory_frontend.filters import with_current_status
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.mixins import StaffViewMixin
@@ -35,7 +36,7 @@ def get_assets_at(location, locations):
     assets = (
         get_assets_with_location()
         .filter(location__in=location.descendant_ids)
-        .select_related("category", "size")
+        .select_related("category", "collection", "size")
         .prefetch_related("attachments")
     )
     positions = {loc.pk: index for index, loc in enumerate(locations)}
@@ -134,7 +135,7 @@ def find_scanned_asset(code):
     )
     if tag:
         return tag.asset
-    return Asset.objects.filter(name__iexact=code).first()
+    return Asset.objects.filter(name__iexact=shorten_registration(code)).first()
 
 
 def get_check_result(check, location, locations):
@@ -144,7 +145,7 @@ def get_check_result(check, location, locations):
     def load(assets):
         assets = list(
             with_current_status(assets)
-            .select_related("category", "size")
+            .select_related("category", "collection", "size")
             .prefetch_related("attachments")
         )
         for asset in assets:

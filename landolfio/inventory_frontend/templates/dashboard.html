@@ -19,7 +19,7 @@
             <dt>{% translate "Location" %}</dt>
             <dd class="quick-links">{% for item in locations %}<a class="chip chip-plain" href="{% url 'inventory_frontend:location_detail' item.location.pk %}">{{ item.location.name }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
             <dt>{% translate "Collection" %}</dt>
-            <dd class="quick-links">{% for item in collections %}<a class="chip chip-plain" href="{{ list_url }}?collection={{ item.collection.pk|unlocalize }}">{{ item.collection }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            <dd class="quick-links">{% for item in collections %}<a class="chip chip-plain" href="{{ list_url }}?collection={{ item.collection.pk|unlocalize }}">{{ item.collection }} {% ownership_icon item.collection %}<span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
             {% if saved_views %}
                 <dt>{% translate "Saved views" %}</dt>
                 <dd class="quick-links">{% for view in saved_views %}<a class="chip chip-plain" href="{{ view.get_absolute_url }}"><i class="far fa-bookmark"></i>{{ view.name }}</a>{% endfor %}</dd>
@@ -36,7 +36,7 @@
                         <div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">
                             {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
                             <div class="flex-grow-1" style="min-width: 0">
-                                <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a>
+                                <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a> {% ownership_label asset.collection %}
                                 <span class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
                                 <div class="small text-secondary text-truncate">{% if item.contact %}<i class="fas fa-user me-1"></i>{{ item.contact }}{% if item.comments %} · {% endif %}{% endif %}{{ item.comments|truncatechars:80 }}</div>
                             </div>

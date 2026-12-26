@@ -8,7 +8,7 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
-from inventory.numbers import get_next_registration_number
+from inventory.numbers import get_next_registration_number, shorten_registration
 from inventory.services import change_status, review_photos
 from inventory_frontend.forms.fields import HTML5DateInput, LocationChoiceField
 
@@ -307,7 +307,7 @@ class RegistrationForm(forms.ModelForm):
     def clean_name(self):
         """A number of its own is not needed, then it gets the next one."""
         name = " ".join(self.cleaned_data["name"].split()).upper()
-        return name or get_next_registration_number()
+        return shorten_registration(name) or get_next_registration_number()
 
     @property
     def status(self):

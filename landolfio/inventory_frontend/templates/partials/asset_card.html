@@ -1,5 +1,5 @@
 {% load i18n inventory_tags %}
-<article class="asset-card" id="asset-{{ asset.pk }}" data-page="{{ page_obj.number }}">
+<article class="asset-card is-{{ asset.collection.ownership }}" id="asset-{{ asset.pk }}" data-page="{{ page_obj.number }}">
     <div class="asset-card-photo">
         {% include "partials/photo.html" with photo_class="" %}
         {% if asset.photos|length > 1 %}<span class="photo-count"><i class="fas fa-camera me-1"></i>{{ asset.photos|length }}</span>{% endif %}
@@ -7,13 +7,13 @@
     <label class="select-asset-label"><input type="checkbox" class="form-check-input select-asset" value="{{ asset.pk }}" data-name="{{ asset.name }}" aria-label="{% blocktranslate with name=asset.name %}Select {{ name }}{% endblocktranslate %}"></label>
     <div class="asset-card-body">
         <div>
-            <a class="asset-name" href="{% asset_url asset list_query %}">{{ asset.name }}</a>
+            <a class="asset-name" href="{% asset_url asset list_query %}">{{ asset.name }}</a> {% ownership_label asset.collection %}
             <div class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</div>
         </div>
         <div class="d-flex flex-wrap align-items-center gap-1">
             {% status_badge asset.current_status %}
             {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>{% endif %}
-            {% if asset.is_margin_asset %}<span class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</span>{% endif %}
+            {% if asset.is_margin_asset and asset.collection.commerce %}<span class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</span>{% endif %}
         </div>
         {% if asset.location %}
             <div class="small text-secondary"><i class="fas fa-location-dot me-1"></i>{{ asset.location }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}</div>

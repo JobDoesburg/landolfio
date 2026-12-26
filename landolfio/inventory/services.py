@@ -16,6 +16,7 @@ from inventory.models.asset import Asset, AssetStates
 from inventory.models.attachment import Attachment, attachments_directory_path
 from inventory.models.status_change import StatusChange
 from inventory.moneybird import MoneybirdAssetService
+from inventory.numbers import shorten_registration
 
 MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK = 3
 PHOTO_EXTENSIONS = {
@@ -40,7 +41,7 @@ def split_description(description: str) -> list[str]:
 def find_existing_asset_from_description(description: str) -> list[Asset]:
     if not description:
         return []
-    words = set(split_description(description))
+    words = set(split_description(shorten_registration(description)))
     words |= {word.upper() for word in words if re.search(r"\d", word)}
     return list(Asset.objects.filter(name__in=words))
 

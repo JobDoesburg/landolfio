@@ -30,6 +30,7 @@
                         <input class="form-check-input" type="checkbox" name="{{ facet.name }}" value="{{ option.value|unlocalize }}" {% if option.checked %}checked{% endif %}>
                         {% if option.color %}<span class="status-dot" style="background-color: {{ option.color }}"></span>{% endif %}
                         <span class="first-upper d-inline-block">{{ option.label }}</span>
+                        {% if option.collection %}{% ownership_icon option.collection %}{% endif %}
                         <span class="filter-count" id="count-{{ facet.name }}-{{ option.value|unlocalize }}">{{ option.count }}</span>
                     </label>
                 {% endfor %}

@@ -43,6 +43,7 @@ from inventory.models.location import get_location_tree
 from inventory.models.remarks import Remark
 from inventory.models.status_change import StatusChange
 from inventory.models.status_type import StatusType
+from inventory.numbers import shorten_registration
 from tickets.models import Ticket
 
 WARNINGS = {
@@ -283,7 +284,7 @@ class AssetFilter:
 
     @cached_property
     def query(self):
-        return self.params.get("q", "").strip()
+        return shorten_registration(self.params.get("q", "").strip())
 
     @cached_property
     def search_results(self):
@@ -557,6 +558,7 @@ class AssetFilter:
                             "label": str(obj),
                             "count": counts.get(obj.pk, 0),
                             "checked": obj.pk in selected,
+                            "collection": obj if name == "collection" else None,
                         }
                         for obj in objects
                     ],

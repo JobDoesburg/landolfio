@@ -5,6 +5,7 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.category import Category, Size
 from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
+from inventory.numbers import shorten_registration
 from inventory_frontend.filters import count_by_category, with_current_status
 from inventory_frontend.views.mixins import StaffViewMixin, is_partial
 
@@ -28,7 +29,7 @@ class InHouseView(StaffViewMixin, TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         categories = count_by_category(get_assets_in_house())
-        query = self.request.GET.get("q", "").strip()
+        query = shorten_registration(self.request.GET.get("q", "").strip())
         context["query"] = query
         context["categories"] = categories
         context["count"] = sum(item["count"] for item in categories)
@@ -65,7 +66,7 @@ class InHouseView(StaffViewMixin, TemplateView):
         assets = list(
             get_assets_in_house()
             .filter(**conditions)
-            .select_related("category", "size")
+            .select_related("category", "collection", "size")
             .order_by()
         )
         for asset in assets:

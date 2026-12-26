@@ -11,14 +11,14 @@
 {% block content %}
     {% include "partials/list_navigation.html" %}
 
-    <div class="panel mb-3">
+    <div class="panel asset-header is-{{ asset.collection.ownership }} mb-3">
         <div class="d-flex flex-wrap align-items-start gap-3">
             <div class="me-auto">
                 <h1 class="h3 mb-1">{{ asset.name }} <small class="text-secondary fs-6 fw-normal">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</small></h1>
                 {% if asset.description %}<div class="mb-1">{{ asset.description }}</div>{% endif %}
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     {% status_badge asset.current_status %}
-                    {% if not asset.collection.is_ours %}<span class="badge text-bg-light border"><i class="fas fa-user-tag me-1"></i>{% if asset.owner_name %}{% blocktranslate with owner=asset.owner_name %}of {{ owner }}{% endblocktranslate %}{% else %}{% translate "not ours" %}{% endif %}</span>{% endif %}
+                    {% if asset.owner_name and not asset.collection.is_ours %}{% blocktranslate asvar owner with owner=asset.owner_name %}Of {{ owner }}{% endblocktranslate %}{% ownership_label asset.collection owner %}{% else %}{% ownership_label asset.collection %}{% endif %}
                     {% if asset.status_since %}<span class="small text-secondary">{% blocktranslate with date=asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}</span>{% endif %}
                     {% if holder %}<span><i class="fas fa-user small text-secondary me-1"></i><a href="{% url 'inventory_frontend:list' %}?holder={{ holder.pk|unlocalize }}">{{ holder }}</a></span>{% endif %}
                     {% if asset.location %}<span><i class="fas fa-location-dot small text-secondary me-1"></i><a href="{% url 'inventory_frontend:location_detail' asset.location_id %}">{{ asset.location }}</a>{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}</span>{% elif location_allowed %}<span class="text-secondary small"><i class="fas fa-location-dot me-1"></i>{% translate "No location" %}</span>{% endif %}

@@ -9,18 +9,31 @@ MAX_WORDS_IN_ASSET_NAME = 4
 MAX_RECENT_NUMBERS = 40
 MAX_GAP_IN_SERIES = 100
 NUMBER = re.compile(r"(.*?)(\d+)(\D*)")
-REGISTRATION_PREFIX = "REGISTRATIE"
-PREFIXES_WITHOUT_SERIES = (REGISTRATION_PREFIX, "PLACEHOLDER")
+REGISTRATION_PREFIX = "R"
+REGISTRATION = re.compile(r"R(\d+)(-\S+)?", re.IGNORECASE)
+OLD_REGISTRATION = re.compile(r"\bregistratie[\s-]*(?=\d)", re.IGNORECASE)
+WITHOUT_SERIES = re.compile(r"R\d|PLACEHOLDER", re.IGNORECASE)
+
+
+def shorten_registration(text: str) -> str:
+    """Registrations used to be called REGISTRATIE127, which is R127 now."""
+    return OLD_REGISTRATION.sub(REGISTRATION_PREFIX, text)
 
 
 def normalize_asset_name(name: str) -> str:
-    return re.sub(r"[\W_]+", "", name.replace("/", "x")).lower()
+    name = shorten_registration(name).replace("/", "x")
+    return re.sub(r"[\W_]+", "", name).lower()
 
 
 def get_asset_numbers() -> dict[str, list]:
+    """The assets by number, where R92 is enough to find the registration R92-VJ09."""
     numbers = {}
     for pk, name in Asset.objects.order_by("name").values_list("pk", "name"):
         numbers.setdefault(normalize_asset_name(name), []).append(pk)
+        registration = REGISTRATION.fullmatch(name)
+        if registration and registration[2]:
+            short_name = f"{REGISTRATION_PREFIX}{registration[1]}"
+            numbers.setdefault(normalize_asset_name(short_name), []).append(pk)
     return numbers
 
 
@@ -36,7 +49,11 @@ def find_assets_by_number(text: str, numbers=None) -> tuple[list[Asset], list[st
 
     numbers = get_asset_numbers() if numbers is None else numbers
     found, unknown = [], []
-    for part in re.split(r"[,;:\r\n]+", text):
+    for part in re.split(r"[,;:\r\n]+", shorten_registration(text)):
+        whole = part.strip()
+        if REGISTRATION.fullmatch(whole) and normalize_asset_name(whole) in numbers:
+            found += numbers[normalize_asset_name(whole)]
+            continue
         words = re.findall(r"[^\W_][\w/]*", part)
         while words:
             size = _count_words_of_number(words, numbers)
@@ -100,7 +117,7 @@ def suggest_numbers(category, size=None, collection=None, taken=None, limit=3):
     series = []
     for name in names[:MAX_RECENT_NUMBERS]:
         parts = split_number(name)
-        if not parts or name.upper().startswith(PREFIXES_WITHOUT_SERIES):
+        if not parts or WITHOUT_SERIES.match(name):
             continue
         prefix, digits, suffix = parts
         for item in series:
@@ -135,6 +152,6 @@ def get_next_registration_number():
     numbers = [
         int(match[1])
         for name in names.values_list("name", flat=True)
-        if (match := re.match(rf"{REGISTRATION_PREFIX}\s*(\d+)", name, re.IGNORECASE))
+        if (match := REGISTRATION.fullmatch(name))
     ]
     return get_next_numbers(f"{REGISTRATION_PREFIX}{max(numbers, default=0) + 1}", 1)[0]

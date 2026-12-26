@@ -2676,12 +2676,9 @@ msgstr "Is het niet van ons, maar van iemand anders?"
 msgid "Then register it here."
 msgstr "Registreer het dan hier."
 
-msgid "not ours"
-msgstr "niet van ons"
-
 #, python-format
-msgid "of %(owner)s"
-msgstr "van %(owner)s"
+msgid "Of %(owner)s"
+msgstr "Van %(owner)s"
 
 msgid "Choose what it is first."
 msgstr "Kies eerst wat het is."
@@ -2807,6 +2804,12 @@ msgstr "Per locatie"
 
 msgid "Of others"
 msgstr "Van anderen"
+
+msgid "Business"
+msgstr "Zakelijk"
+
+msgid "Private"
+msgstr "Privé"
 
 msgid "after"
 msgstr "na"

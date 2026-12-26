@@ -21,7 +21,10 @@ from inventory_frontend.context_processors import (
 from inventory_frontend.filters import SORT_OPTIONS, WARNINGS, AssetFilter
 from inventory_frontend.models import SavedView
 from inventory_frontend.status_actions import get_bulk_action
-from inventory_frontend.templatetags.inventory_tags import get_status_types
+from inventory_frontend.templatetags.inventory_tags import (
+    get_ownership_label,
+    get_status_types,
+)
 from inventory_frontend.views.mixins import StaffViewMixin
 
 PAGE_SIZE = 60
@@ -261,7 +264,7 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
         assets = (
             get_asset_filter(request, params)
             .assets()
-            .select_related("category", "size")
+            .select_related("category", "collection", "size")
             .prefetch_related("attachments")[:8]
         )
         status_types = get_status_types(request)
@@ -285,6 +288,11 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
                         status.label if status else str(asset.current_status_display)
                     ),
                     "color": status.background_color if status else "#adb5bd",
+                    "ownership": (
+                        None
+                        if is_customer_mode(request)
+                        else get_ownership_label(asset.collection)
+                    ),
                     "photo": photo.thumbnail_url if photo else None,
                     "price": (
                         None

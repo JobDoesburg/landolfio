@@ -1,0 +1,44 @@
+.is-private {
+    --ownership: var(--app-private);
+    --ownership-soft: var(--app-private-soft);
+}
+
+.is-others {
+    --ownership: var(--app-others);
+    --ownership-soft: var(--app-others-soft);
+}
+
+.ownership-label {
+    align-items: center;
+    background: var(--ownership-soft);
+    border-radius: 0.35rem;
+    color: var(--ownership);
+    display: inline-flex;
+    font-size: 0.75rem;
+    font-weight: 600;
+    gap: 0.3rem;
+    line-height: 1.2;
+    padding: 0.15rem 0.45rem;
+    vertical-align: middle;
+}
+
+.ownership-label i {
+    font-size: 0.65rem;
+}
+
+.ownership-icon {
+    color: var(--ownership);
+    font-size: 0.75rem;
+}
+
+.asset-card.is-private,
+.asset-card.is-others,
+.asset-header.is-private,
+.asset-header.is-others {
+    border-left: 3px solid var(--ownership);
+}
+
+tr.is-private > td:first-child,
+tr.is-others > td:first-child {
+    box-shadow: inset 3px 0 0 var(--ownership);
+}

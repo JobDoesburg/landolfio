@@ -13,6 +13,7 @@ from django.utils.translation import gettext_lazy
 from django.views.generic import DetailView, FormView, ListView
 
 from inventory.models.asset import Asset, AssetStates
+from inventory.numbers import shorten_registration
 from inventory_frontend.filters import with_current_status
 from inventory_frontend.forms import (
     NewCustomerTicketForm,
@@ -113,7 +114,7 @@ def search_tickets(tickets, query):
             | Q(newcustomer__newrentalcustomer__instrument_numbers__icontains=word)
             | Q(
                 pk__in=Ticket.assets.through.objects.filter(
-                    asset__name__icontains=word
+                    asset__name__icontains=shorten_registration(word)
                 ).values("ticket")
             )
         )
@@ -223,7 +224,7 @@ class TicketDetailView(StaffViewMixin, DetailView):
         kind = get_kind(ticket)
         assets = list(
             with_current_status(Asset.objects.filter(tickets=ticket))
-            .select_related("category", "size")
+            .select_related("category", "collection", "size")
             .prefetch_related("attachments")
             .order_by("name")
         )

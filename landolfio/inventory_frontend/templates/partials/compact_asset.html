@@ -2,7 +2,7 @@
 <a class="compact-row" href="{% asset_url asset %}" {% if filter_text %}data-filter-text="{{ asset.name }} {{ asset.description }} {{ asset.owner_name }} {{ asset.category.name_singular }} {{ asset.size|default_if_none:'' }} {{ asset.location|default_if_none:'' }}"{% endif %}>
     {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
     <span class="compact-text">
-        <span><strong>{{ asset.name }}</strong>{% if asset.size and not hide_size %} <span class="ms-1">{{ asset.size }}</span>{% endif %}{% if show_category and asset.category %} <span class="small text-secondary">{{ asset.category.name_singular }}</span>{% endif %}</span>
+        <span><strong>{{ asset.name }}</strong>{% if asset.size and not hide_size %} <span class="ms-1">{{ asset.size }}</span>{% endif %}{% if show_category and asset.category %} <span class="small text-secondary">{{ asset.category.name_singular }}</span>{% endif %}{% if not hide_ownership %} {% ownership_label asset.collection %}{% endif %}</span>
         <span class="small text-secondary text-truncate">{% if show_location %}<i class="fas fa-location-dot me-1"></i>{{ asset.location|default_if_none:_("No location") }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}{% else %}{{ asset.category.name_singular }}{% if asset.location_nr %} · #{{ asset.location_nr }}{% endif %}{% endif %}</span>
         {% if asset.owner_name or asset.description %}<span class="small text-secondary text-truncate">{% if asset.owner_name %}<i class="fas fa-user-tag me-1"></i>{{ asset.owner_name }}{% if asset.description %} · {% endif %}{% endif %}{{ asset.description }}</span>{% endif %}
     </span>

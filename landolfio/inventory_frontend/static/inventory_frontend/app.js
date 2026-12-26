@@ -48,7 +48,13 @@
         row.setAttribute('role', 'option');
         if (showPhoto) row.append(renderSuggestionPhoto(suggestion));
         const text = element('div', 'flex-grow-1');
-        text.append(element('div', 'fw-semibold', suggestion.name));
+        const name = element('div', 'fw-semibold', suggestion.name);
+        if (suggestion.ownership) {
+            const label = element('span', `ownership-label is-${suggestion.ownership.kind} ms-2`);
+            label.append(element('i', `fas ${suggestion.ownership.icon}`), suggestion.ownership.label);
+            name.append(label);
+        }
+        text.append(name);
         if (suggestion.description) {
             text.append(element('div', 'small text-secondary', suggestion.description));
         }

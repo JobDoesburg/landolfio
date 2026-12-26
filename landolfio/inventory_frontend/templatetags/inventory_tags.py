@@ -7,9 +7,12 @@ from django.utils.html import format_html
 from django.utils.http import urlencode
 
 from inventory.models.asset import AssetStates
+from inventory.models.collection import Ownership
 from inventory.models.status_type import StatusType
 
 register = template.Library()
+
+OWNERSHIP_ICONS = {Ownership.PRIVATE: "fa-lock", Ownership.OTHERS: "fa-user-tag"}
 
 
 def get_status_types(request):
@@ -50,6 +53,42 @@ def status_name(context, slug):
         '</span><span class="first-upper d-inline-block">{}</span></span>',
         status_color(context, slug),
         label,
+    )
+
+
+def get_ownership_label(collection):
+    """How to mark instruments that are not of the business, or None if they are."""
+    ownership = collection.ownership
+    if ownership not in OWNERSHIP_ICONS:
+        return None
+    return {
+        "kind": ownership.value,
+        "label": str(ownership.label),
+        "icon": OWNERSHIP_ICONS[ownership],
+    }
+
+
+@register.simple_tag
+def ownership_label(collection, text=""):
+    """A subtle label for instruments that are private or of somebody else."""
+    label = get_ownership_label(collection)
+    if label is None:
+        return ""
+    return format_html(
+        '<span class="ownership-label is-{}"><i class="fas {}"></i>{}</span>',
+        label["kind"],
+        label["icon"],
+        text or label["label"],
+    )
+
+
+@register.simple_tag
+def ownership_icon(collection):
+    label = get_ownership_label(collection)
+    if label is None:
+        return ""
+    return format_html(
+        '<i class="fas {} ownership-icon is-{}"></i>', label["icon"], label["kind"]
     )
 
 

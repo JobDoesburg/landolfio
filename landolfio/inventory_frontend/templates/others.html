@@ -19,13 +19,13 @@
             {% if group.here %}
                 <details class="panel mb-3" open data-filter-group>
                     <summary><strong>{{ group.collection }}</strong> · {% translate "in house" %} <span class="filter-count" data-filter-count>{{ group.here|length }}</span></summary>
-                    <div class="compact-grid mt-3">{% for asset in group.here %}{% include "partials/compact_asset.html" with show_location=True show_category=True filter_text=True %}{% endfor %}</div>
+                    <div class="compact-grid mt-3">{% for asset in group.here %}{% include "partials/compact_asset.html" with show_location=True show_category=True filter_text=True hide_ownership=True %}{% endfor %}</div>
                 </details>
             {% endif %}
             {% if group.elsewhere %}
                 <details class="panel mb-3" data-filter-group>
                     <summary><strong>{{ group.collection }}</strong> · {% translate "not here, only registered" %} <span class="filter-count" data-filter-count>{{ group.elsewhere|length }}</span></summary>
-                    <div class="compact-grid mt-3">{% for asset in group.elsewhere %}{% include "partials/compact_asset.html" with show_category=True filter_text=True hide_unknown=True %}{% endfor %}</div>
+                    <div class="compact-grid mt-3">{% for asset in group.elsewhere %}{% include "partials/compact_asset.html" with show_category=True filter_text=True hide_ownership=True hide_unknown=True %}{% endfor %}</div>
                 </details>
             {% endif %}
         {% endfor %}

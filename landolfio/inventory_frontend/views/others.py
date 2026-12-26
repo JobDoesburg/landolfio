@@ -25,7 +25,7 @@ class OthersView(StaffViewMixin, TemplateView):
         assets = (
             with_current_status(Asset.objects.defer("moneybird_data", "raw_data"))
             .filter(collection__in=collections)
-            .select_related("category", "size", "location")
+            .select_related("category", "collection", "size", "location")
             .prefetch_related("attachments")
             .order_by("-created_at")
         )

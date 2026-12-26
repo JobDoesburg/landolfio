@@ -49,7 +49,7 @@ def get_recent_assets():
             Asset.objects.order_by("-updated_at").values("pk")[:RECENT_ASSET_COUNT],
         )
         for asset in Asset.objects.filter(pk__in=pks)
-        .select_related("category", "size")
+        .select_related("category", "collection", "size")
         .prefetch_related("attachments")
         .defer("moneybird_data", "raw_data")
     }
