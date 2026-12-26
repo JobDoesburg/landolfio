@@ -95,7 +95,7 @@ services:
       timeout: 5s
       retries: 5
       # Generous window: every Django container now runs `migrate` on boot
-      # (via entrypoint.sh) and only one acquires Django's advisory lock;
+      # (via entrypoint.sh) and only one acquires the lock of `migrate_once`;
       # the others block. With three services and a growing schema, cold
       # boot can take >60s.
       start_period: 180s

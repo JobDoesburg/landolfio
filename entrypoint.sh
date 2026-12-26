@@ -5,7 +5,7 @@
 #   - any argv → exec it (worker / scheduler / one-off command)
 set -e
 
-python manage.py migrate --noinput
+python manage.py migrate_once
 
 if [ "$#" -gt 0 ]; then
     exec "$@"
