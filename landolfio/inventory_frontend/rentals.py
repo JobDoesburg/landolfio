@@ -1,0 +1,247 @@
+import re
+from datetime import timedelta
+from urllib.parse import quote, urlencode
+
+import segno
+from django.conf import settings
+from django.db import transaction
+from django.db.models import Q
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.translation import gettext as _
+
+from accounting.models import Contact
+from inventory.models.asset import (
+    ISSUED_STATES,
+    STATES_WITH_LOCATION,
+    Asset,
+    AssetStates,
+)
+from inventory.models.location import Location
+from inventory.models.status_change import StatusChange
+from inventory.services import change_status, find_assets_by_number, get_asset_numbers
+from inventory_frontend.filters import with_current_status
+from inventory_frontend.status_actions import ARCHIVED_STATES
+from new_rental_customers.models import NewRentalCustomer
+
+LOCATIONS_KEY = "hand_out_locations"
+UNDO_PERIOD = timedelta(hours=12)
+RENTED_STATES = (AssetStates.ISSUED_RENT, AssetStates.ISSUED_LOAN)
+
+
+def get_open_renters(closed_since=None):
+    """
+    The registrations of renters that still have to be processed.
+
+    Together with those that were closed recently, so that nothing is skipped while
+    somebody scrolls through the list and processes registrations at the same time.
+    """
+    unprocessed = Q(closed=False)
+    if closed_since:
+        unprocessed |= Q(date_closed__gte=closed_since)
+    return NewRentalCustomer.objects.exclude(date_due__gt=timezone.localdate()).filter(
+        unprocessed
+    )
+
+
+def get_handed_out_assets():
+    """The assets that somebody took along, without a registration of the customer."""
+    registered = NewRentalCustomer.assets.through.objects.filter(
+        ticket__in=NewRentalCustomer.objects.filter(closed=False).values("pk")
+    )
+    return (
+        with_current_status(Asset.objects.all())
+        .filter(effective_status=AssetStates.ISSUED_UNPROCESSED)
+        .exclude(pk__in=registered.values("asset"))
+    )
+
+
+def get_latest_status_changes(assets):
+    """The last change of the status of each of these assets."""
+    changes = StatusChange.objects.filter(
+        asset__in=assets, new_status__isnull=False
+    ).order_by("status_date", "created_at")
+    return {change.asset_id: change for change in changes}
+
+
+def hand_out(assets, status_date, comments=""):
+    """
+    Record that a customer took along these assets, without knowing who it is yet.
+
+    Returns the locations where the assets were, to be able to undo this.
+    """
+    locations = {}
+    with transaction.atomic():
+        for asset in assets:
+            if asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments:
+                continue
+            if asset.location_id:
+                locations[str(asset.pk)] = [asset.location_id, asset.location_nr]
+            change_status(
+                asset, AssetStates.ISSUED_UNPROCESSED, status_date, comments=comments
+            )
+    return locations
+
+
+def get_undoable_changes(assets):
+    """The status changes of assets that were handed out not long ago."""
+    since = timezone.now() - UNDO_PERIOD
+    return {
+        pk: change
+        for pk, change in get_latest_status_changes(assets).items()
+        if change.new_status == AssetStates.ISSUED_UNPROCESSED
+        and change.created_at > since
+    }
+
+
+def undo_hand_out(assets, locations):
+    """Forget that these assets were handed out, and put them back where they were."""
+    undone = []
+    with transaction.atomic():
+        for pk, change in get_undoable_changes(assets).items():
+            change.delete()
+            asset = Asset.objects.get(pk=pk)
+            location, number = locations.get(str(asset.pk), (None, None))
+            if location and asset.current_status in STATES_WITH_LOCATION:
+                asset.location = Location.objects.filter(pk=location).first()
+                asset.location_nr = number if asset.location else None
+                asset.save()
+            undone.append(asset)
+    return undone
+
+
+def make_qr_code(url):
+    return segno.make(url, error="m", micro=False).svg_data_uri(border=0)
+
+
+def get_registration_url(assets=(), day=None):
+    """The form for the customer, in which we already filled in the instruments."""
+    url = settings.BASE_URL + reverse("new_rental_customers:new-rental-customer")
+    params = {}
+    if assets:
+        params["instruments"] = ",".join(asset.name for asset in assets)
+    if day:
+        params["date"] = day.isoformat()
+    return f"{url}?{urlencode(params, safe=',')}" if params else url
+
+
+def find_mobile_number(text):
+    """A Dutch mobile phone number in a note, in the way that WhatsApp wants it."""
+    digits = re.sub(r"[\s\-.()]", "", text or "")
+    match = re.search(r"(?<!\d)(?:\+31|0031|0)0?(6\d{8})(?!\d)", digits)
+    return f"31{match[1]}" if match else ""
+
+
+def get_sharing_options(assets):
+    """How the customer of these assets can get to the form."""
+    changes = get_latest_status_changes(assets).values()
+    day = max((change.status_date for change in changes), default=None)
+    url = get_registration_url(assets, day)
+    names = ", ".join(str(asset) for asset in assets)
+    text = _(
+        "Hello! You got this from us: %(names)s. Would you fill in your details here? "
+        "%(url)s Kind regards, VOF Doesburg"
+    ) % {"names": names, "url": url}
+    number = next(
+        filter(None, (find_mobile_number(change.comments) for change in changes)), ""
+    )
+    subject = _("Your instrument from VOF Doesburg")
+    return {
+        "url": url,
+        "qr": make_qr_code(url),
+        "whatsapp": f"https://wa.me/{number}?text={quote(text, safe='')}",
+        "mail": f"mailto:?subject={quote(subject)}&body={quote(text, safe='')}",
+    }
+
+
+def describe_renters(tickets):
+    """Add to each registration which assets it is about, and what to do with them."""
+    tickets = list(tickets)
+    numbers = get_asset_numbers()
+    found = {}
+    for ticket in tickets:
+        assets, unknown = find_assets_by_number(ticket.instrument_numbers, numbers)
+        linked = [asset.pk for asset in ticket.assets.all()]
+        found[ticket.pk] = linked or [asset.pk for asset in assets]
+        ticket.unknown_text = ", ".join(unknown) or (
+            "" if found[ticket.pk] else ticket.instrument_numbers
+        )
+    assets = (
+        with_current_status(Asset.objects.all())
+        .select_related("category", "size")
+        .defer("moneybird_data", "raw_data")
+        .in_bulk({pk for pks in found.values() for pk in pks})
+    )
+    contacts = Contact.objects.in_bulk(
+        {asset.latest_contact_id for asset in assets.values()} - {None}
+    )
+    for ticket in tickets:
+        ticket.received_on = (
+            ticket.date_received or timezone.localtime(ticket.date_created).date()
+        )
+        ticket.items = [
+            describe_rental(ticket, assets[pk], contacts) for pk in found[ticket.pk]
+        ]
+        ticket.to_rent = [item for item in ticket.items if item["kind"] == "to_rent"]
+    return tickets
+
+
+def describe_rental(ticket, asset, contacts):
+    """What the status of an asset means for the registration of a renter."""
+    status = asset.effective_status
+    since = asset.status_since
+    rented = status in RENTED_STATES
+    holder = contacts.get(asset.latest_contact_id) if status in ISSUED_STATES else None
+    if status in ARCHIVED_STATES:
+        kind = "archived"
+    elif rented and holder and holder.pk == ticket.contact_id:
+        kind = "rented"
+    elif status == AssetStates.ISSUED_UNPROCESSED or (rented and not holder):
+        kind = "to_rent"
+    elif since and (
+        since > ticket.received_on or holder and since == ticket.received_on
+    ):
+        kind = "changed_later"
+    else:
+        kind = "to_rent"
+    return {
+        "asset": asset,
+        "kind": kind,
+        "holder": holder,
+        "attention": kind in ("archived", "changed_later")
+        or bool(holder and holder.pk != ticket.contact_id),
+    }
+
+
+def confirm_rental(ticket, chosen=()):
+    """
+    Rent out the assets of a registration to the customer, and close the registration.
+
+    The chosen assets are always rented out. Otherwise it only concerns the assets of
+    which the status did not change after the customer received them.
+    """
+    if chosen:
+        ticket.assets.add(*chosen)
+        assets = list(chosen)
+    else:
+        assets = [item["asset"] for item in ticket.to_rent]
+        ticket.assets.add(*(item["asset"] for item in ticket.items))
+    changes = get_latest_status_changes(assets)
+    for asset in assets:
+        change = changes.get(asset.pk)
+        if change and change.new_status in RENTED_STATES and not change.contact_id:
+            change.contact = ticket.contact
+            change.save()
+            continue
+        change_status(
+            asset,
+            AssetStates.ISSUED_RENT,
+            (
+                max(ticket.received_on, change.status_date)
+                if change
+                else ticket.received_on
+            ),
+            contact=ticket.contact,
+        )
+    ticket.close()
+    return assets

@@ -1,11 +1,25 @@
 import logging
+import re
 
 from django.forms import Textarea, models
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models import Contact
 from new_customers.models import NewCustomer
-from new_customers.services import detect_duplicate_contact
+from new_customers.services import detect_duplicate_contact, get_changed_details
+
+AUTOCOMPLETE = {
+    "first_name": "given-name",
+    "last_name": "family-name",
+    "email": "email",
+    "phone": "tel",
+    "address_1": "address-line1",
+    "address_2": "address-line2",
+    "zip_code": "postal-code",
+    "city": "address-level2",
+    "company_name": "organization",
+    "country": "country",
+}
 
 
 class NewContactForm(models.ModelForm):
@@ -14,30 +28,46 @@ class NewContactForm(models.ModelForm):
         fields = [
             "first_name",
             "last_name",
-            "company_name",
+            "email",
+            "phone",
             "address_1",
-            "address_2",
             "zip_code",
             "city",
+            "company_name",
+            "address_2",
             "country",
-            "phone",
-            "email",
         ]
+
+    changed_details = {}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["first_name"].required = True
-        self.fields["last_name"].required = True
-        self.fields["company_name"].required = False
+        for name, field in self.fields.items():
+            field.required = name not in ("company_name", "address_2")
+            field.widget.attrs["autocomplete"] = AUTOCOMPLETE[name]
         self.fields["company_name"].help_text = _("Optional")
-        self.fields["address_1"].required = True
-        self.fields["address_2"].required = False
         self.fields["address_2"].help_text = _("Optional")
-        self.fields["zip_code"].required = True
-        self.fields["city"].required = True
-        self.fields["country"].required = True
-        self.fields["phone"].required = True
-        self.fields["email"].required = True
+        self.fields["address_1"].label = _("Street and house number")
+        self.fields["address_2"].label = _("Extra address line")
+        self.fields["zip_code"].widget.attrs["autocapitalize"] = "characters"
+        self.fields["phone"].widget.input_type = "tel"
+
+    @property
+    def has_optional_details(self):
+        """Whether one of the fields that are hidden at first needs attention."""
+        names = ("company_name", "address_2", "country")
+        return any(
+            self[name].errors
+            or (self[name].value() or "") != (self[name].initial or "")
+            for name in names
+        )
+
+    def clean(self):
+        data = super().clean()
+        for name, value in list(data.items()):
+            if re.search(r"://|www\.", str(value or ""), re.IGNORECASE):
+                self.add_error(name, _("This cannot contain a link."))
+        return data
 
     def save(self, commit=True):
         contact = super().save(commit=False)
@@ -46,7 +76,10 @@ class NewContactForm(models.ModelForm):
         existing_contact = detect_duplicate_contact(contact)
         if existing_contact is not None:
             logging.info(
-                f"Found existing contact while saving form, not creating a new one: {existing_contact}"
+                f"Found existing contact while saving form, not creating a new one: {existing_contact.pk}"
+            )
+            self.changed_details = get_changed_details(
+                existing_contact, self.cleaned_data
             )
             return existing_contact
 
@@ -63,8 +96,7 @@ class NewCustomerForm(models.ModelForm):
             "description",
         ]
         widgets = {
-            "description": Textarea(attrs={"rows": 4, "cols": 15}),
-            "asset_numbers": Textarea(attrs={"rows": 2, "cols": 15}),
+            "description": Textarea(attrs={"rows": 2}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -72,8 +104,9 @@ class NewCustomerForm(models.ModelForm):
         self.fields["wants_sepa_mandate"].initial = True
         self.fields["wants_sepa_mandate"].label = _("Pay by SEPA direct debit")
         self.fields["wants_sepa_mandate"].help_text = _(
-            "With direct debit, all invoices will automatically be collected from your bank account. You will receive "
-            "an email to confirm the mandate via your bank by transferring an amount of €0,15 right after submitting."
+            "All invoices are then collected from your bank account automatically. "
+            "After submitting you approve this through your own bank, by paying €0.15 "
+            "once."
         )
         self.fields["description"].label = _("Remarks")
-        self.fields["description"].help_text = _("Optional room for additional notes.")
+        self.fields["description"].help_text = _("Optional")

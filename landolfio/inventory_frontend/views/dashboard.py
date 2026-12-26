@@ -15,6 +15,7 @@ from inventory_frontend.filters import (
     with_current_status,
 )
 from inventory_frontend.models import SavedView
+from inventory_frontend.rentals import get_handed_out_assets, get_open_renters
 from inventory_frontend.views.locations import get_assets_with_location
 from inventory_frontend.views.tickets import get_open_tickets
 from inventory_frontend.views.mixins import StaffViewMixin
@@ -147,6 +148,8 @@ class DashboardView(StaffViewMixin, TemplateView):
             for warning in count_warnings()
             if warning["slug"] not in ("no_photos", "new_photos")
         ]
+        context["renter_count"] = get_open_renters().count()
+        context["handed_out_count"] = get_handed_out_assets().count()
         context["photo_check_count"] = get_photos_to_check().count()
         context["photo_count"] = (
             get_assets_needing_new_photos().count()

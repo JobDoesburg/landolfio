@@ -95,6 +95,8 @@ def get_quick_actions(asset):
 
     if asset.current_status in ARCHIVED_STATES:
         return [other]
+    if asset.current_status == AssetStates.ISSUED_UNPROCESSED:
+        return [rent, take_back, sell, other]
     if asset.current_status in ISSUED_STATES:
         return [take_back, sell, other]
     if asset.current_status in MAINTENANCE_STATES:

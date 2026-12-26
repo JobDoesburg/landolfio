@@ -104,6 +104,8 @@
             if (kind === 'asset') {
                 if (input.dataset.pick === 'add') {
                     addPicked(input, suggestion);
+                } else if (input.dataset.pick === 'fill') {
+                    input.value = suggestion.name;
                 } else if (input.dataset.pick === 'submit') {
                     input.value = suggestion.name;
                     input.form.requestSubmit();
@@ -184,6 +186,10 @@
         input.addEventListener('keydown', event => {
             if (event.key === 'Enter' && input.dataset.pick === 'add') {
                 event.preventDefault();
+                if (!input.value.trim() && 'enterSubmits' in input.dataset) {
+                    input.form.requestSubmit();
+                    return;
+                }
                 enterPressed = !box;
                 if (box) pickTyped();
                 return;
@@ -694,6 +700,13 @@
         });
         document.addEventListener('focusin', event => {
             if (event.target.matches('[data-select-all]')) event.target.select();
+        });
+        document.addEventListener('click', event => {
+            const button = event.target.closest('[data-copy]');
+            if (!button) return;
+            navigator.clipboard.writeText(button.dataset.copy).then(() => {
+                button.querySelector('span').textContent = button.dataset.copied;
+            });
         });
         document.addEventListener('change', event => {
             if (event.target.matches('[data-submit-on-change]')) event.target.form.requestSubmit();

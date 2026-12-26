@@ -1,0 +1,12 @@
+{% load i18n %}
+{% if ticket.changes %}
+    <form method="post" class="alert alert-warning" {% if process_url %}action="{{ process_url }}" hx-post="{{ process_url }}" hx-target="closest .rental" hx-swap="outerHTML"{% endif %}>
+        {% csrf_token %}
+        <div class="fw-semibold mb-1"><i class="fas fa-address-card me-2"></i>{% translate "The customer filled in something else than we know:" %}</div>
+        {% for change in ticket.changes %}<div><span class="first-upper d-inline-block">{{ change.label }}</span>: <s class="text-secondary">{{ change.old|default:"–" }}</s> <i class="fas fa-arrow-right small mx-1"></i><strong>{{ change.new|default:"–" }}</strong></div>{% endfor %}
+        <div class="d-flex flex-wrap gap-2 mt-2">
+            <button type="submit" class="btn btn-sm btn-light" name="action" value="accept_details"><i class="fas fa-check me-2"></i>{% translate "Take over" %}</button>
+            <button type="submit" class="btn btn-sm btn-light" name="action" value="reject_details"><i class="fas fa-times me-2"></i>{% translate "Do not take over" %}</button>
+        </div>
+    </form>
+{% endif %}

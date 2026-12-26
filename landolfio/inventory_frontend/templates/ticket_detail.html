@@ -91,6 +91,7 @@
         <div class="d-flex flex-column gap-3">
             <section class="panel">
                 <h2 class="panel-title"><i class="fas fa-address-card fa-fw text-secondary me-2"></i>{% translate "Contact details" %}</h2>
+                {% if is_customer and not ticket.closed %}{% include "partials/changed_details.html" %}{% endif %}
                 {% if ticket.contact %}
                     {% with contact=ticket.contact %}
                         <div class="fw-semibold">{{ contact }}</div>

@@ -1,0 +1,20 @@
+{% extends "email/email.txt" %}{% load i18n %}{% block content %}{% autoescape off %}{% blocktranslate with name=details.first_name %}Dear {{ name }},{% endblocktranslate %}
+
+{% translate "Thank you for your registration. This is what we received from you:" %}
+
+{% if assets %}{% translate "Instrument" %}: {% for asset in assets %}{{ asset.category.name_singular|default:""|capfirst }} {{ asset.name }}{% if asset.size %} ({{ asset.size }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+{% endif %}{% if obj.date_received %}{% translate "Received on" %}: {{ obj.date_received|date:"d-m-Y" }}
+{% endif %}{% translate "Name" %}: {{ details.first_name }} {{ details.last_name }}
+{% translate "Address" %}: {{ details.address_1 }}{% if details.address_2 %}, {{ details.address_2 }}{% endif %}, {{ details.zip_code }} {{ details.city }}
+{% translate "Phone" %}: {{ details.phone }}
+
+{% translate "Is something not right? Please let us know at" %} contact@vofdoesburg.nl.
+{% if mandate_url %}
+{% translate "You want to pay by direct debit. You approve this through your own bank, by paying €0.15 once. If you already did this, you do not have to do anything." %}
+{{ mandate_url }}
+{% translate "This link works for 14 days." %}
+{% elif obj.wants_sepa_mandate %}
+{% translate "We will contact you to arrange the direct debit." %}
+{% endif %}
+{% translate "Kind regards," %}
+VOF Doesburg{% endautoescape %}{% endblock %}

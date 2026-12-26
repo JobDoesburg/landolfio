@@ -1,0 +1,8 @@
+{% extends "email/email.txt" %}{% load i18n %}{% block content %}{% autoescape off %}{% blocktranslate with name=contact %}Dear {{ name }},{% endblocktranslate %}
+
+{% translate "You want to pay by direct debit. You approve this through your own bank, by paying €0.15 once. If you already did this, you do not have to do anything." %}
+{{ mandate_url }}
+{% translate "This link works for 14 days." %}
+
+{% translate "Kind regards," %}
+VOF Doesburg{% endautoescape %}{% endblock %}

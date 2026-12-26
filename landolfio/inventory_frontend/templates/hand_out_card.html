@@ -1,0 +1,45 @@
+{% load i18n static %}
+{% get_current_language as LANGUAGE_CODE %}
+<!doctype html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% translate "Card for customers" %} · Landolfio</title>
+    <style>
+        @page { margin: 10mm; size: A4; }
+        body { color: #2b2521; font-family: system-ui, sans-serif; margin: 0; }
+        .toolbar { padding: 1rem; }
+        .cards { display: grid; gap: 4mm; justify-content: center; }
+        .card { align-items: center; border: 0.2mm dashed #999; box-sizing: border-box; break-inside: avoid; display: flex; flex-direction: column; gap: 5mm; justify-content: center; padding: 10mm; text-align: center; }
+        .card h1 { font-size: 26pt; margin: 0; }
+        .card p { font-size: 15pt; margin: 0; }
+        .card small { font-size: 10pt; overflow-wrap: anywhere; }
+        .logo { height: 24mm; }
+        .qr { height: 80mm; width: 80mm; }
+        .large .card { height: 200mm; width: 145mm; }
+        .small { grid-template-columns: repeat(2, 90mm); }
+        .small .card { gap: 1.5mm; height: 64mm; padding: 3mm; width: 90mm; }
+        .small .card h1 { font-size: 12pt; }
+        .small .card p { font-size: 9pt; }
+        .small .card small { font-size: 6.5pt; }
+        .small .logo { display: none; }
+        .small .qr { height: 32mm; width: 32mm; }
+        @media print { .toolbar { display: none; } }
+    </style>
+</head>
+<body>
+    <div class="toolbar"><button type="button" onclick="window.print()">{% translate "Print" %}</button></div>
+    <div class="cards {% if small %}small{% else %}large{% endif %}">
+        {% for copy in copies %}
+            <div class="card">
+                <img class="logo" src="{% static 'img/logo.svg' %}" alt="">
+                <h1>{% translate "Did you get an instrument from us?" %}</h1>
+                <p>{% translate "Scan the code and fill in your details. Keep the number of the instrument at hand." %}</p>
+                <img class="qr" src="{{ qr }}" alt="">
+                <small>{{ url }}</small>
+            </div>
+        {% endfor %}
+    </div>
+</body>
+</html>

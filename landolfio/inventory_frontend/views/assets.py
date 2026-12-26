@@ -34,7 +34,7 @@ from inventory_frontend.filters import (
     with_current_status,
 )
 from inventory_frontend.forms import AssetForm, StatusChangeForm
-from inventory_frontend.status_actions import get_quick_actions
+from inventory_frontend.status_actions import ARCHIVED_STATES, get_quick_actions
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.lists import (
     AssetListView,
@@ -197,6 +197,13 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         context["location_allowed"] = asset.current_status in STATES_WITH_LOCATION
         context["timeline"] = get_timeline(asset)
         context["quick_actions"] = get_quick_actions(asset)
+        context["is_handed_out"] = (
+            asset.current_status == AssetStates.ISSUED_UNPROCESSED
+        )
+        context["can_hand_out"] = asset.current_status not in (
+            *ISSUED_STATES,
+            *ARCHIVED_STATES,
+        )
         context["today"] = date.today()
         context["upload_labels"] = get_upload_labels()
         context["scan_tags"] = asset.scantags.all()

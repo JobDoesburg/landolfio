@@ -1,0 +1,21 @@
+{% extends "email/email.html" %}{% load i18n %}
+
+{% block content %}
+    <p>{% blocktranslate with name=details.first_name %}Dear {{ name }},{% endblocktranslate %}</p>
+    <p>{% translate "Thank you for your registration. This is what we received from you:" %}</p>
+    <table style="font-size:15px; border-spacing:0;">
+        {% if assets %}<tr><td style="padding:3px 20px 3px 0; color:#6f665e; vertical-align:top;">{% translate "Instrument" %}</td><td>{% for asset in assets %}{{ asset.category.name_singular|default:""|capfirst }} {{ asset.name }}{% if asset.size %} ({{ asset.size }}){% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if obj.date_received %}<tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Received on" %}</td><td>{{ obj.date_received|date:"d-m-Y" }}</td></tr>{% endif %}
+        <tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Name" %}</td><td>{{ details.first_name }} {{ details.last_name }}</td></tr>
+        <tr><td style="padding:3px 20px 3px 0; color:#6f665e; vertical-align:top;">{% translate "Address" %}</td><td>{{ details.address_1 }}{% if details.address_2 %}<br>{{ details.address_2 }}{% endif %}<br>{{ details.zip_code }} {{ details.city }}</td></tr>
+        <tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Phone" %}</td><td>{{ details.phone }}</td></tr>
+    </table>
+    <p>{% translate "Is something not right? Please let us know at" %} <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a>.</p>
+    {% if mandate_url %}
+        <p><strong>{% translate "Approve the direct debit" %}</strong><br>{% translate "You want to pay by direct debit. You approve this through your own bank, by paying €0.15 once. If you already did this, you do not have to do anything." %}</p>
+        {% include "email/mandate-button.html" %}
+    {% elif obj.wants_sepa_mandate %}
+        <p>{% translate "We will contact you to arrange the direct debit." %}</p>
+    {% endif %}
+    <p>{% translate "Kind regards," %}<br>VOF Doesburg</p>
+{% endblock %}

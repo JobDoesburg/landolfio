@@ -8,7 +8,12 @@ from accounting.models.contact import Contact
 from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
 from inventory.models.location import Location, get_location_tree
 from inventory.models.status_type import get_status_labels
-from inventory.services import change_status, review_photos
+from inventory.services import (
+    change_status,
+    find_assets_by_number,
+    review_photos,
+)
+from inventory_frontend.status_actions import ARCHIVED_STATES
 from new_customers.models import NewCustomer
 from new_rental_customers.models import NewRentalCustomer
 from tickets.models import Ticket, TicketType
@@ -408,3 +413,47 @@ class NewRentalCustomerTicketForm(NewCustomerTicketForm):
             "affiliate_name": _("Received from"),
             "wants_reduced_liability": _("Wants reduced liability"),
         }
+
+
+class HandOutForm(forms.Form):
+    """Form to record which assets a customer took along."""
+
+    numbers = forms.CharField(required=False, max_length=200, label=_("Number"))
+    assets = forms.ModelMultipleChoiceField(
+        queryset=Asset.objects.select_related("category", "size"), required=False
+    )
+    comments = forms.CharField(
+        required=False,
+        max_length=200,
+        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
+        label=_("Name or phone number of the customer"),
+    )
+    status_date = forms.DateField(
+        widget=HTML5DateInput(attrs={"class": "form-control"}),
+        input_formats=["%Y-%m-%d"],
+        localize=False,
+        label=_("Date"),
+        initial=date.today,
+    )
+
+    def clean(self):
+        data = super().clean()
+        typed, unknown = find_assets_by_number(data.get("numbers", ""))
+        if unknown or (data.get("numbers") and not typed):
+            self.add_error(
+                "numbers",
+                _("We do not know this number: %(names)s")
+                % {"names": ", ".join(unknown) or data["numbers"]},
+            )
+        assets = list(dict.fromkeys([*(data.get("assets") or []), *typed]))
+        archived = [a.name for a in assets if a.current_status in ARCHIVED_STATES]
+        if archived:
+            self.add_error(
+                "numbers",
+                _("This was already sold or amortized: %(names)s")
+                % {"names": ", ".join(archived)},
+            )
+        if not assets and not self.errors:
+            self.add_error("numbers", _("Type the number of the instrument."))
+        data["handed_out"] = assets
+        return data

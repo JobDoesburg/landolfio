@@ -47,24 +47,9 @@ msgstr "Optioneel"
 msgid "Pay by SEPA direct debit"
 msgstr "Betalen via SEPA automatische incasso"
 
-#: new_customers/forms.py:75
-msgid ""
-"With direct debit, all invoices will automatically be collected from your "
-"bank account. You will receive an email to confirm the mandate via your bank "
-"by transferring an amount of €0,15 right after submitting."
-msgstr ""
-"Bij automatische incasso worden alle facturen automatisch van uw "
-"bankrekening afgeschreven. U ontvangt na het versturen van dit formulier "
-"direct een e-mail om via uw bank een mandaat af te geven. Hiervoor maakt u "
-"eenmalig €0,15 over ter bevestiging."
-
 #: new_customers/forms.py:78
 msgid "Remarks"
 msgstr "Opmerkingen"
-
-#: new_customers/forms.py:79
-msgid "Optional room for additional notes."
-msgstr "Optionele ruimte voor extra opmerkingen."
 
 #: new_customers/models.py:15
 msgid "Wants SEPA mandate"
@@ -86,34 +71,6 @@ msgstr "nieuwe klanten"
 #, python-brace-format
 msgid "New customer registration: {}"
 msgstr "Nieuwe huurder: {}"
-
-#: new_customers/templates/email/mandate_request_message.txt:1
-#, python-format
-msgid ""
-"Dear %(customer)s,\n"
-"\n"
-"You have indicated you want to pay your invoices using a direct debit "
-"mandate. This means that we will automatically collect the due amount from "
-"your bank account.\n"
-"\n"
-"In order to set up this direct debit mandate, please proceed by clicking the "
-"button below. You will pay a one-time amount of 15 cents to set up the "
-"mandate. This is used to confirm your bank account.\n"
-"\n"
-"You can cancel this mandate at any time by contacting us."
-msgstr ""
-"Beste %(customer)s,\n"
-"\n"
-"U heeft aangegeven dat u uw facturen wilt betalen met een automatische "
-"incassomachtiging. Dit betekent dat wij de openstaande bedragen automatisch "
-"van uw bankrekening afschrijven.\n"
-"\n"
-"Via de onderstaande knop kun je die machtiging afgeven. Je doet hiervoor een "
-"eenmalige betaling van 15 cent. Hiermee kunnen wij jouw rekeningnummer "
-"verifiëren.\n"
-"\n"
-"U kunt deze machtiging op elk moment opzeggen door contact met ons op te "
-"nemen."
 
 #: new_customers/templates/email/new-customer.html:5
 #: new_customers/templates/email/new-customer.txt:3
@@ -143,80 +100,9 @@ msgstr "Er zijn nu %(count)s onverwerkte aangemelde huurders."
 msgid "Submit"
 msgstr "Verstuur"
 
-#: new_customers/templates/register-customer-success-sepa.html:6
-#: new_customers/templates/register-customer-success.html:6
-msgid "Success - New customer"
-msgstr "Gelukt - Nieuwe huurder"
-
-#: new_customers/templates/register-customer-success-sepa.html:10
-msgid "Success!"
-msgstr "Gelukt!"
-
-#: new_customers/templates/register-customer-success-sepa.html:13
-msgid ""
-"Your registration has been received successfully. To complete the setup of "
-"automatic payments via SEPA direct debit, please click the button below to "
-"confirm your mandate."
-msgstr ""
-"We hebben uw gegevens ontvangen. Klik op de onderstaande knop om een SEPA "
-"machtiging voor automatische incasso af te geven."
-
-#: new_customers/templates/register-customer-success-sepa.html:20
-msgid "Sign SEPA Mandate"
-msgstr "Geef SEPA automatische incassomachtiging af"
-
-#: new_customers/templates/register-customer-success-sepa.html:24
-msgid ""
-"If you do not confirm your mandate, we will not be able to process automatic "
-"withdrawals from your account. If you have any questions, please contact us "
-"at <a href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-msgstr ""
-"Als u geen machtiging afgeeft, kunnen we geen automatische incasso "
-"uitvoeren. Neem bij vragen contact met ons op via <a "
-"href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-
-#: new_customers/templates/register-customer-success-sepa.html:31
-msgid ""
-"Your registration has been received successfully. We will contact you "
-"shortly to complete the setup of automatic payments via SEPA direct debit."
-msgstr ""
-"We geven uw gegevens ontvangen. Door omstandigheden is het momenteel echter "
-"niet mogelijk om een automatische incassomachtiging af te geven. We nemen "
-"hiervoor binnenkort contact met u op."
-
-#: new_customers/templates/register-customer-success-sepa.html:36
-#: new_customers/templates/register-customer-success.html:17
-#: new_customers/templates/register-customer.html:16
-msgid ""
-"If you have any questions, please contact us at <a "
-"href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-msgstr ""
-"Neem bij vragen contact met ons op via <a "
-"href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-
-#: new_customers/templates/register-customer-success.html:10
-msgid "Registration successful"
-msgstr "Aanmelding succesvol"
-
-#: new_customers/templates/register-customer-success.html:12
-msgid ""
-"We've successfully received your data. We will contact you as soon as "
-"possible."
-msgstr ""
-"We hebben uw gegevens ontvangen. We nemen zo spoedig mogelijk contact met u "
-"op."
-
 #: new_customers/templates/register-customer.html:9
 msgid "Register as customer"
 msgstr "Aanmelden als klant"
-
-#: new_customers/templates/register-customer.html:11
-msgid ""
-"Welcome to VOF Doesburg. Use the following form to provide us with your "
-"personal details."
-msgstr ""
-"Welkom bij VOF Doesburg. Gebruik onderstaand formulier om uw persoonlijke "
-"gegevens aan ons door te geven."
 
 #: new_customers/templates/register-customer.html:25
 msgid "Contact details"
@@ -229,6 +115,119 @@ msgstr "Extra"
 #: new_customers/views.py:50
 msgid "Something went wrong. Please contact us."
 msgstr "Er is iets misgegaan. Neem contact met ons op."
+
+msgid "Street and house number"
+msgstr "Straat en huisnummer"
+
+msgid "Extra address line"
+msgstr "Extra adresregel"
+
+msgid ""
+"All invoices are then collected from your bank account automatically. After "
+"submitting you approve this through your own bank, by paying €0.15 once."
+msgstr ""
+"Alle facturen worden dan automatisch van uw rekening afgeschreven. Na het "
+"versturen geeft u hiervoor toestemming via uw eigen bank, door eenmalig € "
+"0,15 te betalen."
+
+msgid "This cannot contain a link."
+msgstr "Hier mag geen link in staan."
+
+msgid "changed contact details"
+msgstr "gewijzigde contactgegevens"
+
+msgid "Filled in by a customer that was already known."
+msgstr "Ingevuld door een klant die al bekend was."
+
+msgid "Your registration at VOF Doesburg"
+msgstr "Uw aanmelding bij VOF Doesburg"
+
+msgid "Direct debit at VOF Doesburg"
+msgstr "Automatische incasso bij VOF Doesburg"
+
+msgid "Registration received"
+msgstr "Aanmelding ontvangen"
+
+msgid "Thank you, we have received everything"
+msgstr "Dank u wel, we hebben alles ontvangen"
+
+msgid "One more step: approve the direct debit"
+msgstr "Nog één stap: geef toestemming voor de automatische incasso"
+
+msgid ""
+"You do this through your own bank, by paying €0.15 once. After that your "
+"invoices are paid automatically."
+msgstr ""
+"Dit doet u via uw eigen bank, door eenmalig € 0,15 te betalen. Daarna worden "
+"uw facturen automatisch betaald."
+
+msgid "Approve through your bank"
+msgstr "Toestemming geven via uw bank"
+
+msgid "We will contact you to arrange the direct debit."
+msgstr "We nemen contact met u op om de automatische incasso te regelen."
+
+msgid "You do not have to do anything else. We will contact you."
+msgstr "U hoeft verder niets te doen. We nemen contact met u op."
+
+msgid ""
+"It also contains the button for your bank, so you can do that later too."
+msgstr "Daarin staat ook de knop voor uw bank, dus dat kan ook later."
+
+#, python-format
+msgid "We sent an overview to %(email)s."
+msgstr "We hebben een overzicht gestuurd naar %(email)s."
+
+msgid "Fill in your details, so we can arrange everything for you."
+msgstr "Vul uw gegevens in, dan regelen wij alles voor u."
+
+msgid "Something is not right yet. Look at the fields in red."
+msgstr "Er klopt nog iets niet. Kijk bij de rode velden."
+
+msgid "Your details"
+msgstr "Uw gegevens"
+
+msgid "Company, extra address line or another country"
+msgstr "Bedrijf, extra adresregel of ander land"
+
+msgid "Payment and remarks"
+msgstr "Betaling en opmerkingen"
+
+msgid "This link works for 14 days."
+msgstr "Deze link werkt 14 dagen."
+
+msgid ""
+"You want to pay by direct debit. You approve this through your own bank, by "
+"paying €0.15 once. If you already did this, you do not have to do anything."
+msgstr ""
+"U wilt betalen via automatische incasso. Hiervoor geeft u toestemming via uw "
+"eigen bank, door eenmalig € 0,15 te betalen. Heeft u dit al gedaan? Dan "
+"hoeft u niets te doen."
+
+msgid "Kind regards,"
+msgstr "Hartelijke groet,"
+
+#, python-format
+msgid "Dear %(name)s,"
+msgstr "Beste %(name)s,"
+
+msgid "Thank you for your registration. This is what we received from you:"
+msgstr "Dank u wel voor uw aanmelding. Dit hebben we van u ontvangen:"
+
+msgid "Instrument"
+msgstr "Instrument"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Phone"
+msgstr "Telefoon"
+
+msgid "Is something not right? Please let us know at"
+msgstr "Klopt er iets niet? Laat het ons weten via"
+
+msgid "Approve the direct debit"
+msgstr "Toestemming geven voor de automatische incasso"
 
 #~ msgid "Confirm your mandate"
 #~ msgstr "Bevestig uw mandaat"

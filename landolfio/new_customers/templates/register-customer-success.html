@@ -1,21 +1,25 @@
 {% extends "page.html" %}
-{% load i18n django_bootstrap5 static %}
-{% translate "Submit" as submit %}
+{% load i18n %}
 
-{% block title %}
-    {% blocktrans %}Success - New customer{% endblocktrans %} - {{ block.super }}
-{% endblock %}
+{% block title %}{% translate "Registration received" %} · {% endblock %}
 
 {% block header %}
-    <h2>{% blocktrans %}Registration successful{% endblocktrans %}</h2>
-    <p class="lead">
-        {% blocktrans trimmed %}
-            We've successfully received your data. We will contact you as soon as possible.
-        {% endblocktrans %}
-    </p>
-    <p class="lead">
-        {% blocktrans trimmed %}
-            If you have any questions, please contact us at <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a>.
-        {% endblocktrans %}
-    </p>
+    <h1><i class="fas fa-circle-check text-success me-2"></i>{% translate "Thank you, we have received everything" %}</h1>
+{% endblock %}
+
+{% block content %}
+    {% if registration.mandate_url %}
+        <section class="panel text-center">
+            <h2 class="h5">{% translate "One more step: approve the direct debit" %}</h2>
+            <p>{% translate "You do this through your own bank, by paying €0.15 once. After that your invoices are paid automatically." %}</p>
+            <a href="{{ registration.mandate_url }}" class="btn btn-primary btn-lg"><i class="fas fa-building-columns me-2"></i>{% translate "Approve through your bank" %}</a>
+        </section>
+    {% elif registration.wants_mandate %}
+        <section class="panel text-center">{% translate "We will contact you to arrange the direct debit." %}</section>
+    {% else %}
+        <section class="panel text-center">{% translate "You do not have to do anything else. We will contact you." %}</section>
+    {% endif %}
+    {% if registration.email %}
+        <p class="text-center text-secondary"><i class="fas fa-envelope-circle-check me-2"></i>{% blocktranslate with email=registration.email %}We sent an overview to {{ email }}.{% endblocktranslate %}{% if registration.mandate_url %} {% translate "It also contains the button for your bank, so you can do that later too." %}{% endif %}</p>
+    {% endif %}
 {% endblock %}

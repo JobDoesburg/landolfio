@@ -1,0 +1,64 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Hand out" %} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto rental-page">
+        {% include "partials/rental_tabs.html" with current="hand_out" %}
+        {% if done %}
+            <section class="panel text-center">
+                <h1 class="h4"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with names=done|join:", " %}Handed out: {{ names }}{% endblocktranslate %}</h1>
+                <p class="mb-3">{% translate "Let the customer scan this code with their phone, to fill in their details." %}</p>
+                <img class="hand-out-qr" src="{{ sharing.qr }}" alt="{% translate 'QR code of the form for the customer' %}">
+                <p class="text-secondary mt-3 mb-2">{% translate "Or send the form:" %}</p>
+                <div class="hand-out-options">
+                    <a class="btn btn-light" href="{{ sharing.whatsapp }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp me-2"></i>WhatsApp</a>
+                    <a class="btn btn-light" href="{{ sharing.mail }}"><i class="fas fa-envelope me-2"></i>{% translate "Email" %}</a>
+                    <button type="button" class="btn btn-light" data-copy="{{ sharing.url }}" data-copied="{% translate 'Copied' %}"><i class="fas fa-copy me-2"></i><span>{% translate "Copy link" %}</span></button>
+                    <a class="btn btn-light" href="{{ sharing.url }}" target="_blank"><i class="fas fa-pen me-2"></i>{% translate "Fill in here" %}</a>
+                </div>
+            </section>
+            <p class="text-secondary text-center my-3"><i class="fas fa-circle-info me-2"></i>{% translate "No time now? You can find this again under “To be processed”." %}</p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a class="btn btn-primary" href="{% url 'inventory_frontend:hand_out' %}"><i class="fas fa-hand-holding me-2"></i>{% translate "Hand out something else" %}</a>
+                {% if can_undo %}<form method="post" action="{% url 'inventory_frontend:hand_out' %}">
+                    {% csrf_token %}
+                    {% for asset in done %}<input type="hidden" name="assets" value="{{ asset.pk }}">{% endfor %}
+                    <button type="submit" class="btn btn-light" name="action" value="undo"><i class="fas fa-undo me-2"></i>{% translate "Undo" %}</button>
+                </form>{% endif %}
+            </div>
+        {% else %}
+            <form method="post" action="{% url 'inventory_frontend:hand_out' %}" class="panel">
+                {% csrf_token %}
+                <h1 class="h4 mb-3">{% translate "What does the customer take along?" %}</h1>
+                {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+                <div data-picker>
+                    <div class="position-relative"><input type="text" class="form-control form-control-lg {% if form.numbers.errors %}is-invalid{% endif %}" name="numbers" value="{{ form.numbers.value|default:'' }}" autocomplete="off" autocapitalize="characters" spellcheck="false" {% if not chosen_assets %}autofocus{% endif %} data-autocomplete="asset" data-pick="add" data-enter-submits placeholder="{% translate 'Type the number' %}" aria-label="{% translate 'Number of the instrument' %}"></div>
+                    {% for error in form.numbers.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    {% for error in form.assets.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="d-flex flex-wrap gap-2 mt-2" data-picked>{% for asset in chosen_assets %}{% include "partials/picked_asset.html" with pk=asset.pk name=asset.name %}{% endfor %}</div>
+                    <template>{% include "partials/picked_asset.html" with pk="" name="" %}</template>
+                </div>
+                <div class="row g-3 mt-0">
+                    <div class="col-sm-8">
+                        <label class="form-label" for="{{ form.comments.id_for_label }}"><i class="fas fa-user fa-fw text-secondary me-1"></i>{{ form.comments.label }}</label>
+                        {{ form.comments }}
+                        <div class="form-text">{% translate "Not required. It helps to remember later who has it." %}</div>
+                        {% for error in form.comments.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-4">
+                        <label class="form-label" for="{{ form.status_date.id_for_label }}"><i class="fas fa-calendar fa-fw text-secondary me-1"></i>{{ form.status_date.label }}</label>
+                        {{ form.status_date }}
+                        {% for error in form.status_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 mt-4"><i class="fas fa-hand-holding me-2"></i>{% translate "Hand out" %}</button>
+            </form>
+            <div class="d-flex flex-wrap justify-content-center mt-3">
+                <a class="btn btn-link" href="{% url 'inventory_frontend:hand_out_card' %}" target="_blank"><i class="fas fa-print me-2"></i>{% translate "Print a card for the counter" %}</a>
+                <a class="btn btn-link" href="{% url 'inventory_frontend:hand_out_card' %}?size=small" target="_blank"><i class="fas fa-print me-2"></i>{% translate "Print small cards for in the case" %}</a>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -1,7 +1,7 @@
-from django.forms import DateField, Textarea
+from django.forms import DateInput, TextInput
 from django.utils.translation import gettext_lazy as _
 
-from inventory.services import find_existing_asset_from_description
+from inventory.services import find_assets_by_number
 from new_customers.forms import NewCustomerForm
 from new_rental_customers.models import NewRentalCustomer
 
@@ -12,20 +12,33 @@ class NewRentalCustomerForm(NewCustomerForm):
         fields = [
             "instrument_numbers",
             "date_received",
-            "wants_reduced_liability",
             "affiliate_name",
+            "wants_reduced_liability",
         ] + NewCustomerForm.Meta.fields
         widgets = NewCustomerForm.Meta.widgets | {
-            "instrument_numbers": Textarea(attrs={"rows": 2, "cols": 15}),
+            "instrument_numbers": TextInput(
+                attrs={
+                    "autocomplete": "off",
+                    "autocapitalize": "characters",
+                    "spellcheck": "false",
+                }
+            ),
+            "date_received": DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["date_received"].label = _("Date received")
-        self.fields["date_received"].help_text = _(
-            "When did you receive the instruments?"
+        self.fields["instrument_numbers"].label = _("Number of the instrument")
+        self.fields["instrument_numbers"].help_text = _(
+            "The number is on the instrument or on its label. Did you also get a bow "
+            "or another instrument? Then put a comma in between."
         )
-        self.fields["date_received"].widget.input_type = "date"
+        self.fields["date_received"].label = _("Date received")
+        self.fields["affiliate_name"].label = _("Received from")
+        self.fields["affiliate_name"].help_text = _(
+            "Only if you got the instrument from your teacher or another contact "
+            "person."
+        )
         self.fields["wants_reduced_liability"].initial = False
         self.fields["wants_reduced_liability"].label = _("Request reduced liability")
         self.fields["wants_reduced_liability"].help_text = _(
@@ -33,20 +46,8 @@ class NewRentalCustomerForm(NewCustomerForm):
             "exception of bow hair, strings and bridges)."
         )
 
-        self.fields["affiliate_name"].label = _("Contact person")
-        self.fields["affiliate_name"].help_text = _(
-            "If you received the instruments from one of our affiliate contact persons, please enter their name here."
-        )
-        self.fields["instrument_numbers"].label = _("Instrument numbers")
-        self.fields["instrument_numbers"].help_text = _(
-            "Please enter the instrument numbers of the instruments you received from us, separated with a comma."
-        )
-
     def save(self, commit=True):
         instance = super().save(commit)
         if commit:
-            detected_assets = find_existing_asset_from_description(
-                instance.instrument_numbers
-            )
-            instance.assets.set(detected_assets, clear=True)
+            instance.assets.set(find_assets_by_number(instance.instrument_numbers)[0])
         return instance

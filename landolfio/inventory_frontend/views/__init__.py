@@ -44,6 +44,12 @@ from .tickets import (
     TicketRegisterView,
     TicketUpdateView,
 )
+from .rentals import (
+    HandOutCardView,
+    HandOutView,
+    RentalListView,
+    RentalProcessView,
+)
 from .workshop import WorkshopMoveView, WorkshopView
 
 __all__ = [
@@ -70,6 +76,8 @@ __all__ = [
     "ContactAutocompleteView",
     "CustomerModeView",
     "DashboardView",
+    "HandOutCardView",
+    "HandOutView",
     "InHouseView",
     "LabelsView",
     "ListPreferencesView",
@@ -83,6 +91,8 @@ __all__ = [
     "PhotoSessionView",
     "PropertyValueAutocompleteView",
     "PublicIndexView",
+    "RentalListView",
+    "RentalProcessView",
     "SavedViewCreateView",
     "SavedViewDeleteView",
     "TicketCreateView",

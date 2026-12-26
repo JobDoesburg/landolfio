@@ -27,6 +27,7 @@ from new_customers.models import NewCustomer
 from new_customers.views import NewCustomerRegistrationView
 from new_rental_customers.forms import NewRentalCustomerForm
 from new_rental_customers.models import NewRentalCustomer
+from new_rental_customers.services import get_initial_rental
 from tickets.models import Ticket
 
 MONEYBIRD_ERRORS = (Administration.Error, MoneybirdNotConfiguredError)
@@ -121,6 +122,15 @@ def search_tickets(tickets, query):
             condition |= Q(pk=int(number))
         tickets = tickets.filter(condition)
     return tickets
+
+
+def handle_changed_details(ticket, action):
+    """Take over the contact details that the customer filled in, or forget them."""
+    with transaction.atomic():
+        if action == "accept_details":
+            ticket.accept_changed_details()
+        else:
+            ticket.reject_changed_details()
 
 
 class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
@@ -262,6 +272,12 @@ class TicketDetailView(StaffViewMixin, DetailView):
                 self.postpone(request, ticket)
             elif action == "assign" and not ticket.closed:
                 self.assign(request, ticket)
+            elif action == "accept_details" and get_kind(ticket) != "other":
+                handle_changed_details(ticket, action)
+                messages.success(request, _("The contact details are changed."))
+            elif action == "reject_details" and get_kind(ticket) != "other":
+                handle_changed_details(ticket, action)
+                messages.success(request, _("The contact details stay the same."))
             elif action == "mandate_link" and get_kind(ticket) != "other":
                 return self.show_mandate_link(ticket)
         except MONEYBIRD_ERRORS as e:
@@ -381,6 +397,11 @@ class TicketRegisterView(StaffViewMixin, NewCustomerRegistrationView):
         if self.kind == "renter":
             return NewRentalCustomerForm
         return super().get_form_class()
+
+    def get_initial(self):
+        if self.kind == "renter":
+            return get_initial_rental(self.request.GET)
+        return super().get_initial()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

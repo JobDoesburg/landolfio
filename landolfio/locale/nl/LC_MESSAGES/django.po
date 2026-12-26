@@ -39,8 +39,7 @@ msgstr "Geen foto's"
 msgid "No price"
 msgstr "Geen prijs"
 
-#: inventory_frontend/filters.py:54
-#: inventory_frontend/templates/detail.html:22
+#: inventory_frontend/filters.py:54 inventory_frontend/templates/detail.html:22
 #: inventory_frontend/templates/detail.html:81
 #: inventory_frontend/templates/in_house.html:28
 #: inventory_frontend/templates/partials/selection_bar.html:46
@@ -374,8 +373,8 @@ msgstr "Margegoed"
 #: inventory_frontend/templates/asset_form.html:19
 msgid "Check if this is a used good subject to margin taxation"
 msgstr ""
-"Vink aan als dit een gebruikt goed is waarop de margeregeling van toepassing"
-" is."
+"Vink aan als dit een gebruikt goed is waarop de margeregeling van toepassing "
+"is."
 
 #: inventory_frontend/templates/asset_form.html:35
 #: inventory_frontend/templates/detail.html:165
@@ -874,8 +873,7 @@ msgid "Updating from Moneybird..."
 msgstr "Bijwerken vanuit Moneybird…"
 
 #: inventory_frontend/templates/partials/financial_panel.html:10
-msgid ""
-"This asset no longer exists on Moneybird, so the connection is removed."
+msgid "This asset no longer exists on Moneybird, so the connection is removed."
 msgstr ""
 "Dit eigendom bestaat niet meer op Moneybird. De koppeling is verwijderd."
 
@@ -971,8 +969,8 @@ msgstr "Desinvesteren"
 
 #: inventory_frontend/templates/partials/financial_panel.html:40
 msgid ""
-"For sold or privately withdrawn assets. Value will be marked as direct costs"
-" of income."
+"For sold or privately withdrawn assets. Value will be marked as direct costs "
+"of income."
 msgstr ""
 "Voor eigendommen die zijn verkocht of naar privé zijn gegaan. De boekwaarde "
 "wordt geboekt op het boekresultaat."
@@ -1086,8 +1084,8 @@ msgstr "Bewaren onder de naam"
 #: inventory_frontend/templates/partials/list_results.html:69
 msgid "Archived assets are not shown. Select an archived status to see them."
 msgstr ""
-"Gearchiveerde eigendommen worden niet getoond. Kies een gearchiveerde status"
-" om ze te zien."
+"Gearchiveerde eigendommen worden niet getoond. Kies een gearchiveerde status "
+"om ze te zien."
 
 #: inventory_frontend/templates/partials/list_results.html:75
 #, python-format
@@ -1568,8 +1566,8 @@ msgstr "%(name)s is verplaatst naar %(location)s."
 #: inventory_frontend/views/mixins.py:23
 #, python-format
 msgid ""
-"Added to the history, but the current status stays the same because there is"
-" a status change with a later date: %(names)s"
+"Added to the history, but the current status stays the same because there is "
+"a status change with a later date: %(names)s"
 msgstr ""
 "Toegevoegd aan de geschiedenis, maar de huidige status blijft hetzelfde "
 "omdat er een statuswijziging met een latere datum is: %(names)s"
@@ -1618,8 +1616,8 @@ msgstr "%(name)s is gekoppeld aan Moneybird."
 msgid ""
 "%(name)s is linked to Moneybird, but its details could not be retrieved yet."
 msgstr ""
-"%(name)s is gekoppeld aan Moneybird, maar de gegevens konden nog niet worden"
-" opgehaald."
+"%(name)s is gekoppeld aan Moneybird, maar de gegevens konden nog niet worden "
+"opgehaald."
 
 #: inventory_frontend/views/moneybird.py:129
 #, python-format
@@ -1730,8 +1728,7 @@ msgstr[1] "%(count)s eigendommen gevonden"
 
 #: inventory_frontend/templates/partials/in_house_results.html
 #, python-format
-msgid ""
-"Only the first %(shown)s are shown. Type more to search more precisely."
+msgid "Only the first %(shown)s are shown. Type more to search more precisely."
 msgstr ""
 "Alleen de eerste %(shown)s staan hier. Typ meer om preciezer te zoeken."
 
@@ -1904,8 +1901,12 @@ msgid "Not wanted"
 msgstr "Niet gewenst"
 
 #: inventory_frontend/templates/ticket_detail.html:55
-msgid "Send this link to the customer. They approve the direct debit through their own bank."
-msgstr "Stuur deze link naar de klant. Die keurt de automatische incasso goed via de eigen bank."
+msgid ""
+"Send this link to the customer. They approve the direct debit through their "
+"own bank."
+msgstr ""
+"Stuur deze link naar de klant. Die keurt de automatische incasso goed via de "
+"eigen bank."
 
 #: inventory_frontend/templates/ticket_detail.html:57
 msgid "Open the link"
@@ -2150,24 +2151,185 @@ msgstr "Opgeslagen: dit instrument heeft nieuwe foto's nodig."
 msgid "Saved: no new photos are needed."
 msgstr "Opgeslagen: er zijn geen nieuwe foto's nodig."
 
+msgid "Name or phone number of the customer"
+msgstr "Naam of telefoonnummer van de klant"
+
+msgid "Type the number of the instrument."
+msgstr "Typ het nummer van het instrument."
+
+#, python-format
+msgid "We do not know this number: %(names)s"
+msgstr "Dit nummer kennen we niet: %(names)s"
+
+#, python-format
+msgid "This was already sold or amortized: %(names)s"
+msgstr "Dit is al verkocht of afgeschreven: %(names)s"
+
+msgid "Hand out"
+msgstr "Meegeven"
+
+msgid "To be processed"
+msgstr "Te verwerken"
+
+msgid "Process new renters"
+msgstr "Nieuwe huurders verwerken"
+
+msgid "Handed out, no form yet"
+msgstr "Meegegeven, nog geen formulier"
+
+msgid "Send the form"
+msgstr "Formulier sturen"
+
+msgid "The contact details are changed."
+msgstr "De contactgegevens zijn aangepast."
+
+msgid "The contact details stay the same."
+msgstr "De contactgegevens blijven zoals ze waren."
+
+msgid "Any questions?"
+msgstr "Vragen?"
+
+msgid "Your instrument from VOF Doesburg"
+msgstr "Uw instrument van VOF Doesburg"
+
+#, python-format
+msgid ""
+"Hello! You got this from us: %(names)s. Would you fill in your details here? "
+"%(url)s Kind regards, VOF Doesburg"
+msgstr ""
+"Hallo! U heeft van ons meegekregen: %(names)s. Wilt u hier uw gegevens "
+"invullen? %(url)s Hartelijke groet, VOF Doesburg"
+
+msgid ""
+"Let the customer scan this code with their phone, to fill in their details."
+msgstr ""
+"Laat de klant deze code scannen met de telefoon, om de gegevens in te vullen."
+
+msgid "QR code of the form for the customer"
+msgstr "QR-code van het formulier voor de klant"
+
+msgid "Or send the form:"
+msgstr "Of stuur het formulier:"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Copied"
+msgstr "Gekopieerd"
+
+msgid "Copy link"
+msgstr "Link kopiëren"
+
+msgid "Fill in here"
+msgstr "Hier invullen"
+
+msgid "No time now? You can find this again under “To be processed”."
+msgstr "Nu geen tijd? Je vindt dit terug bij ‘Te verwerken’."
+
+msgid "Hand out something else"
+msgstr "Nog iets meegeven"
+
+msgid "What does the customer take along?"
+msgstr "Wat neemt de klant mee?"
+
+msgid "Not required. It helps to remember later who has it."
+msgstr "Niet verplicht. Zo weet je later nog wie het heeft."
+
+msgid "Print a card for the counter"
+msgstr "Kaart voor op de balie printen"
+
+msgid "Print small cards for in the case"
+msgstr "Kaartjes voor in de koffer printen"
+
+#, python-format
+msgid "Handed out: %(names)s"
+msgstr "Meegegeven: %(names)s"
+
+msgid "Card for customers"
+msgstr "Kaart voor klanten"
+
+msgid ""
+"Scan the code and fill in your details. Keep the number of the instrument at "
+"hand."
+msgstr ""
+"Scan de code en vul uw gegevens in. Houd het nummer van het instrument bij "
+"de hand."
+
+msgid "The customer filled in something else than we know:"
+msgstr "De klant vulde iets anders in dan wij hebben:"
+
+msgid "Take over"
+msgstr "Overnemen"
+
+msgid "Do not take over"
+msgstr "Niet overnemen"
+
+msgid "View ticket"
+msgstr "Ticket bekijken"
+
+msgid "Is already rented out to this customer"
+msgstr "Staat al op verhuurd aan deze klant"
+
+msgid "Correct, rented out"
+msgstr "Klopt, verhuurd"
+
+msgid "No contact"
+msgstr "Geen contact"
+
+#, python-format
+msgid "<strong>%(names)s</strong> is rented out to %(contact)s"
+msgstr "<strong>%(names)s</strong> is verhuurd aan %(contact)s"
+
+#, python-format
+msgid "The registration of %(contact)s is done"
+msgstr "De aanmelding van %(contact)s is afgerond"
+
+#, python-format
+msgid "received on %(date)s"
+msgstr "ontvangen op %(date)s"
+
+#, python-format
+msgid "from %(name)s"
+msgstr "via %(name)s"
+
+#, python-format
+msgid "The customer wrote “%(text)s”, but we do not know that."
+msgstr "De klant schreef ‘%(text)s’, maar dat kennen we niet."
+
+msgid "The customer took this along, but we do not have their details yet."
+msgstr "De klant heeft dit al mee, maar we hebben de gegevens nog niet."
+
+msgid "Fill in myself"
+msgstr "Zelf invullen"
+
+msgid "That did not work. Check your connection and try again."
+msgstr "Dat lukte niet. Controleer je verbinding en probeer het opnieuw."
+
+msgid "Everything has been processed."
+msgstr "Alles is verwerkt."
+
+#, python-format
+msgid "Undone. This is no longer handed out: %(names)s"
+msgstr "Ongedaan gemaakt. Dit is niet meer meegegeven: %(names)s"
+
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
 
 #~ msgid ""
-#~ "Scan the tags with the camera of your phone, or enter a name here. Scanned "
-#~ "tags are added to this stock check. Reopen this page after a break of more "
-#~ "than an hour."
+#~ "Scan the tags with the camera of your phone, or enter a name here. "
+#~ "Scanned tags are added to this stock check. Reopen this page after a "
+#~ "break of more than an hour."
 #~ msgstr ""
 #~ "Scan de labels met de camera van je telefoon, of vul hier een naam in. "
 #~ "Gescande labels tellen mee voor deze voorraadcontrole. Open deze pagina "
 #~ "opnieuw als je langer dan een uur pauze hebt gehad."
 
 #~ msgid ""
-#~ "Enter a name here. Tags that you scan with your phone are not added, because"
-#~ " somebody else started this stock check."
+#~ "Enter a name here. Tags that you scan with your phone are not added, "
+#~ "because somebody else started this stock check."
 #~ msgstr ""
-#~ "Vul hier een naam in. Labels die je met je telefoon scant tellen niet mee, "
-#~ "omdat iemand anders deze voorraadcontrole is gestart."
+#~ "Vul hier een naam in. Labels die je met je telefoon scant tellen niet "
+#~ "mee, omdat iemand anders deze voorraadcontrole is gestart."
 
 #~ msgid "Browse"
 #~ msgstr "kies ze zelf"
@@ -2228,7 +2390,8 @@ msgstr "Opgeslagen: er zijn geen nieuwe foto's nodig."
 
 #~ msgid "Dispose this asset with automatic value adjustment if needed."
 #~ msgstr ""
-#~ "Schrijf dit eigendom af met een automatische waardeverandering indien nodig."
+#~ "Schrijf dit eigendom af met een automatische waardeverandering indien "
+#~ "nodig."
 
 #~ msgid "Are you sure you want to dispose this asset as sold?"
 #~ msgstr "Weet je zeker dat je dit eigendom als verkocht wil afschrijven?"

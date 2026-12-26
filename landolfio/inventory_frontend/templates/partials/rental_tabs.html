@@ -1,0 +1,5 @@
+{% load i18n %}
+<nav class="ticket-states rental-tabs mb-3" aria-label="{% translate 'Hand out' %}">
+    <a class="{% if current == 'hand_out' %}active{% endif %}" {% if current == 'hand_out' %}aria-current="page"{% endif %} href="{% url 'inventory_frontend:hand_out' %}"><i class="fas fa-hand-holding"></i>{% translate "Hand out" %}</a>
+    <a class="{% if current == 'rentals' %}active{% endif %}" {% if current == 'rentals' %}aria-current="page"{% endif %} href="{% url 'inventory_frontend:rentals' %}"><i class="fas fa-inbox"></i><span>{% translate "To be processed" %} <span class="filter-count" id="to-process-count">{{ to_process_count }}</span></span></a>
+</nav>

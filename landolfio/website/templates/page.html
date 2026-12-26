@@ -1,13 +1,18 @@
 {% extends "base.html" %}
 {% load i18n django_bootstrap5 static %}
 
+{% block extrastyle %}<link href="{% static 'inventory_frontend/app.css' %}" rel="stylesheet">{% endblock %}
+
+{% block bodyclass %}app{% endblock %}
+
 {% block main %}
-    <div class="container pb-5">
-        <div class="py-5 text-center">
-            <img class="d-block mx-auto mb-4" src="{% static "img/logo.svg" %}" alt="" width="128" height="128">
+    <div class="customer-page">
+        <header class="customer-header">
+            <img src="{% static 'img/logo.svg' %}" alt="" width="72" height="72">
             {% block header %}{% endblock %}
-        </div>
+        </header>
         {% bootstrap_messages %}
         {% block content %}{% endblock %}
+        <p class="customer-contact"><i class="fas fa-envelope me-2"></i>{% translate "Any questions?" %} <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a></p>
     </div>
 {% endblock %}

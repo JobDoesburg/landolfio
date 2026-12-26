@@ -1,36 +1,52 @@
 {% extends "page.html" %}
 {% load i18n django_bootstrap5 static %}
 
-{% block title %}
-    {% blocktrans %}New customer{% endblocktrans %} - {{ block.super }}
-{% endblock %}
+{% block title %}{% translate "Register as customer" %} · {% endblock %}
 
 {% block header %}
-    <h2>{% blocktrans %}Register as customer{% endblocktrans %}</h2>
-    <p class="lead">
-        {% blocktrans trimmed %}
-            Welcome to VOF Doesburg. Use the following form to provide us with your personal details.
-        {% endblocktrans %}
-    </p>
-    <p class="lead">
-        {% blocktrans trimmed %}
-            If you have any questions, please contact us at <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a>.
-        {% endblocktrans %}
-    </p>
+    <h1>{% block heading %}{% translate "Register as customer" %}{% endblock %}</h1>
+    <p>{% block intro %}{% translate "Fill in your details, so we can arrange everything for you." %}{% endblock %}</p>
 {% endblock %}
 
 {% block content %}
-        <form method="post" class="form" enctype="multipart/form-data">
-            {% csrf_token %}
-            <h2 class="text-center">{% trans "Contact details" %}</h2>
-            {% bootstrap_form_errors contact %}
-            {% bootstrap_form contact %}
+    <form method="post" data-registration>
+        {% csrf_token %}
+        {% if form.errors or contact.errors %}<div class="alert alert-danger" role="alert"><i class="fas fa-circle-exclamation me-2"></i>{% translate "Something is not right yet. Look at the fields in red." %}</div>{% endif %}
+        {% bootstrap_form_errors contact type="non_fields" %}
+        {% bootstrap_form_errors form type="non_fields" %}
 
-            <h2 class="pt-3 text-center">{% trans "Extra" %}</h2>
-            {% bootstrap_form_errors form %}
-            {% bootstrap_form form %}
+        {% block instrument %}{% endblock %}
 
-            {% translate "Submit" as submit %}
-            {% bootstrap_button submit button_type="submit" button_class="btn-primary btn-lg mt-3 w-100" %}
-        </form>
+        <section class="panel">
+            <h2 class="panel-title"><i class="fas fa-address-card fa-fw text-secondary me-2"></i>{% translate "Your details" %}</h2>
+            <div class="row g-3">
+                <div class="col-sm-6">{% bootstrap_field contact.first_name placeholder="" wrapper_class="" %}</div>
+                <div class="col-sm-6">{% bootstrap_field contact.last_name placeholder="" wrapper_class="" %}</div>
+                <div class="col-sm-6">{% bootstrap_field contact.email placeholder="" wrapper_class="" %}</div>
+                <div class="col-sm-6">{% bootstrap_field contact.phone placeholder="" wrapper_class="" %}</div>
+                <div class="col-12">{% bootstrap_field contact.address_1 placeholder="" wrapper_class="" %}</div>
+                <div class="col-5 col-sm-4">{% bootstrap_field contact.zip_code placeholder="" wrapper_class="" %}</div>
+                <div class="col-7 col-sm-8">{% bootstrap_field contact.city placeholder="" wrapper_class="" %}</div>
+            </div>
+            <details class="more-fields" {% if contact.has_optional_details %}open{% endif %}>
+                <summary><i class="fas fa-plus me-2"></i>{% translate "Company, extra address line or another country" %}</summary>
+                <div class="row g-3 mt-0">
+                    <div class="col-12">{% bootstrap_field contact.company_name placeholder="" wrapper_class="" %}</div>
+                    <div class="col-sm-6">{% bootstrap_field contact.address_2 placeholder="" wrapper_class="" %}</div>
+                    <div class="col-sm-6">{% bootstrap_field contact.country placeholder="" wrapper_class="" %}</div>
+                </div>
+            </details>
+        </section>
+
+        <section class="panel">
+            <h2 class="panel-title"><i class="fas fa-file-signature fa-fw text-secondary me-2"></i>{% translate "Payment and remarks" %}</h2>
+            {% bootstrap_field form.wants_sepa_mandate %}
+            {% block wishes %}{% endblock %}
+            {% bootstrap_field form.description placeholder="" wrapper_class="" %}
+        </section>
+
+        <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-paper-plane me-2"></i>{% translate "Submit" %}</button>
+    </form>
 {% endblock %}
+
+{% block body_js %}<script src="{% static 'new_customers/registration.js' %}" defer></script>{% endblock %}

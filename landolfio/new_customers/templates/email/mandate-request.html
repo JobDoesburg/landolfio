@@ -1,0 +1,8 @@
+{% extends "email/email.html" %}{% load i18n %}
+
+{% block content %}
+    <p>{% blocktranslate with name=contact %}Dear {{ name }},{% endblocktranslate %}</p>
+    <p>{% translate "You want to pay by direct debit. You approve this through your own bank, by paying €0.15 once. If you already did this, you do not have to do anything." %}</p>
+    {% include "email/mandate-button.html" %}
+    <p>{% translate "Kind regards," %}<br>VOF Doesburg</p>
+{% endblock %}

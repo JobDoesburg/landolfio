@@ -34,10 +34,6 @@ msgstr "Nieuwe huurders"
 msgid "Date received"
 msgstr "Datum ontvangst"
 
-#: new_rental_customers/forms.py:26
-msgid "When did you receive the instruments?"
-msgstr "Wanneer heeft u de instrumenten ontvangen?"
-
 #: new_rental_customers/forms.py:30
 msgid "Request reduced liability"
 msgstr "Schaderisicoafkoopregeling aanvragen"
@@ -55,27 +51,6 @@ msgstr ""
 #: new_rental_customers/forms.py:36
 msgid "Contact person"
 msgstr "Contactpersoon"
-
-#: new_rental_customers/forms.py:38
-msgid ""
-"If you received the instruments from one of our affiliate contact persons, "
-"please enter their name here."
-msgstr ""
-"Als u de instrumenten heeft ontvangen van een van onze gelieerde "
-"contactpersonen (bijvoorbeeld uw docent), vul dan alstublieft hun naam hier "
-"in."
-
-#: new_rental_customers/forms.py:40
-msgid "Instrument numbers"
-msgstr "Instrumentnummers"
-
-#: new_rental_customers/forms.py:42
-msgid ""
-"Please enter the instrument numbers of the instruments you received from us, "
-"separated with a comma."
-msgstr ""
-"Vul de instrumentnummers in van de instrumenten die u van ons heeft "
-"ontvangen, gescheiden door een komma."
 
 #: new_rental_customers/models.py:16
 msgid "wants reduced liability"
@@ -104,34 +79,6 @@ msgstr "nieuwe huurder"
 #: new_rental_customers/models.py:50
 msgid "new rental customers"
 msgstr "nieuwe huurders"
-
-#: new_rental_customers/templates/email/mandate_request_message.txt:1
-#, python-format
-msgid ""
-"Dear %(customer)s,\n"
-"\n"
-"You have indicated you want to pay your invoices using a direct debit "
-"mandate. This means that we will automatically collect the due amount from "
-"your bank account.\n"
-"\n"
-"In order to set up this direct debit mandate, please proceed by clicking the "
-"button below. You will pay a one-time amount of 15 cents to set up the "
-"mandate. This is used to confirm your bank account.\n"
-"\n"
-"You can cancel this mandate at any time by contacting us."
-msgstr ""
-"Beste %(customer)s,\n"
-"\n"
-"U heeft aangegeven dat u uw facturen wilt betalen met een automatische "
-"incassomachtiging. Dit betekent dat wij de openstaande bedragen automatisch "
-"van uw bankrekening afschrijven.\n"
-"\n"
-"Via de onderstaande knop kun je die machtiging afgeven. Je doet hiervoor een "
-"eenmalige betaling van 15 cent. Hiermee kunnen wij jouw rekeningnummer "
-"verifiëren.\n"
-"\n"
-"U kunt deze machtiging op elk moment opzeggen door contact met ons op te "
-"nemen."
 
 #: new_rental_customers/templates/email/new-customer.html:5
 #: new_rental_customers/templates/email/new-customer.txt:3
@@ -163,34 +110,44 @@ msgstr "Nieuwe klant"
 msgid "Register as rental customer"
 msgstr "Aanmelden als huurder"
 
-#: new_rental_customers/templates/register-rental-customer.html:11
-msgid ""
-"Welcome to VOF Doesburg. Use the following form to provide us with your "
-"personal details, so we can send you a rental agreement as easy as possible."
-msgstr ""
-"Welkom bij VOF Doesburg. Gebruik onderstaand formulier om uw persoonlijke "
-"gegevens aan ons door te geven, zodat wij u zo gemakkelijk mogelijk een "
-"huurovereenkomst kunnen toesturen."
-
-#: new_rental_customers/templates/register-rental-customer.html:17
-msgid ""
-"If you have any questions, please contact us at <a "
-"href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-msgstr ""
-"Neem bij vragen contact met ons op via <a "
-"href=\"mailto:contact@vofdoesburg.nl\">contact@vofdoesburg.nl</a>."
-
 #: new_rental_customers/templates/register-rental-customer.html:26
 msgid "Contact details"
 msgstr "Contactgegevens"
 
-#: new_rental_customers/templates/register-rental-customer.html:30
-msgid "Rental details"
-msgstr "Huurgegevens"
-
 #: new_rental_customers/templates/register-rental-customer.html:34
 msgid "Submit"
 msgstr "Verstuur"
+
+msgid ""
+"The number is on the instrument or on its label. Did you also get a bow or "
+"another instrument? Then put a comma in between."
+msgstr ""
+"Het nummer staat op het instrument of op het label. Heeft u ook een "
+"strijkstok of nog een instrument meegekregen? Zet er dan een komma tussen."
+
+msgid ""
+"Only if you got the instrument from your teacher or another contact person."
+msgstr ""
+"Alleen invullen als u het instrument via uw docent of een andere "
+"contactpersoon kreeg."
+
+msgid "Did you get an instrument from us?"
+msgstr "Instrument van ons meegekregen?"
+
+msgid ""
+"Fill in your details, so we can arrange the rental agreement. It takes about "
+"two minutes."
+msgstr ""
+"Vul uw gegevens in, dan regelen wij de huurovereenkomst. Het kost ongeveer "
+"twee minuten."
+
+msgid "Your instrument"
+msgstr "Uw instrument"
+
+msgid ""
+"We do not know this number. Is it right? You can also just submit the form."
+msgstr ""
+"kennen we niet. Klopt het nummer? U kunt het formulier ook gewoon versturen."
 
 #~ msgid "(Re)send SEPA mandate request"
 #~ msgstr "Verstuur nieuw SEPA mandaat verzoek"

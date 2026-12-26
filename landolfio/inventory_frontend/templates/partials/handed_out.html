@@ -1,0 +1,9 @@
+{% load i18n inventory_tags %}
+<div class="handed-out" id="handed-out-{{ asset.pk }}">
+    <div class="me-auto">
+        <a class="fw-semibold" href="{% asset_url asset %}">{{ asset.name }}</a> <span class="text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
+        <div class="small text-secondary">{% if asset.status_since %}{% blocktranslate with date=asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}{% endif %}{% if asset.note %} · <i class="fas fa-comment me-1"></i>{{ asset.note }}{% endif %}</div>
+    </div>
+    <a class="btn btn-light" href="{% url 'inventory_frontend:hand_out' %}?done={{ asset.pk }}"><i class="fas fa-paper-plane me-2"></i>{% translate "Send the form" %}</a>
+    <a class="btn btn-light" href="{% url 'inventory_frontend:ticket_register' 'renter' %}?instruments={{ asset.name|urlencode }}{% if asset.status_since %}&amp;date={{ asset.status_since|date:'Y-m-d' }}{% endif %}"><i class="fas fa-pen me-2"></i>{% translate "Fill in myself" %}</a>
+</div>

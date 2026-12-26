@@ -2,6 +2,7 @@ from django.conf import settings
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from accounting.models import Contact
 from moneybird.administration import MoneybirdNotConfiguredError
 from tickets.models import Ticket, TicketType
 
@@ -17,6 +18,36 @@ class NewCustomer(Ticket):
     sepa_mandate_sent = models.BooleanField(
         default=False, verbose_name=_("SEPA mandate request was sent")
     )
+    changed_details = models.JSONField(
+        default=dict,
+        blank=True,
+        verbose_name=_("changed contact details"),
+        help_text=_("Filled in by a customer that was already known."),
+    )
+
+    @property
+    def changes(self):
+        """The changed contact details, next to what we know now."""
+        return [
+            {
+                "label": Contact._meta.get_field(field).verbose_name,
+                "old": str(getattr(self.contact, field) or ""),
+                "new": value,
+            }
+            for field, value in self.changed_details.items()
+        ]
+
+    def accept_changed_details(self):
+        """Take over the changed details, also on Moneybird."""
+        for field, value in self.changed_details.items():
+            setattr(self.contact, field, value)
+        self.contact.save()
+        self.changed_details = {}
+        self.save()
+
+    def reject_changed_details(self):
+        self.changed_details = {}
+        self.save()
 
     def save(
         self, force_insert=False, force_update=False, using=None, update_fields=None

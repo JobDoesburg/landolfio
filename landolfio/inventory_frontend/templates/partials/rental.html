@@ -1,0 +1,58 @@
+{% load i18n l10n inventory_tags %}
+{% url 'inventory_frontend:rental_process' ticket.pk as process_url %}
+<article class="panel rental" id="ticket-{{ ticket.pk|unlocalize }}" data-page="{{ page_number|default:1 }}">
+    {% if ticket.closed %}
+        <div class="d-flex flex-wrap align-items-center gap-2" role="status">
+            <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{% if rented %}{% blocktranslate with names=rented|join:", " contact=ticket.contact %}<strong>{{ names }}</strong> is rented out to {{ contact }}{% endblocktranslate %}{% else %}{% blocktranslate with contact=ticket.contact %}The registration of {{ contact }} is done{% endblocktranslate %}{% endif %}</div>
+            {% if ticket.contact.moneybird_id %}<a class="btn btn-light" href="{{ ticket.contact.moneybird_url }}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-2"></i>{% translate "View on Moneybird" %}</a>{% endif %}
+            <a class="btn btn-light" href="{{ ticket.get_absolute_url }}"><i class="fas fa-ticket me-2"></i>{% translate "View ticket" %}</a>
+        </div>
+        {% for asset in rented %}<div id="handed-out-{{ asset.pk }}" hx-swap-oob="delete"></div>{% endfor %}
+        {% if counts %}{% for name, count in counts.items %}<span class="filter-count" id="{{ name }}-count" hx-swap-oob="true">{{ count }}</span>{% endfor %}{% endif %}
+    {% else %}
+        {% if error %}<div class="alert alert-danger mb-3" role="alert">{{ error }}</div>{% endif %}
+        <div class="rental-columns">
+            <div>
+                <h3 class="h6 mb-1"><a href="{{ ticket.get_absolute_url }}">{{ ticket.contact|default:_("No contact") }}</a></h3>
+                {% with contact=ticket.contact %}
+                    <div class="small">
+                        {% if contact.address_1 %}{{ contact.address_1 }}{% if contact.address_2 %}, {{ contact.address_2 }}{% endif %}, {{ contact.zip_code|default_if_none:"" }} {{ contact.city|default_if_none:"" }}<br>{% endif %}
+                        {% if contact.phone %}<a class="me-3" href="tel:{{ contact.phone }}"><i class="fas fa-phone me-1"></i>{{ contact.phone }}</a>{% endif %}
+                        {% if contact.email %}<a class="text-break" href="mailto:{{ contact.email }}"><i class="fas fa-envelope me-1"></i>{{ contact.email }}</a>{% endif %}
+                    </div>
+                {% endwith %}
+                <div class="small text-secondary mt-1">{% blocktranslate with date=ticket.received_on|date:"d-m-Y" %}received on {{ date }}{% endblocktranslate %}{% if ticket.affiliate_name %} · {% blocktranslate with name=ticket.affiliate_name %}from {{ name }}{% endblocktranslate %}{% endif %}</div>
+                {% if ticket.wants_reduced_liability or ticket.wants_sepa_mandate %}
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        {% if ticket.wants_reduced_liability %}<span class="chip chip-plain"><i class="fas fa-shield-halved"></i>{% translate "Reduced liability" %}</span>{% endif %}
+                        {% if ticket.wants_sepa_mandate %}<span class="chip chip-plain"><i class="fas fa-building-columns"></i>{% translate "Direct debit" %}</span>{% endif %}
+                    </div>
+                {% endif %}
+                {% if ticket.description %}<div class="small mt-2"><i class="fas fa-comment text-secondary me-1"></i>{{ ticket.description|linebreaksbr }}</div>{% endif %}
+            </div>
+            <div>
+                {% for item in ticket.items %}
+                    <div class="mb-2">
+                        <a class="fw-semibold" href="{% asset_url item.asset %}">{{ item.asset.name }}</a> <span class="text-secondary">{{ item.asset.category.name_singular }}{% if item.asset.size %} · {{ item.asset.size }}{% endif %}</span>
+                        <div class="small {% if item.attention %}text-danger{% else %}text-secondary{% endif %}">
+                            {% if item.kind == "rented" %}<i class="fas fa-circle-check text-success me-1"></i>{% translate "Is already rented out to this customer" %}
+                            {% else %}{% if item.attention %}<i class="fas fa-triangle-exclamation me-1"></i>{% endif %}{% status_name item.asset.effective_status %}{% if item.asset.status_since %} {% blocktranslate with date=item.asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}{% endif %}{% if item.holder %} · {{ item.holder }}{% endif %}{% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                {% if ticket.unknown_text %}<div class="small text-danger mb-2"><i class="fas fa-circle-question me-1"></i>{% blocktranslate with text=ticket.unknown_text %}The customer wrote “{{ text }}”, but we do not know that.{% endblocktranslate %}</div>{% endif %}
+                {% if ticket.contact %}
+                    <form method="post" action="{{ process_url }}" hx-post="{{ process_url }}" hx-target="closest .rental" hx-swap="outerHTML" hx-disabled-elt="find button">
+                        {% csrf_token %}
+                        {% if not ticket.items %}<div class="position-relative mb-2"><input type="text" class="form-control" name="numbers" required autocomplete="off" autocapitalize="characters" spellcheck="false" data-autocomplete="asset" data-pick="fill" placeholder="{% translate 'Type the number' %}" aria-label="{% translate 'Number of the instrument' %}"></div>{% endif %}
+                        {% if ticket.to_rent or not ticket.items %}<button type="submit" class="btn btn-primary w-100" name="action" value="confirm"><i class="fas fa-check me-2"></i>{% translate "Correct, rented out" %}</button>
+                        {% else %}<button type="submit" class="btn btn-light w-100" name="action" value="close"><i class="fas fa-check me-2"></i>{% translate "Done, close ticket" %}</button>{% endif %}
+                    </form>
+                {% else %}
+                    <a class="btn btn-light w-100" href="{{ ticket.get_absolute_url }}"><i class="fas fa-ticket me-2"></i>{% translate "View ticket" %}</a>
+                {% endif %}
+            </div>
+        </div>
+        {% if ticket.changes %}<div class="mt-3">{% include "partials/changed_details.html" %}</div>{% endif %}
+    {% endif %}
+</article>
