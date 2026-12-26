@@ -532,7 +532,7 @@ class OverviewPagesTest(FrontendTestCase):
             [("Violins", 3), ("Cellos", 1)],
         )
 
-    def test_bows_follow_their_instruments(self):
+    def test_bows_stand_next_to_their_instruments(self):
         Category.objects.all().delete()
         for name in ("Cellostok", "Dwarsfluit", "Viool", "Cello", "Vioolstok"):
             category = Category.objects.create(name=name, name_singular=name)
@@ -552,9 +552,19 @@ class OverviewPagesTest(FrontendTestCase):
             ],
         )
         self.assertContains(response, 'class="browse-family"', count=3)
+        self.assertContains(response, 'class="browse-card"', count=5)
         response = self.client.get(self.url("list"))
         options = response.context["filter"].facets[0]["options"]
-        self.assertEqual([option["depth"] for option in options], [0, 1, 0, 0, 1])
+        self.assertEqual(
+            [option["label"] for option in options],
+            ["Cello", "Cellostok", "Dwarsfluit", "Viool", "Vioolstok"],
+        )
+        self.assertFalse([option for option in options if "depth" in option])
+        cello = Category.objects.get(name="Cello")
+        for name in ("list", "in_house"):
+            response = self.client.get(self.url(name), {"category": cello.pk})
+            self.assertContains(response, "Cello-1")
+            self.assertNotContains(response, "Cellostok-1")
 
     def test_in_house_category_and_size(self):
         self.create_assets_in_house()

@@ -563,16 +563,12 @@ class AssetFilter:
                 }
             )
 
-        families = get_families().values()
         simple(
             "category",
             _("Category"),
-            [category for family in families for category in family],
+            [category for family in get_families().values() for category in family],
             self.categories,
         )
-        bows = {category.pk for family in families for category in family[1:]}
-        for option in options[-1]["options"]:
-            option["depth"] = int(option["value"] in bows)
         simple("size", _("Size"), Size.objects.all(), self.sizes)
 
         status_counts = self._counts("status", "effective_status")
