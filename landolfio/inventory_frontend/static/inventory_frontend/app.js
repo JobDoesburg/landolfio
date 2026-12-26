@@ -31,21 +31,22 @@
 
     /* Autocomplete */
 
+    function renderSuggestionPhoto(suggestion) {
+        if (suggestion.photo) {
+            const image = element('img', 'suggestion-photo');
+            image.src = suggestion.photo;
+            image.alt = '';
+            return image;
+        }
+        const placeholder = element('span', 'suggestion-photo photo-placeholder');
+        placeholder.append(element('i', 'fas fa-image'));
+        return placeholder;
+    }
+
     function renderSuggestion(suggestion, showPhoto) {
         const row = element('div', 'suggestion');
         row.setAttribute('role', 'option');
-        if (showPhoto) {
-            if (suggestion.photo) {
-                const image = element('img', 'suggestion-photo');
-                image.src = suggestion.photo;
-                image.alt = '';
-                row.append(image);
-            } else {
-                const placeholder = element('span', 'suggestion-photo photo-placeholder');
-                placeholder.append(element('i', 'fas fa-image'));
-                row.append(placeholder);
-            }
-        }
+        if (showPhoto) row.append(renderSuggestionPhoto(suggestion));
         const text = element('div', 'flex-grow-1');
         text.append(element('div', 'fw-semibold', suggestion.name));
         if (suggestion.description) {
@@ -71,7 +72,22 @@
         const chip = picker.querySelector('template').content.cloneNode(true);
         chip.querySelector('[data-name]').textContent = suggestion.name;
         chip.querySelector('input').value = suggestion.id;
+        const photo = chip.querySelector('[data-photo]');
+        if (photo) photo.append(renderSuggestionPhoto(suggestion));
+        const description = chip.querySelector('[data-description]');
+        if (description) {
+            description.textContent = [suggestion.description, suggestion.status].filter(Boolean).join(' · ');
+        }
         list.append(chip);
+        updatePicker(picker);
+    }
+
+    function updatePicker(picker) {
+        const count = picker.querySelectorAll('[data-picked] input').length;
+        const input = picker.querySelector('[data-next-placeholder]');
+        if (input) input.placeholder = count ? input.dataset.nextPlaceholder : input.dataset.placeholder;
+        const counter = picker.closest('form').querySelector('[data-picked-count]');
+        if (counter) counter.textContent = count ? ` (${count})` : '';
     }
 
     function initAutocomplete(input) {
@@ -91,6 +107,7 @@
         let timeout = null;
         let requestId = 0;
         let enterPressed = false;
+        let withoutResults = null;
 
         function close() {
             if (box) box.remove();
@@ -141,6 +158,10 @@
 
         function show(results) {
             close();
+            withoutResults = results.length ? null : input.value;
+            if (!results.length && enterPressed && 'enterSubmits' in input.dataset) {
+                input.form.requestSubmit();
+            }
             if (!results.length || document.activeElement !== input) return;
             suggestions = results;
             box = element('div', 'suggestions');
@@ -186,7 +207,7 @@
         input.addEventListener('keydown', event => {
             if (event.key === 'Enter' && input.dataset.pick === 'add') {
                 event.preventDefault();
-                if (!input.value.trim() && 'enterSubmits' in input.dataset) {
+                if ('enterSubmits' in input.dataset && (!input.value.trim() || input.value === withoutResults)) {
                     input.form.requestSubmit();
                     return;
                 }
@@ -696,7 +717,10 @@
         onSettle(() => init(document));
         document.addEventListener('click', event => {
             const button = event.target.closest('[data-unpick]');
-            if (button) button.parentElement.remove();
+            if (!button) return;
+            const picker = button.closest('[data-picker]');
+            button.parentElement.remove();
+            updatePicker(picker);
         });
         document.addEventListener('focusin', event => {
             if (event.target.matches('[data-select-all]')) event.target.select();

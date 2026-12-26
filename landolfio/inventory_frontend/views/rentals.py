@@ -25,6 +25,7 @@ from inventory_frontend.rentals import (
     get_registration_url,
     get_sharing_options,
     get_undoable_changes,
+    group_handed_out,
     hand_out,
     make_qr_code,
     undo_hand_out,
@@ -68,7 +69,20 @@ class HandOutView(StaffViewMixin, FormView):
 
     def get_initial(self):
         assets = Asset.objects.filter(name__in=self.request.GET.getlist("asset"))
-        return {"assets": list(assets)}
+        initial = {"assets": list(assets.select_related("category", "size"))}
+        for change in get_latest_status_changes(self.get_earlier()).values():
+            initial |= {"comments": change.comments, "status_date": change.status_date}
+        return initial
+
+    def get_earlier(self):
+        """What this customer already took along."""
+        is_post = self.request.method == "POST"
+        params = self.request.POST if is_post else self.request.GET
+        return [
+            asset
+            for asset in get_assets(params.getlist("with"))
+            if asset.current_status == AssetStates.ISSUED_UNPROCESSED
+        ]
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -79,6 +93,7 @@ class HandOutView(StaffViewMixin, FormView):
             context["sharing"] = get_sharing_options(done)
             context["can_undo"] = len(get_undoable_changes(done)) == len(done)
             return context
+        context["earlier"] = self.get_earlier()
         form = context["form"]
         context["chosen_assets"] = (
             get_assets(form.data.getlist("assets"))
@@ -95,7 +110,10 @@ class HandOutView(StaffViewMixin, FormView):
     def form_valid(self, form):
         data = form.cleaned_data
         assets = data["handed_out"]
-        locations = hand_out(assets, data["status_date"], data["comments"].strip())
+        earlier = self.get_earlier()
+        locations = hand_out(
+            assets, data["status_date"], data["comments"].strip(), earlier
+        )
         self.request.session[LOCATIONS_KEY] = (
             self.request.session.get(LOCATIONS_KEY, {}) | locations
         )
@@ -107,9 +125,10 @@ class HandOutView(StaffViewMixin, FormView):
         outdated = [asset for asset in assets if asset not in done]
         if outdated:
             warn_about_later_status(self.request, outdated)
-        if not done:
+        pks = dict.fromkeys(asset.pk for asset in [*earlier, *done])
+        if not pks:
             return redirect("inventory_frontend:hand_out")
-        query = urlencode({"done": [asset.pk for asset in done]}, doseq=True)
+        query = urlencode({"done": list(pks)}, doseq=True)
         return redirect(f"{reverse('inventory_frontend:hand_out')}?{query}")
 
     def undo(self, request):
@@ -173,11 +192,8 @@ class RentalListView(EndlessListMixin, StaffViewMixin, ListView):
             .defer("moneybird_data", "raw_data")
             .order_by("-status_since", "name")
         )
-        changes = get_latest_status_changes(handed_out)
-        for asset in handed_out:
-            change = changes.get(asset.pk)
-            asset.note = change.comments if change else ""
-        context["handed_out"] = handed_out
+        context["handed_out"] = group_handed_out(handed_out)
+        context["handed_out_count"] = len(handed_out)
         context["renter_count"] = context["paginator"].count
         context["to_process_count"] = context["renter_count"] + len(handed_out)
         return context

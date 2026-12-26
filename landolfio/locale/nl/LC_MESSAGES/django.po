@@ -2226,8 +2226,33 @@ msgstr "Hier invullen"
 msgid "No time now? You can find this again under “To be processed”."
 msgstr "Nu geen tijd? Je vindt dit terug bij ‘Te verwerken’."
 
-msgid "Hand out something else"
-msgstr "Nog iets meegeven"
+msgid "Next customer"
+msgstr "Volgende klant"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "Something else for this customer"
+msgstr "Nog iets voor deze klant"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "What else does the customer take along?"
+msgstr "Wat neemt de klant nog meer mee?"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "Take off the list"
+msgstr "Weghalen"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "Type the next number"
+msgstr "Typ het volgende nummer"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "Does the customer also take along a bow? Then type that number next."
+msgstr "Neemt de klant ook een strijkstok mee? Typ dat nummer er meteen achteraan."
+
+#: inventory_frontend/templates/hand_out.html
+#, python-format
+msgid "Already handed out: %(names)s"
+msgstr "Al meegegeven: %(names)s"
 
 msgid "What does the customer take along?"
 msgstr "Wat neemt de klant mee?"

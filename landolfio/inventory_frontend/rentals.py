@@ -64,22 +64,47 @@ def get_latest_status_changes(assets):
     return {change.asset_id: change for change in changes}
 
 
-def hand_out(assets, status_date, comments=""):
+def group_handed_out(assets):
+    """The assets that were handed out together, because the same customer has them."""
+    changes = get_latest_status_changes(assets)
+    groups = {}
+    for asset in assets:
+        change = changes.get(asset.pk)
+        key = (change.created_at, change.status_date) if change else asset.pk
+        group = groups.setdefault(key, {"assets": [], "note": ""})
+        group["assets"].append(asset)
+        group["note"] = group["note"] or (change.comments if change else "")
+    return list(groups.values())
+
+
+def hand_out(assets, status_date, comments="", earlier=()):
     """
     Record that a customer took along these assets, without knowing who it is yet.
+
+    The customer may have taken along other assets earlier. All changes get the same
+    time, to know later which assets belong together.
 
     Returns the locations where the assets were, to be able to undo this.
     """
     locations = {}
     with transaction.atomic():
+        changes = list(get_undoable_changes([*earlier, *assets]).values())
         for asset in assets:
             if asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments:
                 continue
             if asset.location_id:
                 locations[str(asset.pk)] = [asset.location_id, asset.location_nr]
-            change_status(
-                asset, AssetStates.ISSUED_UNPROCESSED, status_date, comments=comments
+            changes.append(
+                change_status(
+                    asset,
+                    AssetStates.ISSUED_UNPROCESSED,
+                    status_date,
+                    comments=comments,
+                )
             )
+        StatusChange.objects.filter(pk__in=[change.pk for change in changes]).update(
+            created_at=timezone.now()
+        )
     return locations
 
 

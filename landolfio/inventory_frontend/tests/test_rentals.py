@@ -97,6 +97,38 @@ class HandOutTest(RentalTestCase):
         self.client.post(url, {"action": "undo", "assets": [self.violin.pk]})
         self.assertEqual(self.get_status(self.violin), "issued_unprocessed")
 
+    def test_several_instruments_for_one_customer(self):
+        bow, other = self.create_asset("B1"), self.create_asset("V9")
+        response = self.hand_out(assets=[self.violin.pk, bow.pk], comments="Robert")
+        response = self.client.get(response.url)
+        self.assertContains(response, "instruments=V1,B1")
+        self.hand_out(numbers="v9")
+
+        url = self.url("hand_out")
+        earlier = [self.violin.pk, bow.pk]
+        response = self.client.get(url, {"with": earlier})
+        self.assertEqual(response.context["earlier"], [self.violin, bow])
+        self.assertEqual(response.context["form"].initial["comments"], "Robert")
+        response = self.hand_out(**{"with": earlier}, numbers="c2", comments="Robert")
+        self.assertEqual(
+            self.client.get(response.url).context["done"],
+            [self.violin, bow, self.cello],
+        )
+
+        response = self.client.get(self.url("rentals"))
+        self.assertEqual(response.context["handed_out_count"], 4)
+        self.assertCountEqual(
+            [
+                ({asset.name for asset in group["assets"]}, group["note"])
+                for group in response.context["handed_out"]
+            ],
+            [({"V1", "B1", "C2"}, "Robert"), ({"V9"}, "")],
+        )
+        self.assertContains(response, "instruments=B1,C2,V1&amp;date=")
+        self.client.post(url, {"action": "undo", "assets": [*earlier, self.cello.pk]})
+        self.assertEqual(self.get_status(self.cello), "available")
+        self.assertEqual(self.get_status(other), "issued_unprocessed")
+
     def test_mistakes(self):
         sold = self.create_asset("S3", status="sold")
         for data in (
@@ -184,7 +216,10 @@ class ProcessRentalTest(RentalTestCase):
         self.create_renter(date_due=self.today + timedelta(days=1))
         self.create_renter(closed=True)
         response = self.client.get(self.url("rentals"))
-        self.assertEqual(response.context["handed_out"], [self.violin])
+        self.assertEqual(
+            [group["assets"] for group in response.context["handed_out"]],
+            [[self.violin]],
+        )
         self.assertContains(response, "Piet")
         self.assertContains(response, "zz9")
         self.assertEqual(response.context["renter_count"], 2)

@@ -445,7 +445,11 @@ class HandOutForm(forms.Form):
                 _("We do not know this number: %(names)s")
                 % {"names": ", ".join(unknown) or data["numbers"]},
             )
-        assets = list(dict.fromkeys([*(data.get("assets") or []), *typed]))
+        order = self.data.getlist("assets")
+        picked = sorted(
+            data.get("assets") or [], key=lambda asset: order.index(str(asset.pk))
+        )
+        assets = list(dict.fromkeys([*picked, *typed]))
         archived = [a.name for a in assets if a.current_status in ARCHIVED_STATES]
         if archived:
             self.add_error(

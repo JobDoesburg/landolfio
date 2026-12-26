@@ -1,9 +1,11 @@
 {% load i18n inventory_tags %}
-<div class="handed-out" id="handed-out-{{ asset.pk }}">
+{% with first=group.assets.0 %}
+<div class="handed-out">
     <div class="me-auto">
-        <a class="fw-semibold" href="{% asset_url asset %}">{{ asset.name }}</a> <span class="text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
-        <div class="small text-secondary">{% if asset.status_since %}{% blocktranslate with date=asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}{% endif %}{% if asset.note %} · <i class="fas fa-comment me-1"></i>{{ asset.note }}{% endif %}</div>
+        {% for asset in group.assets %}<div id="handed-out-{{ asset.pk }}"><a class="fw-semibold" href="{% asset_url asset %}">{{ asset.name }}</a> <span class="text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span></div>{% endfor %}
+        <div class="small text-secondary">{% if first.status_since %}{% blocktranslate with date=first.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}{% endif %}{% if group.note %} · <i class="fas fa-comment me-1"></i>{{ group.note }}{% endif %}</div>
     </div>
-    <a class="btn btn-light" href="{% url 'inventory_frontend:hand_out' %}?done={{ asset.pk }}"><i class="fas fa-paper-plane me-2"></i>{% translate "Send the form" %}</a>
-    <a class="btn btn-light" href="{% url 'inventory_frontend:ticket_register' 'renter' %}?instruments={{ asset.name|urlencode }}{% if asset.status_since %}&amp;date={{ asset.status_since|date:'Y-m-d' }}{% endif %}"><i class="fas fa-pen me-2"></i>{% translate "Fill in myself" %}</a>
+    <a class="btn btn-light" href="{% url 'inventory_frontend:hand_out' %}?{% for asset in group.assets %}{% if not forloop.first %}&amp;{% endif %}done={{ asset.pk }}{% endfor %}"><i class="fas fa-paper-plane me-2"></i>{% translate "Send the form" %}</a>
+    <a class="btn btn-light" href="{% url 'inventory_frontend:ticket_register' 'renter' %}?instruments={% for asset in group.assets %}{% if not forloop.first %},{% endif %}{{ asset.name|urlencode }}{% endfor %}{% if first.status_since %}&amp;date={{ first.status_since|date:'Y-m-d' }}{% endif %}"><i class="fas fa-pen me-2"></i>{% translate "Fill in myself" %}</a>
 </div>
+{% endwith %}
