@@ -218,7 +218,7 @@ def warning_condition(warning):
             | Q(moneybird_data__sources=None)
         )
     if warning == "no_photos":
-        return ~Exists(get_photos(asset=OuterRef("pk")))
+        return ~Q(pk__in=get_photos().values("asset"))
     if warning == "new_photos":
         return Q(new_photos_needed_since__isnull=False) & ~Exists(
             get_photos(

@@ -78,7 +78,7 @@ def get_assets_needing_new_photos():
 def get_new_assets_without_photos():
     return (
         get_assets_in_house()
-        .filter(warning_condition("no_photos"), ~warning_condition("new_photos"))
+        .filter(warning_condition("no_photos"), new_photos_needed_since__isnull=True)
         .order_by(F("created_at").desc(), "name")
     )
 

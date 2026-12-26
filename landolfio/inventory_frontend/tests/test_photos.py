@@ -202,6 +202,18 @@ class PhotoFlowTest(FrontendTestCase):
         self._review(rented, "not_needed")
         self.assertEqual(self.get_names({"warning": "new_photos"}), [])
 
+    def test_asset_without_photos_is_listed_once(self):
+        asset = Asset.objects.get(name="V1")
+        self.assertEqual(self._get_todo(), ([], [], ["V1"]))
+        self._review(asset, "new")
+        self.assertEqual(self._get_todo(), ([], ["V1"], []))
+        self.assertEqual(self.get_names({"warning": "no_photos"}), ["V1"])
+        Attachment.objects.create(asset=asset, attachment="manual.pdf")
+        self.assertEqual(self.get_names({"warning": "no_photos"}), ["V1"])
+        Attachment.objects.create(asset=asset, attachment="photo.jpg")
+        self.assertEqual(self.get_names({"warning": "no_photos"}), [])
+        self.assertEqual(self._get_todo(), ([], [], []))
+
     def test_choose_when_taking_back(self):
         for photos, expected in (
             ("good", ([], [], ["V1"])),
