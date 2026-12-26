@@ -1,0 +1,36 @@
+{% load i18n %}
+<div class="upload-status" id="upload-status" role="status" hidden
+     data-idle="{% translate 'Every photo is saved right away.' %}"
+     data-saving-one="{% translate 'Being saved…' %}"
+     data-saving="{% translate 'Being saved… # of # done' %}"
+     data-saved="{% translate 'Everything is saved (#)' %}"
+     data-failed="{% translate 'Not saved yet: #' %}"
+     data-kept="{% translate 'They are kept safely on this device, and it is tried again automatically.' %}"
+     data-keep-open="{% translate 'Keep this page open, and it is tried again automatically.' %}"
+     data-offline="{% translate 'There is no internet connection.' %}"
+     data-few-seconds-left="{% translate 'a few seconds left' %}"
+     data-seconds-left="{% translate 'about # seconds left' %}"
+     data-minute-left="{% translate 'about 1 minute left' %}"
+     data-minutes-left="{% translate 'about # minutes left' %}"
+     data-tile-waiting="{% translate 'Waiting' %}"
+     data-tile-saved="{% translate 'Saved' %}"
+     data-tile-failed="{% translate 'Not saved' %}"
+     data-too-large="{% translate 'This file is too large.' %}"
+     data-confirm-delete="{% translate 'Are you sure you want to delete this photo?' %}"
+     data-error="{% translate 'Something went wrong, please try again.' %}">
+    <i class="fas" aria-hidden="true"></i>
+    <div class="upload-status-text"><strong data-text></strong> <span data-detail></span></div>
+    <button type="button" class="btn btn-sm btn-light" data-retry hidden><i class="fas fa-sync-alt me-2"></i>{% translate "Try again" %}</button>
+    <div class="upload-bar"><div data-bar></div></div>
+</div>
+<template id="upload-tile">
+    <div class="photo-tile">
+        <div class="photo-tile-image">
+            <img>
+            <span class="photo-placeholder" hidden><i class="fas fa-file fs-3"></i><span data-name></span></span>
+            <div class="upload-bar"><div data-bar></div></div>
+        </div>
+        <span class="photo-tile-state"><i data-state-icon aria-hidden="true"></i><span data-state-text></span></span>
+        <button type="button"><i class="fas fa-trash me-1"></i>{% translate "Remove" %}</button>
+    </div>
+</template>

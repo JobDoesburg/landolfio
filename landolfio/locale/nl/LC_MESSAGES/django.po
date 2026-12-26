@@ -1124,10 +1124,6 @@ msgstr ""
 msgid "Sort, delete or download"
 msgstr "Ordenen, verwijderen of downloaden"
 
-#: inventory_frontend/templates/partials/photo_panel.html:42
-msgid "Save uploads"
-msgstr "Uploads opslaan"
-
 #: inventory_frontend/templates/partials/photo_picker.html:3
 msgid "Which instrument do you want to photograph?"
 msgstr "Welk instrument wil je fotograferen?"
@@ -1263,30 +1259,6 @@ msgstr "Weet je zeker dat je deze opmerking wilt verwijderen?"
 msgid "Undo"
 msgstr "Ongedaan maken"
 
-#: inventory_frontend/templates/photos.html:9
-msgid "1 photo is being saved…"
-msgstr "1 foto wordt opgeslagen…"
-
-#: inventory_frontend/templates/photos.html:10
-msgid "# photos are being saved…"
-msgstr "# foto's worden opgeslagen…"
-
-#: inventory_frontend/templates/photos.html:11
-msgid "1 photo added and saved."
-msgstr "1 foto toegevoegd en opgeslagen."
-
-#: inventory_frontend/templates/photos.html:12
-msgid "# photos added and saved."
-msgstr "# foto's toegevoegd en opgeslagen."
-
-#: inventory_frontend/templates/photos.html:13
-msgid "1 photo is not saved."
-msgstr "1 foto is niet opgeslagen."
-
-#: inventory_frontend/templates/photos.html:14
-msgid "# photos are not saved."
-msgstr "# foto's zijn niet opgeslagen."
-
 #: inventory_frontend/templates/photos.html:17
 msgid ""
 "The camera cannot be used here. Use the button “Choose existing photos”."
@@ -1324,65 +1296,9 @@ msgstr "Sleep hierheen als het klaar is"
 msgid "Choose photos or files"
 msgstr "Kies foto's of bestanden"
 
-#: inventory_frontend/views/assets.py:86
-msgid "or drag them here"
-msgstr "of sleep ze hierheen"
-
-#: inventory_frontend/views/assets.py:87
-msgid "Field contains invalid files"
-msgstr "Bevat ongeldige bestanden"
-
-#: inventory_frontend/views/assets.py:88
-msgid "Waiting for size"
-msgstr "Wachten op grootte"
-
-#: inventory_frontend/views/assets.py:89
-msgid "Size not available"
-msgstr "Grootte niet beschikbaar"
-
 #: inventory_frontend/views/assets.py:90
 msgid "Loading"
 msgstr "Laden"
-
-#: inventory_frontend/views/assets.py:91
-msgid "Error during load"
-msgstr "Fout tijdens laden"
-
-#: inventory_frontend/views/assets.py:92
-msgid "Uploading"
-msgstr "Uploaden"
-
-#: inventory_frontend/views/assets.py:93
-msgid "Upload complete"
-msgstr "Upload voltooid"
-
-#: inventory_frontend/views/assets.py:94
-msgid "Upload cancelled"
-msgstr "Upload geannuleerd"
-
-#: inventory_frontend/views/assets.py:95
-msgid "Error during upload"
-msgstr "Fout tijdens uploaden"
-
-#: inventory_frontend/views/assets.py:96
-msgid "Error during revert"
-msgstr "Fout tijdens terugzetten"
-
-#: inventory_frontend/views/assets.py:97
-msgid "Error during remove"
-msgstr "Fout tijdens verwijderen"
-
-#: inventory_frontend/views/assets.py:98
-msgid "tap to cancel"
-msgstr "tik om te annuleren"
-
-#: inventory_frontend/views/assets.py:99
-msgid "tap to retry"
-msgstr "tik om opnieuw te proberen"
-
-#: inventory_frontend/views/assets.py:100
-msgid "tap to undo"
-msgstr "tik om ongedaan te maken"
 
 #: inventory_frontend/views/assets.py:229
 msgid "Remark added."
@@ -1429,10 +1345,6 @@ msgstr "Ongeldige vraagprijs"
 #: inventory_frontend/views/assets.py:420
 msgid "Changes saved."
 msgstr "Wijzigingen opgeslagen."
-
-#: inventory_frontend/views/assets.py:338
-msgid "An upload expired, please try it again."
-msgstr "Een upload is verlopen, probeer het opnieuw."
 
 #: inventory_frontend/views/assets.py:345
 #, python-format
@@ -1681,10 +1593,6 @@ msgstr "%(name)s is afgeschreven op Moneybird (desinvestering)."
 #, python-format
 msgid "%(name)s is taken out of use on Moneybird."
 msgstr "%(name)s is afgeschreven op Moneybird (buiten gebruik gesteld)."
-
-#: inventory_frontend/views/photos.py:126
-msgid "This file is not a photo."
-msgstr "Dit bestand is geen foto."
 
 #: inventory_frontend/views/workshop.py:60
 msgid "Invalid status"
@@ -3353,3 +3261,60 @@ msgstr "Vink minstens één instrument aan."
 
 #~ msgid "No transaction history"
 #~ msgstr "Geen transactiegeschiedenis"
+
+msgid "Everything you choose is saved right away."
+msgstr "Alles wat je kiest, wordt meteen opgeslagen."
+
+msgid "This file is empty."
+msgstr "Dit bestand is leeg."
+
+msgid "This photo cannot be read."
+msgstr "Deze foto kan niet worden gelezen."
+
+msgid "Every photo is saved right away."
+msgstr "Elke foto wordt meteen opgeslagen."
+
+msgid "Being saved…"
+msgstr "Bezig met opslaan…"
+
+msgid "Being saved… # of # done"
+msgstr "Bezig met opslaan… # van # klaar"
+
+msgid "Everything is saved (#)"
+msgstr "Alles is opgeslagen (#)"
+
+msgid "Not saved yet: #"
+msgstr "Nog niet opgeslagen: #"
+
+msgid "They are kept safely on this device, and it is tried again automatically."
+msgstr "Ze staan veilig op dit apparaat en worden vanzelf opnieuw verstuurd."
+
+msgid "Keep this page open, and it is tried again automatically."
+msgstr "Laat deze pagina open, dan wordt het vanzelf opnieuw geprobeerd."
+
+msgid "There is no internet connection."
+msgstr "Er is geen internetverbinding."
+
+msgid "a few seconds left"
+msgstr "nog een paar seconden"
+
+msgid "about # seconds left"
+msgstr "nog ongeveer # seconden"
+
+msgid "about 1 minute left"
+msgstr "nog ongeveer 1 minuut"
+
+msgid "about # minutes left"
+msgstr "nog ongeveer # minuten"
+
+msgid "Waiting"
+msgstr "Wacht"
+
+msgid "Saved"
+msgstr "Opgeslagen"
+
+msgid "Not saved"
+msgstr "Niet opgeslagen"
+
+msgid "This file is too large."
+msgstr "Dit bestand is te groot."

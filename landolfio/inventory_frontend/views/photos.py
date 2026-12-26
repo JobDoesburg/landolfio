@@ -1,4 +1,4 @@
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 
 from django.contrib import messages
 from django.db import transaction
@@ -13,9 +13,11 @@ from django.views.generic import DetailView, TemplateView
 from django_htmx.http import HttpResponseLocation
 
 from inventory.models.asset import ISSUED_STATES, Asset
+from inventory.models.attachment import Attachment
 from inventory.models.status_change import StatusChange
-from inventory.services import review_photos, store_photo
+from inventory.services import add_attachment, review_photos, store_file
 from inventory_frontend.filters import get_photos, warning_condition
+from inventory_frontend.forms import UploadForm
 from inventory_frontend.views.in_house import get_assets_in_house
 from inventory_frontend.views.lists import redirect_back
 from inventory_frontend.views.locations import find_scanned_asset
@@ -190,14 +192,27 @@ class PhotoSessionView(StaffViewMixin, DetailView):
         context["to_check"] = get_photos_to_check().filter(pk=self.object.pk).exists()
         return context
 
-    def post(self, request, *args, **kwargs):
-        asset = self.get_object()
-        try:
-            with replacing_photos(asset):
-                photo = store_photo(asset, request.FILES.get("photo"))
-        except ValueError:
-            return JsonResponse({"error": _("This file is not a photo.")}, status=400)
+
+class AttachmentUploadView(StaffViewMixin, View):
+    """Add a photo or another file to an asset, only once if it is sent again."""
+
+    def post(self, request, asset_pk):
+        asset = get_object_or_404(Asset, pk=asset_pk)
+        form = UploadForm(request.POST, request.FILES)
+        if not form.is_valid():
+            return JsonResponse({"error": _("This file is empty.")}, status=400)
+        upload_id = form.cleaned_data["upload_id"]
+        attachment = Attachment.objects.filter(upload_id=upload_id).first()
+        if attachment is None:
+            try:
+                attachment = store_file(asset, form.cleaned_data["file"], upload_id)
+            except ValueError:
+                error = _("This photo cannot be read.")
+                return JsonResponse({"error": error}, status=400)
+            with replacing_photos(asset) if attachment.is_image else nullcontext():
+                attachment = add_attachment(attachment)
         delete_url = reverse(
-            "inventory_frontend:attachment_delete", args=[asset.pk, photo.pk]
+            "inventory_frontend:attachment_delete",
+            args=[attachment.asset_id, attachment.pk],
         )
         return JsonResponse({"delete_url": f"{delete_url}?quiet=1"}, status=201)

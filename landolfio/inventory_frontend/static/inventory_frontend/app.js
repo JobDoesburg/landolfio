@@ -556,40 +556,25 @@
         }
     }
 
-    function initUpload(input) {
-        if (!window.FilePond) return;
-        const labels = JSON.parse(document.getElementById('upload-labels').textContent);
-        const button = document.getElementById('upload-submit');
-        const processed = 5;
+    function initPhotoPanel() {
+        if (!window.photoUploads) return;
+        const panel = () => document.getElementById('photo-panel');
 
-        const pond = FilePond.create(input, Object.assign({
-            allowMultiple: true,
-            credits: false,
-            server: {
-                headers: {'X-CSRFToken': csrfToken()},
-                url: '/fp',
-                process: '/process/',
-                patch: '/patch/',
-                revert: '/revert/',
-                load: '/load/',
-            },
-        }, labels));
-
-        function update() {
-            const files = pond.getFiles();
-            button.hidden = files.length === 0;
-            button.disabled = !files.every(file => file.status === processed);
-        }
-
-        ['addfile', 'removefile', 'processfilestart', 'processfile', 'processfiles'].forEach(name => {
-            pond.on(name, () => setTimeout(update, 0));
+        photoUploads.onChange(upload => {
+            const current = panel();
+            if (upload.asset !== current.dataset.uploadAsset || photoUploads.isBusyWith(upload.asset)) return;
+            if (current.classList.contains('is-editing')) {
+                current.dataset.changed = 'true';
+                return;
+            }
+            htmx.ajax('GET', window.location.pathname + window.location.search, {target: '#photo-panel', select: '#photo-panel', swap: 'outerHTML'});
         });
-        pond.on('processfiles', () => {
-            setTimeout(() => {
-                if (pond.getFiles().every(file => file.status === processed)) {
-                    button.form.requestSubmit(button);
-                }
-            }, 0);
+
+        document.body.addEventListener('htmx:afterSettle', event => {
+            if (event.target !== panel()) return;
+            const gallery = document.getElementById('gallery');
+            if (gallery) initGallery(gallery);
+            photoUploads.showTiles();
         });
     }
 
@@ -718,7 +703,7 @@
         once('#selection-bar', initSelection);
         once('[data-list]', initList);
         once('#gallery', initGallery);
-        once('#attachment-upload', initUpload);
+        once('#photo-panel', initPhotoPanel);
         once('#board', initBoard);
         once('[data-filter-rows]', initRowFilter);
         once('#scan-code', input => input.focus());

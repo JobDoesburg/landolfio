@@ -318,3 +318,10 @@ class RegistrationForm(forms.ModelForm):
     def save(self, commit=True):
         self.instance.local_status = self.status
         return super().save(commit)
+
+
+class UploadForm(forms.Form):
+    """A photo or another file, with an id that stays the same if it is sent again."""
+
+    file = forms.FileField()
+    upload_id = forms.UUIDField()

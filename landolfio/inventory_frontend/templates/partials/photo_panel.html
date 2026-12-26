@@ -1,5 +1,5 @@
 {% load i18n l10n %}
-<section class="panel">
+<section class="panel" id="photo-panel" data-upload-asset="{{ asset.pk }}" data-upload-url="{% url 'inventory_frontend:attachment_upload' asset.pk %}">
     <div class="d-flex align-items-center gap-2 mb-2">
         <h2 class="panel-title mb-0 me-auto">{% translate "Photos and files" %}</h2>
         <button type="button" class="btn btn-sm btn-light" id="download-attachments" hidden><i class="fas fa-download me-2"></i>{% translate "Download selection" %}</button>
@@ -54,9 +54,7 @@
             <button type="button" class="btn btn-sm btn-light" data-edit-toggle data-done="{% translate 'Done' %}"><i class="fas fa-edit me-2"></i><span>{% translate "Sort, delete or download" %}</span></button>
         </div>
     {% endif %}
-    <form method="post">
-        {% csrf_token %}
-        <input type="file" id="attachment-upload" name="filepond" multiple>
-        <button type="submit" class="btn btn-primary w-100" id="upload-submit" hidden><i class="fas fa-upload me-2"></i>{% translate "Save uploads" %}</button>
-    </form>
+    <div class="photo-tiles mb-3" data-upload-tiles="{{ asset.pk }}"></div>
+    <label class="btn btn-light w-100" tabindex="0"><i class="fas fa-images me-2"></i>{% translate "Choose photos or files" %}<input type="file" multiple hidden data-upload-input></label>
+    <p class="small text-secondary mb-0 mt-2">{% translate "Everything you choose is saved right away." %}</p>
 </section>

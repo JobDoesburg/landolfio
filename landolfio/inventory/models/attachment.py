@@ -41,6 +41,14 @@ class Attachment(models.Model):
     created_at = models.DateTimeField(
         auto_now_add=True, null=True, verbose_name=_("created at")
     )
+    upload_id = models.UUIDField(
+        verbose_name=_("upload id"),
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+        help_text=_("Starts with the time, to recognize a file that is sent again"),
+    )
     order = models.PositiveIntegerField(
         default=0,
         verbose_name=_("order"),
@@ -53,6 +61,12 @@ class Attachment(models.Model):
     @property
     def filename(self):
         return os.path.basename(self.attachment.name)
+
+    def is_added_before(self, other):
+        """Whether somebody added this file earlier, as upload ids start with the time."""
+        return bool(
+            self.upload_id and other.upload_id and self.upload_id < other.upload_id
+        )
 
     @property
     def is_image(self):

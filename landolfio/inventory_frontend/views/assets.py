@@ -1,4 +1,3 @@
-from contextlib import nullcontext
 from datetime import date, datetime, time
 
 from django.conf import settings
@@ -10,12 +9,9 @@ from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
-from django.utils.translation import ngettext
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import DeleteView, UpdateView
-from django_drf_filepond.models import TemporaryUpload
 
-from inventory.heic import HEIC_EXTENSIONS
 from inventory.models.asset import (
     ISSUED_STATES,
     STATES_WITH_LOCATION,
@@ -23,11 +19,10 @@ from inventory.models.asset import (
     AssetStates,
 )
 from inventory.models.asset_property import AssetProperty, AssetPropertyValue
-from inventory.models.attachment import IMAGE_EXTENSIONS
 from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
-from inventory.services import store_filepond_attachment, sync_disposal_to_moneybird
+from inventory.services import sync_disposal_to_moneybird
 from inventory_frontend.context_processors import is_customer_mode
 from inventory_frontend.filters import (
     parse_decimal,
@@ -43,7 +38,7 @@ from inventory_frontend.views.lists import (
     get_list_url,
 )
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
-from inventory_frontend.views.photos import get_photos_to_check, replacing_photos
+from inventory_frontend.views.photos import get_photos_to_check
 
 
 def get_timeline(asset):
@@ -85,28 +80,6 @@ def get_timeline(asset):
         if event["date"] == date.min:
             event["date"] = None
     return events
-
-
-def get_upload_labels():
-    choose = _("Choose photos or files")
-    return {
-        "labelIdle": f'<span class="filepond--label-action">{choose}</span> '
-        f'{_("or drag them here")}',
-        "labelInvalidField": _("Field contains invalid files"),
-        "labelFileWaitingForSize": _("Waiting for size"),
-        "labelFileSizeNotAvailable": _("Size not available"),
-        "labelFileLoading": _("Loading"),
-        "labelFileLoadError": _("Error during load"),
-        "labelFileProcessing": _("Uploading"),
-        "labelFileProcessingComplete": _("Upload complete"),
-        "labelFileProcessingAborted": _("Upload cancelled"),
-        "labelFileProcessingError": _("Error during upload"),
-        "labelFileProcessingRevertError": _("Error during revert"),
-        "labelFileRemoveError": _("Error during remove"),
-        "labelTapToCancel": _("tap to cancel"),
-        "labelTapToRetry": _("tap to retry"),
-        "labelTapToUndo": _("tap to undo"),
-    }
 
 
 class AssetDetailView(LoginRequiredMixin, DetailView):
@@ -211,7 +184,6 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             and not Purchase.is_on_trial()
         )
         context["today"] = date.today()
-        context["upload_labels"] = get_upload_labels()
         context["scan_tags"] = asset.scantags.all()
         context["photos_to_check"] = get_photos_to_check().filter(pk=asset.pk).first()
         context["needs_new_photos"] = (
@@ -244,8 +216,9 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             "delete_status_change": self.delete_status_change,
             "update_all": self.update_details,
         }
-        handler = handlers.get(request.POST.get("action"), self.upload_attachments)
-        handler(request, asset)
+        handler = handlers.get(request.POST.get("action"))
+        if handler:
+            handler(request, asset)
         return redirect(request.get_full_path())
 
     def add_remark(self, request, asset):
@@ -355,38 +328,6 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
                 valid = False
                 messages.error(request, f"{prop.name}: {' '.join(e.messages)}")
         return valid
-
-    def upload_attachments(self, request, asset):
-        stored = 0
-        for upload_id in filter(None, request.POST.getlist("filepond")):
-            upload = TemporaryUpload.objects.filter(upload_id=upload_id).first()
-            if upload is None:
-                messages.error(request, _("An upload expired, please try it again."))
-                continue
-            try:
-                is_photo = upload.upload_name.lower().endswith(
-                    IMAGE_EXTENSIONS + HEIC_EXTENSIONS
-                )
-                with replacing_photos(asset) if is_photo else nullcontext():
-                    attachment = store_filepond_attachment(asset, upload)
-            except FileNotFoundError:
-                messages.error(
-                    request,
-                    _("%(name)s is no longer available, please upload it again.")
-                    % {"name": upload.upload_name},
-                )
-                upload.delete()
-                continue
-            if attachment is not None:
-                stored += 1
-        if stored:
-            messages.success(
-                request,
-                ngettext(
-                    "%(count)s file uploaded.", "%(count)s files uploaded.", stored
-                )
-                % {"count": stored},
-            )
 
 
 class AssetCreateView(StaffViewMixin, CreateView):

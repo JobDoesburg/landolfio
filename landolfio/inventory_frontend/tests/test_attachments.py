@@ -9,7 +9,6 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
-from django_drf_filepond.models import StoredUpload, TemporaryUpload
 
 from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment
@@ -128,37 +127,3 @@ class AttachmentViewsTest(TestCase):
         for i in range(5):
             parent = Location.objects.create(name=f"Level {i}", parent=parent)
         self.assertEqual(few, count())
-
-    def test_upload_already_stored_does_not_crash(self):
-        upload_id = "NRhSfoz7oZR562cUG7od3d"
-        tu = TemporaryUpload.objects.create(
-            upload_id=upload_id,
-            file_id="a" * 22,
-            file=f"{upload_id}/photo.jpg",
-            upload_name="photo.jpg",
-            upload_type=TemporaryUpload.FILE_DATA,
-        )
-        StoredUpload.objects.create(
-            upload_id=upload_id,
-            file="inventory/attachments/stored-photo.jpg",
-            uploaded=tu.uploaded,
-        )
-        self.client.force_login(self.staff)
-        url = reverse("inventory_frontend:detail", args=[self.asset.pk])
-
-        self.client.post(url, {"filepond": upload_id})
-        self.assertFalse(TemporaryUpload.objects.filter(upload_id=upload_id).exists())
-        self.assertEqual(
-            list(self.asset.attachments.values_list("attachment", flat=True)),
-            ["inventory/attachments/stored-photo.jpg"],
-        )
-
-        TemporaryUpload.objects.create(
-            upload_id=upload_id,
-            file_id="a" * 22,
-            file=f"{upload_id}/photo.jpg",
-            upload_name="photo.jpg",
-            upload_type=TemporaryUpload.FILE_DATA,
-        )
-        self.client.post(url, {"filepond": upload_id})
-        self.assertEqual(self.asset.attachments.count(), 1)

@@ -1,4 +1,4 @@
-from .assets import AssetForm, RegistrationForm, StatusChangeForm
+from .assets import AssetForm, RegistrationForm, StatusChangeForm, UploadForm
 from .purchases import (
     DeliveredItemForm,
     PurchaseForm,
@@ -23,4 +23,5 @@ __all__ = [
     "SaleLineForm",
     "StatusChangeForm",
     "TicketForm",
+    "UploadForm",
 ]

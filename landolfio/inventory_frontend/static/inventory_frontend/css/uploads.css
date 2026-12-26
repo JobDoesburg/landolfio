@@ -1,0 +1,217 @@
+/* Photos and files that are being saved */
+.upload-status {
+    align-items: center;
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    bottom: 1rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.25);
+    display: flex;
+    gap: 0.6rem;
+    left: 50%;
+    max-width: calc(100vw - 1.5rem);
+    min-height: 3rem;
+    overflow: hidden;
+    padding: 0.6rem 1rem;
+    position: fixed;
+    transform: translateX(-50%);
+    width: max-content;
+    z-index: 1036;
+}
+
+.upload-status[hidden] {
+    display: none;
+}
+
+.upload-status > i {
+    font-size: 1.25rem;
+}
+
+.upload-status-text {
+    line-height: 1.3;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.upload-status .btn {
+    flex: none;
+    margin-left: auto;
+}
+
+.upload-status .upload-bar {
+    border-radius: 0;
+    bottom: 0;
+    left: 0;
+    position: absolute;
+    right: 0;
+}
+
+.upload-status:not([data-state="busy"]) .upload-bar {
+    display: none;
+}
+
+.upload-status[data-state="saved"] {
+    background: #e3f3ea;
+    border-color: #a3d3ba;
+}
+
+.upload-status[data-state="saved"] > i {
+    color: #198754;
+}
+
+.upload-status[data-state="failed"],
+.upload-status[data-state="rejected"] {
+    background: #fff3cd;
+    border-color: #ecd28a;
+}
+
+.upload-status[data-state="idle"] {
+    color: var(--app-muted);
+}
+
+.upload-status[data-state="idle"] strong {
+    font-weight: 400;
+}
+
+.upload-bar {
+    background: rgba(43, 37, 33, 0.15);
+    height: 0.4rem;
+    overflow: hidden;
+}
+
+.upload-bar > div {
+    background: var(--app-accent);
+    height: 100%;
+    transition: width 0.3s;
+    width: 0;
+}
+
+.photo-page .upload-status {
+    bottom: auto;
+    box-shadow: none;
+    left: auto;
+    max-width: none;
+    min-height: 4.1rem;
+    order: 4;
+    position: relative;
+    transform: none;
+    width: auto;
+}
+
+body:has(.selection-bar:not([hidden])) .upload-status {
+    bottom: 9rem;
+}
+
+.photo-tiles {
+    display: grid;
+    gap: 0.6rem;
+    grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+}
+
+.photo-tiles:empty {
+    display: none;
+}
+
+.photo-tiles:has(.photo-tile) + .photo-tiles-empty {
+    display: none;
+}
+
+.photo-tile {
+    color: var(--app-muted);
+    font-size: 0.8rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.photo-tile img,
+.photo-tile .photo-placeholder {
+    aspect-ratio: 1;
+    background: #efeae4;
+    border-radius: 0.4rem;
+    display: block;
+    margin-bottom: 0.25rem;
+    object-fit: cover;
+    width: 100%;
+}
+
+.photo-tile .photo-placeholder {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    justify-content: center;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    padding: 0.4rem;
+}
+
+.photo-tile [hidden] {
+    display: none;
+}
+
+.photo-tile-image {
+    position: relative;
+}
+
+.photo-tile-image .upload-bar {
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 0.2rem;
+    bottom: 0.4rem;
+    left: 0.4rem;
+    position: absolute;
+    right: 0.4rem;
+}
+
+.photo-tile-state {
+    align-items: center;
+    display: flex;
+    font-weight: 600;
+    gap: 0.35rem;
+    justify-content: center;
+}
+
+.photo-tile[data-state="saved"] .photo-tile-state {
+    color: #146c43;
+}
+
+.photo-tile[data-state="failed"] .photo-tile-state,
+.photo-tile[data-state="rejected"] .photo-tile-state {
+    color: #b02a37;
+}
+
+.photo-tile:not([data-state="waiting"], [data-state="busy"]) .upload-bar {
+    display: none;
+}
+
+.photo-tile button {
+    background: none;
+    border: 0;
+    color: var(--app-accent-dark);
+    padding: 0.35rem 0;
+    text-decoration: underline;
+    white-space: nowrap;
+}
+
+.photo-tile[data-state="waiting"] img,
+.photo-tile[data-state="busy"] img {
+    opacity: 0.5;
+}
+
+.photo-tile[data-state="failed"] img,
+.photo-tile[data-state="failed"] .photo-placeholder,
+.photo-tile[data-state="rejected"] img,
+.photo-tile[data-state="rejected"] .photo-placeholder {
+    outline: 3px solid #dc3545;
+}
+
+@media (max-width: 991.98px) {
+    body > .upload-status {
+        bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .photo-tiles {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

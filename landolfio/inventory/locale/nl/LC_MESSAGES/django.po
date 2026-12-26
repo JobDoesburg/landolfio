@@ -1333,3 +1333,9 @@ msgstr "Wat hier en in Moneybird de laatste keer gelijk was"
 
 #~ msgid "action"
 #~ msgstr "actie"
+
+msgid "upload id"
+msgstr "upload-id"
+
+msgid "Starts with the time, to recognize a file that is sent again"
+msgstr "Begint met de tijd, om een bestand te herkennen dat opnieuw wordt verstuurd"

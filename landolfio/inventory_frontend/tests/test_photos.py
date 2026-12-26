@@ -1,7 +1,9 @@
 import shutil
 import tempfile
+import uuid
 from datetime import date, timedelta
 from io import BytesIO
+from itertools import count
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
@@ -9,11 +11,13 @@ from PIL import Image
 
 from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment
+from inventory.services import add_attachment, store_file
 from inventory_frontend.tests.base import FrontendTestCase
 from scantags.models import ScanTag
 
 MEDIA_ROOT = tempfile.mkdtemp()
 HTMX = {"HTTP_HX_REQUEST": "true"}
+upload_ids = (uuid.UUID(int=number) for number in count(1))
 
 
 def image_file(name="photo.jpg", image_format="JPEG", size=(400, 300)):
@@ -34,8 +38,11 @@ class PhotoFlowTest(FrontendTestCase):
         self.asset = self.create_asset("V1")
         self.session_url = self.url("photo_session", self.asset.pk)
 
-    def _upload(self, file):
-        return self.client.post(self.session_url, {"photo": file})
+    def _upload(self, file, asset=None, upload_id=None):
+        return self.client.post(
+            self.url("attachment_upload", (asset or self.asset).pk),
+            {"file": file, "upload_id": upload_id or next(upload_ids)},
+        )
 
     def _get_todo(self):
         context = self.client.get(self.url("photos")).context
@@ -88,12 +95,56 @@ class PhotoFlowTest(FrontendTestCase):
             self.assertEqual(image.format, "JPEG")
             self.assertEqual(image.size, (400, 300))
 
-    def test_only_photos_are_accepted(self):
+    def test_broken_photos_are_refused(self):
         for file in (SimpleUploadedFile("a.jpg", b"<script>"), ""):
             response = self._upload(file)
             self.assertEqual(response.status_code, 400)
             self.assertIn("error", response.json())
         self.assertFalse(self.asset.attachments.exists())
+
+    def test_other_files_are_kept_as_they_are(self):
+        response = self._upload(SimpleUploadedFile("manual.pdf", b"%PDF-1.4 text"))
+        self.assertEqual(response.status_code, 201)
+        attachment = self.asset.attachments.get()
+        self.assertTrue(attachment.filename.endswith(".pdf"))
+        with attachment.attachment.open() as file:
+            self.assertEqual(file.read(), b"%PDF-1.4 text")
+
+    def test_photo_that_is_sent_again_is_added_once(self):
+        upload_id = next(upload_ids)
+        first = self._upload(image_file(), upload_id=upload_id)
+        second = self._upload(image_file(), upload_id=upload_id)
+        self.assertEqual((first.status_code, second.status_code), (201, 201))
+        self.assertEqual(first.json(), second.json())
+        self.assertEqual(self.asset.attachments.count(), 1)
+
+    def test_photo_that_arrives_twice_at_once_is_added_once(self):
+        upload_id = next(upload_ids)
+        first = store_file(self.asset, image_file(), upload_id)
+        second = store_file(self.asset, image_file(), upload_id)
+        second_name = second.attachment.name
+        self.assertEqual(add_attachment(first), add_attachment(second))
+        self.assertEqual(self.asset.attachments.count(), 1)
+        self.assertTrue(first.attachment.storage.exists(first.attachment.name))
+        self.assertFalse(first.attachment.storage.exists(second_name))
+
+    def test_photos_keep_their_order_if_a_later_one_arrives_first(self):
+        Attachment.objects.create(asset=self.asset, attachment="old.jpg")
+        ids = [next(upload_ids) for _ in range(3)]
+        for name, index in (("ccc", 2), ("aaa", 0), ("bbb", 1)):
+            self._upload(image_file(f"{name}.jpg"), upload_id=ids[index])
+        self.assertEqual(
+            self._get_photo_names(self.asset), ["old", "aaa", "bbb", "ccc"]
+        )
+
+    def test_page_shows_whether_photos_are_saved(self):
+        for url in (self.session_url, self.url("detail", self.asset.pk)):
+            response = self.client.get(url)
+            self.assertContains(response, 'id="upload-status"', 1)
+            self.assertContains(response, f'data-upload-tiles="{self.asset.pk}"', 1)
+            self.assertContains(
+                response, self.url("attachment_upload", self.asset.pk), 1
+            )
 
     def test_extension_follows_the_content(self):
         self._upload(image_file("page.html", "PNG"))
@@ -160,9 +211,8 @@ class PhotoFlowTest(FrontendTestCase):
 
     def test_new_photos_come_before_the_old_ones(self):
         returned = self._create_returned_asset()
-        url = self.url("photo_session", returned.pk)
         for name in ("aaa", "bbb"):
-            self.client.post(url, {"photo": image_file(f"{name}.jpg")})
+            self._upload(image_file(f"{name}.jpg"), returned)
         self.assertEqual(self._get_photo_names(returned), ["aaa", "bbb", "old"])
         self.assertEqual(self._get_todo(), ([], [], ["V1"]))
         for photo in returned.attachments.exclude(attachment="old.jpg"):
@@ -172,18 +222,13 @@ class PhotoFlowTest(FrontendTestCase):
     def test_order_does_not_change_if_the_photos_are_still_good(self):
         returned = self._create_returned_asset()
         self._review(returned, "good")
-        self.client.post(
-            self.url("photo_session", returned.pk), {"photo": image_file("aaa.jpg")}
-        )
+        self._upload(image_file("aaa.jpg"), returned)
         self.assertEqual(self._get_photo_names(returned), ["old", "aaa"])
 
     def test_other_files_are_not_new_photos(self):
         returned = self._create_returned_asset()
-        response = self.client.post(
-            self.url("photo_session", returned.pk),
-            {"photo": SimpleUploadedFile("a.jpg", b"no photo")},
-        )
-        self.assertEqual(response.status_code, 400)
+        response = self._upload(SimpleUploadedFile("a.pdf", b"no photo"), returned)
+        self.assertEqual(response.status_code, 201)
         self.assertEqual(self._get_todo(), (["V3"], [], ["V1"]))
 
     def test_tick_that_new_photos_are_needed(self):

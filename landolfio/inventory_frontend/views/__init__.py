@@ -36,7 +36,12 @@ from .moneybird import (
     AssetUnlinkMoneybirdView,
     AssetUpdateMoneybirdView,
 )
-from .photos import PhotoPickerView, PhotoReviewView, PhotoSessionView
+from .photos import (
+    AttachmentUploadView,
+    PhotoPickerView,
+    PhotoReviewView,
+    PhotoSessionView,
+)
 from .numbers import NextNumbersView, SuggestedNumbersView
 from .others import OthersView, RegisterView
 from .purchase_detail import PurchaseDetailView, PurchaseDocumentView
@@ -83,6 +88,7 @@ __all__ = [
     "AttachmentDownloadZipView",
     "AttachmentReorderView",
     "AttachmentThumbnailView",
+    "AttachmentUploadView",
     "BulkUpdateView",
     "ContactAutocompleteView",
     "CustomerModeView",

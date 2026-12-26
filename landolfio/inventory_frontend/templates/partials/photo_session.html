@@ -4,11 +4,11 @@
     <h1 class="h4 mb-0">{{ asset.name }} <small class="text-secondary fs-6 fw-normal">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</small></h1>
     <a class="btn btn-light ms-auto flex-shrink-0" href="{% url 'inventory_frontend:detail' asset.pk %}"><i class="fas fa-check me-2"></i>{% translate "Done" %}</a>
 </div>
-<div class="photo-body" data-photo-session data-upload-url="{% url 'inventory_frontend:photo_session' asset.pk %}">
+<div class="photo-body" data-photo-session data-upload-asset="{{ asset.pk }}" data-upload-url="{% url 'inventory_frontend:attachment_upload' asset.pk %}">
     <div class="photo-buttons photo-actions">
         <button type="button" class="btn btn-primary btn-lg" data-shoot data-open-label="{% translate 'Open the camera' %}"><i class="fas fa-camera me-2"></i><span>{% translate "Take photo" %}</span></button>
-        <input type="file" accept="image/*" capture="environment" hidden data-native-camera>
-        <label class="btn btn-light btn-lg" tabindex="0"><i class="fas fa-images me-2"></i>{% translate "Choose existing photos" %}<input type="file" accept="image/*" multiple hidden data-choose></label>
+        <input type="file" accept="image/*" capture="environment" hidden data-upload-input data-native-camera>
+        <label class="btn btn-light btn-lg" tabindex="0"><i class="fas fa-images me-2"></i>{% translate "Choose existing photos" %}<input type="file" accept="image/*" multiple hidden data-upload-input></label>
         <a class="btn btn-light btn-lg" href="{% url 'inventory_frontend:photos' %}" hx-get="{% url 'inventory_frontend:photos' %}" hx-target="#photo-content" hx-push-url="true">{% translate "Next instrument" %}<i class="fas fa-arrow-right ms-2"></i></a>
     </div>
     <section class="panel">
@@ -21,7 +21,7 @@
                 <span class="small text-secondary">{% translate "Then you do not have to take new ones." %}</span>
             </form>
         {% endif %}
-        <div class="photo-tiles" data-photo-tiles>
+        <div class="photo-tiles" data-upload-tiles="{{ asset.pk }}" data-newest-first>
             {% for photo in asset.photos %}<a class="photo-tile" href="{{ photo.attachment.url }}" target="_blank"><img src="{{ photo.thumbnail_url }}" alt="{{ photo.filename }}" loading="lazy"><span>{{ photo.upload_date|date:"d-m-Y" }}</span></a>{% endfor %}
         </div>
         <p class="text-secondary mb-0 photo-tiles-empty">{% translate "There are no photos yet." %}</p>

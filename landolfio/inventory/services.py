@@ -11,7 +11,7 @@ from django_drf_filepond.api import store_upload
 from django_drf_filepond.models import StoredUpload, TemporaryUpload
 from PIL import Image
 
-from inventory.heic import convert_heic_upload, heic_to_jpeg
+from inventory.heic import HEIC_EXTENSIONS, convert_heic_upload, heic_to_jpeg
 from inventory.models.asset import Asset, AssetStates
 from inventory.models.attachment import Attachment, attachments_directory_path
 from inventory.models.status_change import StatusChange
@@ -103,13 +103,13 @@ def store_filepond_attachment(asset, temporary_upload):
         attachment = Attachment(asset=asset, order=max_order + 1)
         attachment.attachment = stored_upload.file
         attachment.save()
-        put_before_old_photos(attachment)
+        put_in_order(attachment)
         mark_as_changed(asset)
         return attachment
 
 
-def store_photo(asset, file):
-    """Add an uploaded photo to an asset. Raises a ValueError if it is not a photo."""
+def read_photo(file):
+    """The photo and its extension. Raises a ValueError if it is not a photo."""
     try:
         with Image.open(file) as image:
             image_format = image.format
@@ -121,31 +121,64 @@ def store_photo(asset, file):
         raise ValueError("Not a photo") from e
     if image_format not in PHOTO_EXTENSIONS:
         raise ValueError("Not a supported photo")
+    return file, PHOTO_EXTENSIONS[image_format]
 
-    name = os.path.splitext(os.path.basename(file.name))[0][:100]
+
+def store_file(asset, file, upload_id=None):
+    """
+    Store a photo or another file, for an attachment that still has to be saved.
+
+    This takes the most time, so it is done before anything has to wait for it. Raises
+    a ValueError for a photo that cannot be read.
+    """
+    name, extension = os.path.splitext(os.path.basename(file.name))
+    try:
+        file, extension = read_photo(file)
+    except ValueError:
+        if extension.lower() in (*PHOTO_EXTENSIONS.values(), ".jpeg", *HEIC_EXTENSIONS):
+            raise
+        file.seek(0)
+    attachment = Attachment(asset=asset, upload_id=upload_id)
+    attachment.attachment.save(f"{name[:100]}{extension}", file, save=False)
+    return attachment
+
+
+def add_attachment(attachment):
+    """Add a stored file to its asset, unless the same file was added before."""
     with transaction.atomic():
-        asset = Asset.objects.select_for_update().get(pk=asset.pk)
+        asset = Asset.objects.select_for_update().get(pk=attachment.asset_id)
+        if attachment.upload_id:
+            earlier = Attachment.objects.filter(upload_id=attachment.upload_id).first()
+            if earlier:
+                attachment.attachment.delete(save=False)
+                return earlier
         max_order = asset.attachments.aggregate(Max("order"))["order__max"] or 0
-        attachment = Attachment(asset=asset, order=max_order + 1)
-        attachment.attachment.save(
-            f"{name}{PHOTO_EXTENSIONS[image_format]}", file, save=False
-        )
+        attachment.order = max_order + 1
         attachment.save()
-        put_before_old_photos(attachment)
+        put_in_order(attachment)
         mark_as_changed(asset)
     return attachment
 
 
-def put_before_old_photos(attachment):
-    """Put a new photo before the photos that it replaces, after the other new photos."""
-    needed_since = attachment.asset.new_photos_needed_since
-    if needed_since is None or not attachment.is_image:
-        return
+def put_in_order(attachment):
+    """
+    Put a new file after the ones that were added earlier.
+
+    Files are sent at the same time, so a later one can arrive first. New photos come
+    before the photos that they replace.
+    """
     attachments = list(attachment.asset.attachments.exclude(pk=attachment.pk))
-    position = 0
-    for index, other in enumerate(attachments, start=1):
-        if other.is_image and other.created_at and other.created_at > needed_since:
-            position = index
+    position = len(attachments)
+    needed_since = attachment.asset.new_photos_needed_since
+    if needed_since is not None and attachment.is_image:
+        position = 0
+        for index, other in enumerate(attachments, start=1):
+            if other.is_image and other.created_at and other.created_at > needed_since:
+                position = index
+    while position and attachment.is_added_before(attachments[position - 1]):
+        position -= 1
+    if position == len(attachments):
+        return
     attachments.insert(position, attachment)
     for order, item in enumerate(attachments):
         item.order = order

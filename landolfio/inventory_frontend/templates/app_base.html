@@ -91,11 +91,16 @@
                 </div>
             </div>
         </nav>
+        {% block upload_status %}{% include "partials/upload_status.html" %}{% endblock %}
     {% endif %}
     {% endwith %}
 
     {% bootstrap_javascript %}
     {% htmx_script %}
+    {% if not customer_mode %}
+        <script src="{% static 'inventory_frontend/upload-queue.js' %}"></script>
+        <script src="{% static 'inventory_frontend/uploads.js' %}"></script>
+    {% endif %}
     {% block scripts %}{% endblock %}
     <script src="{% static 'inventory_frontend/app.js' %}"></script>
 </body>
