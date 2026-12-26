@@ -1,7 +1,7 @@
 from django.forms import DateInput, TextInput
 from django.utils.translation import gettext_lazy as _
 
-from inventory.services import find_assets_by_number
+from inventory.numbers import find_assets_by_number
 from new_customers.forms import NewCustomerForm
 from new_rental_customers.models import NewRentalCustomer
 

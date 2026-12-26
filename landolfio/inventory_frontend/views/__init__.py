@@ -37,6 +37,16 @@ from .moneybird import (
     AssetUpdateMoneybirdView,
 )
 from .photos import PhotoPickerView, PhotoReviewView, PhotoSessionView
+from .numbers import NextNumbersView, SuggestedNumbersView
+from .others import OthersView, RegisterView
+from .purchase_detail import PurchaseDetailView, PurchaseDocumentView
+from .purchases import (
+    DeliveryView,
+    PurchaseCreateView,
+    PurchaseListView,
+    PurchaseUpdateView,
+)
+from .sales import SaleCreateView, SaleDetailView, SaleListView, SaleUpdateView
 from .tickets import (
     TicketCreateView,
     TicketDetailView,
@@ -77,6 +87,7 @@ __all__ = [
     "ContactAutocompleteView",
     "CustomerModeView",
     "DashboardView",
+    "DeliveryView",
     "HandOutCardView",
     "HandedOutView",
     "HandOutView",
@@ -88,15 +99,28 @@ __all__ = [
     "LocationCheckView",
     "LocationDetailView",
     "LocationListView",
+    "NextNumbersView",
+    "OthersView",
     "PhotoPickerView",
     "PhotoReviewView",
     "PhotoSessionView",
     "PropertyValueAutocompleteView",
     "PublicIndexView",
+    "PurchaseCreateView",
+    "PurchaseDetailView",
+    "PurchaseDocumentView",
+    "PurchaseListView",
+    "PurchaseUpdateView",
+    "RegisterView",
     "RentalListView",
     "RentalProcessView",
+    "SaleCreateView",
+    "SaleDetailView",
+    "SaleListView",
+    "SaleUpdateView",
     "SavedViewCreateView",
     "SavedViewDeleteView",
+    "SuggestedNumbersView",
     "TicketCreateView",
     "TicketDetailView",
     "TicketListView",

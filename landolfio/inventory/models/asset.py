@@ -85,6 +85,15 @@ class DisposalReasons(models.TextChoices):
     DIVESTED = "divested", _("divested")
 
 
+def get_disposal_reason(moneybird_data):
+    """Why an asset is no longer active on Moneybird, or None if it still is."""
+    disposal = moneybird_data.get("disposal")
+    if not disposal:
+        return None
+    reason = disposal.get("reason")
+    return reason if reason in DisposalReasons.values else DisposalReasons.OUT_OF_USE
+
+
 class Asset(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("updated at"))
@@ -121,6 +130,19 @@ class Asset(models.Model):
     )
     collection = models.ForeignKey(
         Collection, on_delete=models.CASCADE, verbose_name=_("collection")
+    )
+
+    description = models.CharField(
+        verbose_name=_("description"),
+        max_length=255,
+        blank=True,
+        help_text=_("For example the brand, or the number that the owner uses"),
+    )
+    owner_name = models.CharField(
+        verbose_name=_("owner"),
+        max_length=255,
+        blank=True,
+        help_text=_("Of whom the instrument is, if it is not ours"),
     )
 
     listing_price = models.DecimalField(
@@ -518,19 +540,7 @@ class Asset(models.Model):
                     margin_account
                 )
 
-        # Check disposal data to set the disposal reason
-        if "disposal" in moneybird_data and moneybird_data["disposal"]:
-            disposal = moneybird_data["disposal"]
-            disposal_reason = disposal.get("reason")
-            # Map Moneybird disposal reasons to our choices
-            if disposal_reason in [choice[0] for choice in DisposalReasons.choices]:
-                self.disposal = disposal_reason
-            else:
-                # If unknown reason, default to out_of_use
-                self.disposal = DisposalReasons.OUT_OF_USE
-        else:
-            # No disposal data means asset is still active
-            self.disposal = None
+        self.disposal = get_disposal_reason(moneybird_data)
 
         self.save(
             update_fields=[

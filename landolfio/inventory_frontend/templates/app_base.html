@@ -9,7 +9,7 @@
     <title>{% block title %}{% endblock %}Landolfio</title>
     {% bootstrap_css %}
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
-    <link href="{% static 'inventory_frontend/app.css' %}" rel="stylesheet">
+    {% include "partials/styles.html" %}
     <link rel="apple-touch-icon" href="{% static 'img/favicon/apple-touch-icon.png' %}" sizes="180x180">
     <link rel="icon" href="{% static 'img/favicon/favicon-32x32.png' %}" sizes="32x32" type="image/png">
     <link rel="icon" href="{% static 'img/favicon/favicon-16x16.png' %}" sizes="16x16" type="image/png">
@@ -32,11 +32,12 @@
             {% if not customer_mode %}
                 <nav class="d-none d-lg-flex gap-1" aria-label="{% translate 'Main menu' %}">
                     <a class="nav-link {% if current == 'dashboard' %}active{% endif %}" href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house me-2"></i>{% translate "Overview" %}</a>
-                    <a class="nav-link {% if current == 'in_house' %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store me-2"></i>{% translate "In house" %}</a>
+                    <a class="nav-link {% if current == 'in_house' or current == 'others' or current == 'register' or 'location' in current %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store me-2"></i>{% translate "In house" %}</a>
                     <a class="nav-link {% if current == 'list' or current == 'detail' %}active{% endif %}" href="{{ list_url }}"><i class="fas fa-guitar me-2"></i>{% translate "Inventory" %}</a>
                     <a class="nav-link {% if 'hand_out' in current or 'rental' in current %}active{% endif %}" href="{% url 'inventory_frontend:hand_out' %}"><i class="fas fa-hand-holding me-2"></i>{% translate "Hand out" %}</a>
+                    <a class="nav-link {% if 'purchase' in current %}active{% endif %}" href="{% url 'inventory_frontend:purchases' %}"><i class="fas fa-cart-shopping me-2"></i>{% translate "Purchases" %}{% if 'purchase' in trial_features %} <span class="trial-badge">{% translate "trial" %}</span>{% endif %}</a>
+                    <a class="nav-link {% if 'sale' in current %}active{% endif %}" href="{% url 'inventory_frontend:sales' %}"><i class="fas fa-tag me-2"></i>{% translate "Sales" %}{% if 'sale' in trial_features %} <span class="trial-badge">{% translate "trial" %}</span>{% endif %}</a>
                     <a class="nav-link {% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</a>
-                    <a class="nav-link {% if 'location' in current %}active{% endif %}" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot me-2"></i>{% translate "Locations" %}</a>
                     <a class="nav-link {% if current == 'workshop' %}active{% endif %}" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench me-2"></i>{% translate "Workshop" %}</a>
                     <a class="nav-link {% if 'ticket' in current %}active{% endif %}" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-ticket me-2"></i>{% translate "Tickets" %}</a>
                 </nav>
@@ -73,15 +74,16 @@
     {% if not customer_mode %}
         <nav class="app-tabbar d-lg-none" aria-label="{% translate 'Main menu' %}">
             <a class="{% if current == 'dashboard' %}active{% endif %}" href="{% url 'inventory_frontend:dashboard' %}"><i class="fas fa-house"></i>{% translate "Overview" %}</a>
-            <a class="{% if current == 'in_house' %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store"></i>{% translate "In house" %}</a>
+            <a class="{% if current == 'in_house' or current == 'others' or current == 'register' or 'location' in current %}active{% endif %}" href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store"></i>{% translate "In house" %}</a>
             <a class="{% if 'photo' in current %}active{% endif %}" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-camera"></i>{% translate "Photos" %}</a>
             <a class="{% if current == 'list' or current == 'detail' %}active{% endif %}" href="{{ list_url }}"><i class="fas fa-guitar"></i>{% translate "Inventory" %}</a>
             <div class="dropup">
-                <button type="button" class="{% if 'location' in current or 'ticket' in current or 'hand_out' in current or 'rental' in current or current == 'workshop' %}active{% endif %}" data-bs-toggle="dropdown"><i class="fas fa-bars"></i>{% translate "More" %}</button>
+                <button type="button" class="{% if 'ticket' in current or 'hand_out' in current or 'rental' in current or 'purchase' in current or 'sale' in current or current == 'workshop' %}active{% endif %}" data-bs-toggle="dropdown"><i class="fas fa-bars"></i>{% translate "More" %}</button>
                 <div class="dropdown-menu dropdown-menu-end">
                     <a class="dropdown-item" href="{% url 'inventory_frontend:hand_out' %}"><i class="fas fa-hand-holding fa-fw me-2"></i>{% translate "Hand out" %}</a>
                     <a class="dropdown-item" href="{% url 'inventory_frontend:rentals' %}"><i class="fas fa-handshake fa-fw me-2"></i>{% translate "To be processed" %}</a>
-                    <a class="dropdown-item" href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot fa-fw me-2"></i>{% translate "Locations" %}</a>
+                    <a class="dropdown-item" href="{% url 'inventory_frontend:purchases' %}"><i class="fas fa-cart-shopping fa-fw me-2"></i>{% translate "Purchases" %}{% if 'purchase' in trial_features %} <span class="trial-badge">{% translate "trial" %}</span>{% endif %}</a>
+                    <a class="dropdown-item" href="{% url 'inventory_frontend:sales' %}"><i class="fas fa-tag fa-fw me-2"></i>{% translate "Sales" %}{% if 'sale' in trial_features %} <span class="trial-badge">{% translate "trial" %}</span>{% endif %}</a>
                     <a class="dropdown-item" href="{% url 'inventory_frontend:workshop' %}"><i class="fas fa-screwdriver-wrench fa-fw me-2"></i>{% translate "Workshop" %}</a>
                     <a class="dropdown-item" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-ticket fa-fw me-2"></i>{% translate "Tickets" %}</a>
                     {% include "partials/customer_mode_button.html" with button_class="dropdown-item" %}

@@ -20,7 +20,21 @@
         {% endif %}
         <dt>{% translate "Moneybird" %}</dt>
         <dd>{% if asset.moneybird_asset_id %}<a href="{{ asset.moneybird_asset_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt small me-1"></i>{{ asset.moneybird_asset_name }}</a>{% elif asset.collection.commerce %}{% translate "Not linked" %}{% else %}{% translate "Not applicable" %}{% endif %}</dd>
+        {% for item in asset.purchase_items.all %}{% if not item.earlier_period_id and not item.purchase.is_trial %}<dt>{% translate "Purchase" %}</dt><dd><a href="{{ item.purchase.get_absolute_url }}"><i class="fas fa-cart-shopping small me-1"></i>{{ item.purchase }}</a></dd>{% endif %}{% endfor %}
     </dl>
+
+    {% with periods=asset.earlier_periods.all %}{% if periods %}
+        <details class="mt-3" open>
+            <summary class="small">{% translate "Earlier periods" %}</summary>
+            {% for period in periods %}
+                <div class="small border rounded p-2 mt-2">
+                    <div class="fw-semibold">{{ period.started_on|date:"d-m-Y"|default:"?" }} – {{ period.ended_on|date:"d-m-Y"|default:"?" }}</div>
+                    <div>{% translate "Purchase Price" %}: {% if period.purchase_value is not None %}€{{ period.purchase_value|floatformat:"2g" }}{% else %}–{% endif %}{% for item in period.purchase_items.all %} · <a href="{{ item.purchase.get_absolute_url }}"><i class="fas fa-cart-shopping me-1"></i>{{ item.purchase }}</a>{% endfor %}</div>
+                    {% if period.moneybird_asset_id %}<div>{% if period.moneybird_url %}<a href="{{ period.moneybird_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt me-1"></i>{% translate "Old asset on Moneybird" %}</a>{% endif %}{% if period.is_open_on_moneybird %} <span class="text-danger"><i class="fas fa-triangle-exclamation me-1"></i>{% translate "still active on Moneybird, the sale is not booked yet" %}</span>{% endif %}</div>{% endif %}
+                </div>
+            {% endfor %}
+        </details>
+    {% endif %}{% endwith %}
 
     {% if asset.moneybird_asset_id %}
         <details class="mt-3">

@@ -1,0 +1,13 @@
+{% load i18n %}
+<section class="panel">
+    <h2 class="panel-title"><i class="fas fa-building-columns fa-fw text-secondary me-2"></i>{% translate "To do on Moneybird" %}</h2>
+    <p class="small text-secondary">{% translate "Book the invoice on Moneybird, with a line and an asset for every instrument. With this name Landolfio finds the asset by itself." %}</p>
+    {% for item in purchase.to_book %}
+        {% if item.asset %}
+            <div class="order-row">
+                <div class="me-auto"><strong>{{ item.asset }}</strong><div class="small text-secondary">{% if item.cost is not None %}€{{ item.cost|floatformat:"2g" }}{% else %}{% translate "price not known yet" %}{% endif %} · {% if item.asset.is_margin_asset %}{% translate "margin" %}{% else %}{% translate "no margin" %}{% endif %}{% if item.moneybird.state == "different" %} · <span class="text-danger">{{ item.moneybird.label }}</span>{% endif %}</div></div>
+                <button type="button" class="btn btn-sm btn-light text-nowrap" data-copy="{{ item.asset }}" data-copied="{% translate 'Copied' %}"><i class="fas fa-copy me-2"></i><span>{% translate "Copy name" %}</span></button>
+            </div>
+        {% endif %}
+    {% endfor %}
+</section>

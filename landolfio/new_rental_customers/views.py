@@ -1,7 +1,7 @@
 from django.http import JsonResponse
 from django.views import View
 
-from inventory.services import find_assets_by_number
+from inventory.numbers import find_assets_by_number
 from new_customers.views import NewCustomerRegistrationView
 from new_rental_customers.forms import NewRentalCustomerForm
 from new_rental_customers.models import NewRentalCustomer

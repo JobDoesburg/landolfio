@@ -13,7 +13,7 @@ from django.views import View
 from django.views.generic import FormView, ListView, TemplateView
 
 from inventory.models.asset import Asset, AssetStates
-from inventory.services import find_assets_by_number
+from inventory.numbers import find_assets_by_number
 from inventory.models.location import get_location_tree
 from inventory_frontend.forms import HandOutForm, StatusChangeForm
 from inventory_frontend.rentals import (

@@ -1,0 +1,49 @@
+/* Pages for customers */
+.customer-page {
+    margin: 0 auto;
+    max-width: 42rem;
+    padding: 1.5rem 1rem 2rem;
+}
+
+.customer-page .panel {
+    margin-bottom: 1rem;
+}
+
+.customer-header {
+    margin-bottom: 1.5rem;
+    text-align: center;
+}
+
+.customer-header h1 {
+    font-size: 1.6rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.customer-header p {
+    color: var(--app-muted);
+    margin: 0;
+}
+
+.customer-contact {
+    color: var(--app-muted);
+    margin: 1.5rem 0 0;
+    text-align: center;
+}
+
+.more-fields {
+    margin-top: 1rem;
+}
+
+.more-fields summary {
+    color: var(--app-accent);
+    cursor: pointer;
+    list-style: none;
+}
+
+.more-fields summary::-webkit-details-marker {
+    display: none;
+}
+
+.instrument-check:not(:empty) {
+    margin-top: 0.5rem;
+}

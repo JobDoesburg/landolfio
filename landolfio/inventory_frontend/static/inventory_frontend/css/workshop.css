@@ -1,0 +1,67 @@
+/* Workshop */
+.board {
+    align-items: start;
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+}
+
+.board-column {
+    scroll-margin-top: 4.5rem;
+    background: #efeae4;
+    border-radius: 0.6rem;
+    padding: 0.75rem;
+}
+
+@media (min-width: 992px) {
+    .board-workshop .board-column {
+        display: flex;
+        flex-direction: column;
+        max-height: calc(100vh - 9rem);
+    }
+
+    .board-workshop .board-cards {
+        overflow-y: auto;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .board-workshop:has(:target) .board-column:not(:target),
+    .board-workshop:not(:has(:target)) .board-column:not(:first-child) {
+        display: none !important;
+    }
+}
+
+.board-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    min-height: 6rem;
+}
+
+.board-card {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    padding: 0.65rem;
+}
+
+@media (hover: hover) {
+    .board-card {
+        cursor: grab;
+    }
+}
+
+.board-done {
+    align-items: center;
+    border: 2px dashed #c9beb2;
+    border-radius: 0.5rem;
+    color: var(--app-muted);
+    display: flex;
+    justify-content: center;
+    min-height: 6rem;
+}
+
+.sortable-ghost {
+    opacity: 0.4;
+}

@@ -5,6 +5,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from inventory.models.asset import Asset, DisposalReasons
+from inventory.models.purchase import AssetPeriod
 from inventory_frontend.views.mixins import StaffViewMixin
 
 
@@ -94,6 +95,16 @@ class AssetLinkMoneybirdView(MoneybirdActionView):
                 request,
                 _("Moneybird asset %(id)s is already linked to %(name)s.")
                 % {"id": moneybird_id, "name": linked_asset.name},
+            )
+            return
+        period = AssetPeriod.objects.filter(moneybird_asset_id=moneybird_id).first()
+        if period:
+            messages.error(
+                request,
+                _(
+                    "Moneybird asset %(id)s belongs to %(name)s from before it was bought back."
+                )
+                % {"id": moneybird_id, "name": period.asset.name},
             )
             return
 

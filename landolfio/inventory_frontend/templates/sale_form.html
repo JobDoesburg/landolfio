@@ -1,0 +1,82 @@
+{% extends "app_base.html" %}
+{% load i18n l10n static %}
+
+{% block title %}{% if sale %}{{ sale.customer }}{% else %}{% translate "New sale" %}{% endif %} · {% endblock %}
+
+{% block scripts %}<script src="{% static 'inventory_frontend/orders.js' %}"></script>{% endblock %}
+
+{% block content %}
+    <div class="mx-auto order-page">
+        <a class="btn btn-light mb-3" href="{% if sale %}{{ sale.get_absolute_url }}{% else %}{% url 'inventory_frontend:sales' %}{% endif %}"><i class="fas fa-arrow-left me-2"></i>{% if sale %}{{ sale.customer }}{% else %}{% translate "Sales" %}{% endif %}</a>
+        <form method="post" data-order>
+            {% csrf_token %}
+            {{ form.contact_id }}
+            <h1 class="h4 mb-3">{% if sale %}{% translate "Edit the sale" %}{% else %}{% translate "New sale" %}{% endif %}</h1>
+            {% include "partials/trial_banner.html" with feature="sale" %}
+            {% for error in errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+
+            <section class="panel mb-3" data-sum>
+                <h2 class="panel-title"><i class="fas fa-tag fa-fw text-secondary me-2"></i>{% translate "What is sold?" %}</h2>
+                <div data-picker>
+                    <div data-picked>{% for item in picked %}{% include "partials/picked_price_row.html" with asset=item.asset price=item.price %}{% endfor %}</div>
+                    <div class="position-relative"><input type="text" class="form-control form-control-lg" name="numbers" autocomplete="off" autocapitalize="characters" spellcheck="false" data-autocomplete="asset" data-pick="add" data-pick-price placeholder="{% if picked %}{% translate 'Type the next number' %}{% else %}{% translate 'Type the number' %}{% endif %}" data-placeholder="{% translate 'Type the number' %}" data-next-placeholder="{% translate 'Type the next number' %}" aria-label="{% translate 'Number of the instrument' %}" {% if not sale and not picked %}autofocus{% endif %}></div>
+                    <template>{% include "partials/picked_price_row.html" with asset=None price="" %}</template>
+                </div>
+                <div class="mt-3" data-line-section>
+                    <div data-lines>{% for line in extras %}{% include "partials/sale_line.html" %}{% endfor %}</div>
+                    <template data-line-template>{% include "partials/sale_line.html" with line=empty_extra %}</template>
+                    <button type="button" class="btn btn-light" data-add-line><i class="fas fa-plus me-2"></i>{% translate "Something without a number, such as a case" %}</button>
+                </div>
+            </section>
+
+            <section class="panel mb-3" data-subtract>
+                {% if sale.trade_in %}<input type="hidden" value="{{ sale.trade_in_total|unlocalize }}" data-price>{% endif %}
+                <h2 class="panel-title"><i class="fas fa-right-left fa-fw text-secondary me-2"></i>{% translate "Does the customer trade something in?" %}</h2>
+                <p class="small text-secondary">{% if sale.trade_in %}{% translate "What was traded in already is listed with the sale. Here you can add something." %}{% else %}{% translate "The value is taken off the invoice. What comes in is listed with the purchases right away, so it can get a number there." %}{% endif %}</p>
+                {% translate "Add a trade-in" as add_label %}
+                {% include "partials/order_lines.html" %}
+            </section>
+
+            <section class="panel mb-3">
+                <h2 class="panel-title"><i class="fas fa-user fa-fw text-secondary me-2"></i>{% translate "Who is the customer?" %}</h2>
+                <div class="row g-3">
+                    <div class="col-sm-6">
+                        <label class="form-label" for="{{ form.customer.id_for_label }}">{{ form.customer.label }}</label>
+                        <div class="position-relative">{{ form.customer }}</div>
+                        {% for error in form.customer.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label first-upper d-inline-block" for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+                        {{ form.email }}
+                        {% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel mb-3">
+                <h2 class="panel-title"><i class="fas fa-file-invoice fa-fw text-secondary me-2"></i>{% translate "Payment and invoice" %}</h2>
+                <div class="d-flex justify-content-between align-items-baseline mb-3"><span>{% translate "To be paid" %}</span><strong class="fs-3" data-total>€0,00</strong></div>
+                <div class="photo-choice mb-2" role="radiogroup" aria-label="{{ form.payment_method.label }}">
+                    {% for option in form.payment_method %}<input type="radio" class="btn-check" name="payment_method" value="{{ option.data.value }}" id="{{ option.id_for_label }}" autocomplete="off" required {% if option.data.selected %}checked{% endif %}><label class="btn btn-light" for="{{ option.id_for_label }}"><i class="fas {% if option.data.value == 'card' %}fa-credit-card{% elif option.data.value == 'cash' %}fa-coins{% else %}fa-building-columns{% endif %} me-2"></i>{{ option.choice_label }}</label>{% endfor %}
+                </div>
+                <div class="form-check mb-3">{{ form.is_paid }}<label class="form-check-label" for="{{ form.is_paid.id_for_label }}">{{ form.is_paid.label }}</label></div>
+                <div class="photo-choice mb-3" role="radiogroup" aria-label="{{ form.send_invoice.label }}">
+                    {% for option in form.send_invoice %}<input type="radio" class="btn-check" name="send_invoice" value="{{ option.data.value }}" id="{{ option.id_for_label }}" autocomplete="off" {% if option.data.selected %}checked{% endif %}><label class="btn btn-light" for="{{ option.id_for_label }}"><i class="fas {% if forloop.first %}fa-file-pen{% else %}fa-paper-plane{% endif %} me-2"></i>{{ option.choice_label }}</label>{% endfor %}
+                </div>
+                <div class="row g-3">
+                    <div class="col-sm-4">
+                        <label class="form-label" for="{{ form.sold_on.id_for_label }}">{{ form.sold_on.label }}</label>
+                        {{ form.sold_on }}
+                        {% for error in form.sold_on.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="col-sm-8">
+                        <label class="form-label first-upper d-inline-block" for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+                        {{ form.notes }}
+                    </div>
+                </div>
+            </section>
+            <button type="submit" class="btn btn-primary btn-lg w-100"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+        </form>
+        {{ size_categories|json_script:"size-categories" }}
+    </div>
+{% endblock %}

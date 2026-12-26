@@ -3,6 +3,7 @@ import logging
 from moneybird.resource_types import MoneybirdResourceType
 from moneybird.webhooks.events import WebhookEvent
 from inventory.models.asset import Asset
+from inventory.models.purchase import AssetPeriod
 from inventory.moneybird import MoneybirdAssetService
 from inventory.services import find_unique_unlinked_asset_for_moneybird_name
 
@@ -45,6 +46,11 @@ class AssetResourceType(MoneybirdResourceType):
         # If no data, the asset was deleted
         if not data:
             return cls.delete_from_moneybird(resource_id)
+
+        period = AssetPeriod.objects.filter(moneybird_asset_id=resource_id).first()
+        if period is not None:
+            period.update_from_moneybird(data)
+            return period.asset
 
         # Check if asset already exists locally
         try:
@@ -119,6 +125,9 @@ class AssetResourceType(MoneybirdResourceType):
 
     @classmethod
     def delete_from_moneybird(cls, resource_id: str):
+        AssetPeriod.objects.filter(moneybird_asset_id=resource_id).update(
+            moneybird_asset_id=None, moneybird_data=None, current_value=None
+        )
         try:
             asset = cls.get_queryset().get(moneybird_asset_id=resource_id)
             logger.info(

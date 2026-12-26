@@ -1,0 +1,6 @@
+{% load i18n %}<div class="sale-line" data-line>
+    <label><span class="form-label">{{ line.extra_description.label }}</span>{{ line.extra_description }}</label>
+    <label><span class="form-label">{{ line.extra_price.label }}</span><span class="input-group"><span class="input-group-text">€</span>{{ line.extra_price }}</span></label>
+    <button type="button" class="btn btn-light text-nowrap" data-remove-line><i class="fas fa-times me-2"></i>{% translate "Take off the list" %}</button>
+    {% for field in line %}{% for error in field.errors %}<div class="invalid-feedback d-block order-line-error">{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+</div>

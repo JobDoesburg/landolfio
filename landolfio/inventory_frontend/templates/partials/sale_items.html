@@ -1,0 +1,15 @@
+{% load i18n %}
+{% if show_previous %}{% translate "Show previous" as label %}{% include "partials/list_more.html" with id="list-previous" number=page_obj.previous_page_number icon="fa-arrow-up" %}{% endif %}
+{% for sale in sales %}
+    <article class="panel order-card" id="sale-{{ sale.pk }}" data-page="{{ page_obj.number }}">
+        <div class="d-flex flex-wrap align-items-baseline gap-2">
+            <h2 class="h6 mb-0"><a class="stretched-link" href="{{ sale.get_absolute_url }}">{{ sale.customer }}</a></h2>
+            <span class="small text-secondary me-auto">{{ sale.sold_on|date:"d-m-Y" }}</span>
+            <strong>€{{ sale.total|floatformat:"2g" }}</strong>
+        </div>
+        <div>{% for item in sale.rows %}{{ item.description }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+        {% include "partials/order_steps.html" with steps=sale.steps %}
+        {% if sale.missing and not sale.finished_on %}<div class="small text-secondary"><i class="fas fa-list-check me-2"></i>{% translate "Still to do:" %} {{ sale.missing|join:", " }}</div>{% endif %}
+    </article>
+{% endfor %}
+{% if show_next %}{% translate "Show more" as label %}{% include "partials/list_more.html" with id="list-next" number=page_obj.next_page_number icon="fa-arrow-down" %}{% endif %}

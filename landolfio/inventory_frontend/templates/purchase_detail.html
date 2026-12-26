@@ -1,0 +1,77 @@
+{% extends "app_base.html" %}
+{% load i18n l10n static inventory_tags %}
+
+{% block title %}{{ purchase.title }} · {% endblock %}
+
+{% block scripts %}<script src="{% static 'inventory_frontend/orders.js' %}"></script><script src="{% static 'inventory_frontend/numbers.js' %}"></script>{% endblock %}
+
+{% block content %}
+    <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:purchases' %}"><i class="fas fa-arrow-left me-2"></i>{% translate "Purchases" %}</a>
+    {% include "partials/trial_banner.html" with feature="purchase" %}
+    <div class="panel mb-3">
+        <div class="d-flex flex-wrap align-items-start gap-3">
+            <div class="me-auto">
+                <h1 class="h3 mb-1">{{ purchase.title }}</h1>
+                <div>{% for group in purchase.groups %}{{ group.count }} × {{ group.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
+                <div class="small text-secondary">{% blocktranslate with date=purchase.ordered_on|date:"d-m-Y" %}ordered on {{ date }}{% endblocktranslate %} · {{ purchase.get_kind_display }} · {{ purchase.collection }}{% if purchase.sale %} · <a href="{{ purchase.sale.get_absolute_url }}"><i class="fas fa-right-left me-1"></i>{% translate "traded in with a sale" %}</a>{% endif %}</div>
+                {% if purchase.notes %}<div class="small mt-2"><i class="fas fa-comment text-secondary me-1"></i>{{ purchase.notes|linebreaksbr }}</div>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% if purchase.url %}<a class="btn btn-light" href="{{ purchase.url }}" target="_blank" rel="noopener noreferrer"><i class="fas fa-arrow-up-right-from-square me-2"></i>{% translate "View the order" %}</a>{% endif %}
+                <a class="btn btn-light" href="{% url 'inventory_frontend:purchase_update' purchase.pk %}"><i class="fas fa-edit me-2"></i>{% translate "Edit or add" %}</a>
+                {% if purchase.is_trial or not purchase.delivered %}<form method="post" data-confirm="{% translate 'Are you sure you want to delete this purchase?' %}">{% csrf_token %}<button type="submit" class="btn btn-light" name="action" value="delete"><i class="fas fa-trash me-2"></i>{% translate "Delete" %}</button></form>{% endif %}
+            </div>
+        </div>
+        {% include "partials/order_steps.html" with steps=purchase.steps %}
+        <div class="d-flex flex-wrap align-items-center gap-3 border-top pt-3 mt-3">
+            {% if purchase.finished_on %}
+                <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with date=purchase.finished_on|date:"d-m-Y" %}Finished on {{ date }}{% endblocktranslate %}</div>
+                <form method="post">{% csrf_token %}<button type="submit" class="btn btn-light" name="action" value="reopen"><i class="fas fa-rotate-left me-2"></i>{% translate "Reopen" %}</button></form>
+            {% elif purchase.missing %}
+                <div class="me-auto"><i class="fas fa-list-check text-secondary me-2"></i>{% translate "Still to do:" %} {{ purchase.missing|join:", " }}</div>
+                {% if not purchase.awaited %}<form method="post" data-confirm="{% translate 'Not everything is right yet. Finish it anyway?' %}">{% csrf_token %}<button type="submit" class="btn btn-light" name="action" value="finish"><i class="fas fa-check me-2"></i>{% translate "Finish anyway" %}</button></form>{% endif %}
+            {% else %}
+                <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{% translate "Everything is right." %}</div>
+                <form method="post">{% csrf_token %}<button type="submit" class="btn btn-primary" name="action" value="finish"><i class="fas fa-check me-2"></i>{% translate "Finish" %}</button></form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if received %}
+        <div class="panel mb-3 d-flex flex-wrap align-items-center gap-3">
+            <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{% translate "In the inventory:" %} {% for asset in received %}<a href="{% asset_url asset %}">{{ asset.name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+            <a class="btn btn-primary" href="{% if received|length == 1 %}{% url 'inventory_frontend:photo_session' received.0.pk %}{% else %}{% url 'inventory_frontend:photos' %}#to-photograph{% endif %}"><i class="fas fa-camera me-2"></i>{% translate "Take photos" %}</a>
+        </div>
+    {% endif %}
+
+    <div class="detail-layout">
+        <div class="d-flex flex-column gap-3">
+            {% if purchase.awaited %}{% include "partials/purchase_receive.html" %}{% endif %}
+            {% include "partials/purchase_invoice.html" %}
+        </div>
+        <div class="d-flex flex-column gap-3">
+            <section class="panel" id="documents">
+                <h2 class="panel-title"><i class="fas fa-file-invoice fa-fw text-secondary me-2"></i>{% translate "Invoice or receipt" %}</h2>
+                {% for document in purchase.documents.all %}
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <a class="me-auto text-break" href="{% url 'inventory_frontend:purchase_document' purchase.pk document.pk %}" target="_blank"><i class="fas fa-file me-2"></i>{{ document.name }}</a>
+                        <form method="post" data-confirm="{% translate 'Are you sure you want to delete this file?' %}">{% csrf_token %}<input type="hidden" name="document" value="{{ document.pk|unlocalize }}"><button type="submit" class="btn btn-sm btn-light text-nowrap" name="action" value="delete_document"><i class="fas fa-trash me-2"></i>{% translate "Delete" %}</button></form>
+                    </div>
+                {% endfor %}
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="upload">
+                    <label class="form-label" for="purchase-files">{% translate "Add a PDF or a photo" %}</label>
+                    <div class="input-group">
+                        <input type="file" class="form-control" id="purchase-files" name="files" multiple required accept="application/pdf,image/*">
+                        <button type="submit" class="btn btn-light"><i class="fas fa-upload me-2"></i>{% translate "Add" %}</button>
+                    </div>
+                </form>
+                {% if purchase.kind == "private" %}<p class="small text-secondary mt-3 mb-0"><i class="fas fa-circle-info me-1"></i>{% translate "No invoice from a private person? Add proof of payment. From €500, also add a purchase statement signed by the seller." %}</p>{% endif %}
+            </section>
+            {% if purchase.to_book %}{% include "partials/purchase_moneybird.html" %}{% endif %}
+            {% if purchase.collection.commerce %}{% include "partials/purchase_preview.html" %}{% endif %}
+        </div>
+    </div>
+    {{ size_categories|json_script:"size-categories" }}
+{% endblock %}

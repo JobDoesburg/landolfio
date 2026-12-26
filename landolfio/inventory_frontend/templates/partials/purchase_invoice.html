@@ -1,0 +1,67 @@
+{% load i18n l10n inventory_tags %}
+<form method="post" class="panel" data-order data-symbol="{{ purchase.currency_symbol }}">
+    {% csrf_token %}
+    <button type="submit" class="visually-hidden" name="action" value="invoice" tabindex="-1" aria-hidden="true">{% translate "Save" %}</button>
+    <h2 class="panel-title"><i class="fas fa-euro-sign fa-fw text-secondary me-2"></i>{% translate "Prices and payment" %}</h2>
+    {% for error in invoice_form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    {% for item in purchase.rows %}
+        <div class="order-row" data-line>
+            <div class="me-auto {% if item.is_cancelled %}text-secondary{% endif %}">
+                {% if item.label %}{% if item.asset and item.delivered_on %}<a class="fw-semibold" href="{% asset_url item.asset %}">{{ item.label }}</a>{% else %}<strong>{{ item.label }}</strong>{% endif %}{% endif %}
+                <span class="{% if item.label %}text-secondary{% else %}fw-semibold{% endif %} first-upper d-inline-block">{% if item.category %}{{ item.category.name_singular }}{% if item.size %} {{ item.size }}{% endif %}{% else %}{% translate "Not known yet what it is" %}{% endif %}</span>
+                {% if item.description %}<div class="small text-secondary">{{ item.description }}</div>{% endif %}
+                <div class="small text-secondary">
+                    {% if item.cost is not None %}<span class="me-2">{% blocktranslate with cost=item.cost|floatformat:"2g" %}purchase value €{{ cost }}{% endblocktranslate %}</span>{% endif %}
+                    {% if item.is_cancelled %}<span><i class="fas fa-ban me-1"></i>{% if item.price is None %}{% translate "is not coming" %}{% else %}{% translate "is not coming, but paid" %}{% endif %}</span>
+                    {% elif item.delivered_on is None %}<span><i class="fas fa-truck me-1"></i>{% translate "not delivered yet" %}</span>
+                    {% elif item.moneybird.label %}<span class="{% if item.moneybird.state == 'different' %}text-danger{% endif %}"><i class="fas {% if item.moneybird.state == 'linked' %}fa-circle-check text-success{% elif item.moneybird.state == 'different' %}fa-triangle-exclamation{% else %}fa-link-slash{% endif %} me-1"></i>{{ item.moneybird.label }}</span>
+                    {% else %}<span><i class="fas fa-circle-check text-success me-1"></i>{% translate "delivered" %}</span>{% endif %}
+                </div>
+                {% if item.is_cancelled %}<button type="submit" class="btn btn-sm btn-light mt-1" name="action" value="restore:{{ item.pk|unlocalize }}"><i class="fas fa-rotate-left me-2"></i>{% translate "Is coming after all" %}</button>{% endif %}
+            </div>
+            {% if item.price_field %}
+                <div class="order-price">
+                    <div class="input-group"><span class="input-group-text">{{ purchase.currency_symbol }}</span>{{ item.price_field }}</div>
+                    {% for error in item.price_field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    {% if item.same_count %}
+                        <button type="button" class="btn btn-sm btn-light w-100 mt-1" data-same-price="{{ item.same_key }}"><i class="fas fa-clone me-2"></i>{% blocktranslate with count=item.same_count %}Same for all {{ count }}{% endblocktranslate %}</button>
+                        <button type="button" class="btn btn-sm btn-light w-100 mt-1" data-divide-price="{{ item.same_key }}"><i class="fas fa-divide me-2"></i>{% blocktranslate with count=item.same_count %}Divide over all {{ count }}{% endblocktranslate %}</button>
+                    {% endif %}
+                </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+    <div class="order-row">
+        <label class="me-auto" for="{{ invoice_form.extra_costs.id_for_label }}">{{ invoice_form.extra_costs.label }}<span class="d-block small text-secondary">{% translate "Divided over the instruments, in proportion to their price." %}</span></label>
+        <div class="order-price">
+            <div class="input-group"><span class="input-group-text">{{ purchase.currency_symbol }}</span>{{ invoice_form.extra_costs }}</div>
+            {% for error in invoice_form.extra_costs.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+    </div>
+    <div class="order-row">
+        <div class="me-auto"><strong>{% translate "Together" %}</strong><span class="d-block small text-secondary">{% translate "Compare this with the total on the invoice." %}</span></div>
+        <strong class="fs-5" data-total>{{ purchase.currency_symbol }}{{ purchase.total|floatformat:"2g" }}</strong>
+    </div>
+    {% if invoice_form.paid_amount %}
+        <div class="order-row">
+            <label class="me-auto" for="{{ invoice_form.paid_amount.id_for_label }}"><strong>{{ invoice_form.paid_amount.label }}</strong><span class="d-block small text-secondary">{% translate "As on the bank statement. If shipping or import duties were paid separately, add them up." %}{% if purchase.exchange_rate %} {% blocktranslate with symbol=purchase.currency_symbol rate=purchase.exchange_rate|floatformat:4 %}So {{ symbol }}1 was €{{ rate }}.{% endblocktranslate %}{% endif %}</span></label>
+            <div class="order-price">
+                <div class="input-group"><span class="input-group-text">€</span>{{ invoice_form.paid_amount }}</div>
+                {% for error in invoice_form.paid_amount.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% if invoice_form.prices_include_vat %}
+        <div class="form-check mt-3">{{ invoice_form.prices_include_vat }}<label class="form-check-label" for="{{ invoice_form.prices_include_vat.id_for_label }}">{{ invoice_form.prices_include_vat.label }}</label><div class="form-text">{% translate "The VAT is then taken off the purchase value." %}</div></div>
+    {% endif %}
+    <div class="row g-3 mt-0">
+        {% for field in payment_fields %}
+            <div class="col-sm-4">
+                <label class="form-label first-upper d-inline-block" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            </div>
+        {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary w-100 mt-3" name="action" value="invoice"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+</form>

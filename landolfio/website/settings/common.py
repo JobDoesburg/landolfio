@@ -74,6 +74,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "inventory_frontend.context_processors.customer_mode",
+                "inventory_frontend.context_processors.trial_features",
             ],
         },
     },
@@ -170,6 +171,8 @@ MONEYBIRD_MARGIN_ASSETS_LEDGER_ACCOUNT_ID = os.environ.get(
 MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID = os.environ.get(
     "MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID"
 )
+
+TRIAL_FEATURES = os.environ.get("TRIAL_FEATURES", "purchase,sale").split(",")
 
 # Django Tasks configuration
 TASKS = {

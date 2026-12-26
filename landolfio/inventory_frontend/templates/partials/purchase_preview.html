@@ -1,0 +1,16 @@
+{% load i18n %}
+<details class="panel" {% if not purchase.awaited %}open{% endif %}>
+    <summary><i class="fas fa-building-columns fa-fw text-secondary me-1"></i><strong>{% translate "How it will be on Moneybird" %}</strong></summary>
+    <p class="small text-secondary mt-2">{% translate "Not connected yet, this is only an example. Later this invoice is made by itself when you order something, and changes go both ways." %}</p>
+    <dl class="order-preview">
+        <dt>{% translate "Supplier" %}</dt><dd>{{ purchase.title }}{% if not purchase.contact %} <span class="small text-secondary">({% translate "new contact" %})</span>{% endif %}</dd>
+        <dt>{% translate "Date" %}</dt><dd>{{ purchase.invoice_date|default:purchase.ordered_on|date:"d-m-Y" }}</dd>
+        <dt>{% translate "Invoice number" %}</dt><dd>{{ purchase.invoice_number|default:"–" }}</dd>
+    </dl>
+    {% for line in moneybird_invoice.details %}
+        <div class="order-row py-2"><div class="me-auto">{{ line.description }}</div><div class="text-nowrap">{{ purchase.currency_symbol }}{{ line.price|floatformat:"2g" }}</div></div>
+    {% empty %}
+        <p class="text-secondary mb-0">{% translate "The lines appear here as soon as all prices are known." %}</p>
+    {% endfor %}
+    {% if purchase.is_foreign %}<div class="small text-secondary border-top pt-2">{% if purchase.paid_amount is not None %}{% blocktranslate with amount=purchase.paid_amount|floatformat:"2g" %}Paid according to the bank: €{{ amount }}{% endblocktranslate %}{% else %}{% translate "The amount in euros comes from the bank statement on Moneybird." %}{% endif %}</div>{% endif %}
+</details>

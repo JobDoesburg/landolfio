@@ -1,4 +1,7 @@
+from decimal import Decimal
+
 from django import template
+from django.template.defaultfilters import floatformat
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.http import urlencode
@@ -57,6 +60,13 @@ def asset_url(asset, list_query=None):
     if list_query is None:
         return url
     return f"{url}?{urlencode({'list': list_query})}"
+
+
+@register.filter
+def euros(value):
+    """An amount in euros, with the minus before the currency symbol."""
+    amount = Decimal(value or 0)
+    return f"{'− ' if amount < 0 else ''}€{floatformat(abs(amount), '2g')}"
 
 
 @register.simple_tag

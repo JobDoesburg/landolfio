@@ -1,0 +1,23 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Sales" %} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto order-page">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+            <h1 class="h4 mb-0 me-auto">{% translate "Sales" %}</h1>
+            <a class="btn btn-primary" href="{% url 'inventory_frontend:sale_create' %}"><i class="fas fa-tag me-2"></i>{% translate "New sale" %}</a>
+        </div>
+        {% include "partials/trial_banner.html" with feature="sale" %}
+        {% translate "Search by customer, number or description" as placeholder %}
+        {% include "partials/order_states.html" %}
+        {% if sales %}
+            <div data-list>{% include "partials/sale_items.html" %}</div>
+            {% url 'inventory_frontend:sales' as top_url %}
+            {% include "partials/to_top.html" %}
+        {% else %}
+            <div class="panel text-center py-5"><i class="fas {% if query %}fa-search{% else %}fa-tag{% endif %} fa-3x text-secondary mb-3"></i><p class="h5 mb-0">{% if query %}{% translate "No sales found" %}{% else %}{% translate "There are no sales here." %}{% endif %}</p></div>
+        {% endif %}
+    </div>
+{% endblock %}

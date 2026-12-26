@@ -1,0 +1,139 @@
+/* Dashboard */
+.browse-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
+}
+
+@media (max-width: 991.98px) {
+    .browse-heading {
+        width: 100%;
+    }
+
+    .category-links .chip-plain:not(.chip-back) {
+        display: none;
+    }
+}
+
+.browse-family {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+}
+
+.browse-card {
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    padding: 0.9rem 1rem 1rem;
+}
+
+.browse-title {
+    align-items: baseline;
+    color: var(--app-ink);
+    display: flex;
+    font-size: 1.15rem;
+    font-weight: 700;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    text-decoration: none;
+}
+
+.browse-title:hover {
+    color: var(--app-accent);
+}
+
+.browse-title .filter-count {
+    font-weight: 400;
+    margin-left: 0;
+}
+
+.chip-plain {
+    background: #fff;
+    border-color: var(--app-border);
+    color: var(--app-ink);
+}
+
+.quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.browse-rows {
+    border-top: 1px solid var(--app-border);
+    display: grid;
+    gap: 0.75rem 1.5rem;
+    grid-template-columns: max-content 1fr;
+    margin: 1.25rem 0 0;
+    padding-top: 1.25rem;
+}
+
+.browse-rows dt {
+    font-weight: 600;
+    padding-top: 0.15rem;
+}
+
+.browse-rows dd {
+    margin: 0;
+}
+
+@media (max-width: 575.98px) {
+    .browse-rows {
+        gap: 0.4rem;
+        grid-template-columns: 1fr;
+    }
+
+    .browse-rows dd {
+        margin-bottom: 0.75rem;
+    }
+}
+
+/* Compact rows, with only the essentials of an asset */
+.page-search {
+    max-width: 34rem;
+    position: relative;
+}
+
+.location-group > summary {
+    cursor: pointer;
+}
+
+.location-group:not([open]) > summary {
+    margin-bottom: 0;
+}
+
+.more-rows[open] > summary {
+    display: none;
+}
+
+.compact-grid {
+    column-gap: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.compact-row {
+    align-items: center;
+    border-top: 1px solid var(--app-border);
+    color: var(--app-ink);
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    text-decoration: none;
+}
+
+.compact-row[hidden] {
+    display: none;
+}
+
+.compact-row:hover strong {
+    color: var(--app-accent);
+    text-decoration: underline;
+}
+
+.compact-text {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}

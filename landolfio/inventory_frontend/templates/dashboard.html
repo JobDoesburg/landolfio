@@ -57,12 +57,14 @@
                 <h2 class="panel-title">{% translate "Points of attention" %}</h2>
                 {% if renter_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}#renters"><span><i class="fas fa-handshake fa-fw text-secondary me-2"></i>{% translate "Process new renters" %}</span><span class="filter-count">{{ renter_count }}</span></a>{% endif %}
                 {% if handed_out_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}"><span><i class="fas fa-hand-holding fa-fw text-secondary me-2"></i>{% translate "Handed out, no form yet" %}</span><span class="filter-count">{{ handed_out_count }}</span></a>{% endif %}
+                {% if purchase_counts.on_the_way %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}"><span><i class="fas fa-truck fa-fw text-secondary me-2"></i>{% translate "Purchases on the way" %}</span><span class="filter-count">{{ purchase_counts.on_the_way }}</span></a>{% endif %}
+                {% if purchase_counts.to_book %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}?state=booking"><span><i class="fas fa-file-invoice fa-fw text-secondary me-2"></i>{% translate "Purchases to be booked" %}</span><span class="filter-count">{{ purchase_counts.to_book }}</span></a>{% endif %}
                 {% if photo_check_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}"><span><i class="fas fa-images fa-fw text-secondary me-2"></i>{% translate "Check photos" %}</span><span class="filter-count">{{ photo_check_count }}</span></a>{% endif %}
                 {% if photo_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}#to-photograph"><span><i class="fas fa-camera fa-fw text-secondary me-2"></i>{% translate "To be photographed" %}</span><span class="filter-count">{{ photo_count }}</span></a>{% endif %}
                 {% for warning in warnings %}
                     <a class="d-flex gap-2 text-decoration-none py-1" href="{{ list_url }}?warning={{ warning.slug }}"><span><i class="fas fa-exclamation-triangle fa-fw text-warning me-2"></i>{{ warning.label }}</span><span class="filter-count">{{ warning.count }}</span></a>
                 {% empty %}
-                    {% if not photo_count and not photo_check_count and not renter_count and not handed_out_count %}<p class="text-secondary mb-0">{% translate "Everything is in order." %}</p>{% endif %}
+                    {% if not photo_count and not photo_check_count and not renter_count and not handed_out_count and not purchase_counts.on_the_way and not purchase_counts.to_book %}<p class="text-secondary mb-0">{% translate "Everything is in order." %}</p>{% endif %}
                 {% endfor %}
             </section>
 

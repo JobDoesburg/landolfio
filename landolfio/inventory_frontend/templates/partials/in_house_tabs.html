@@ -1,0 +1,6 @@
+{% load i18n %}
+<nav class="ticket-states mb-3" aria-label="{% translate 'In house' %}">
+    <a class="{% if tab == 'all' %}active{% endif %}" {% if tab == 'all' %}aria-current="page"{% endif %} href="{% url 'inventory_frontend:in_house' %}"><i class="fas fa-store"></i><span>{% translate "Everything" %}</span></a>
+    <a class="{% if tab == 'locations' %}active{% endif %}" {% if tab == 'locations' %}aria-current="page"{% endif %} href="{% url 'inventory_frontend:locations' %}"><i class="fas fa-location-dot"></i><span>{% translate "Per location" %}</span></a>
+    <a class="{% if tab == 'others' %}active{% endif %}" {% if tab == 'others' %}aria-current="page"{% endif %} href="{% url 'inventory_frontend:others' %}"><i class="fas fa-user-tag"></i><span>{% translate "Of others" %}</span></a>
+</nav>

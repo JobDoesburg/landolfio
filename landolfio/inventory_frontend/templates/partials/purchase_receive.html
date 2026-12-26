@@ -1,0 +1,53 @@
+{% load i18n l10n inventory_tags %}
+<form method="post" class="panel" id="receive" data-numbers="{% url 'inventory_frontend:next_numbers' %}" data-order data-symbol="{{ purchase.currency_symbol }}">
+    {% csrf_token %}
+    <button type="submit" class="visually-hidden" name="action" value="save_draft" tabindex="-1" aria-hidden="true">{% translate "Save" %}</button>
+    <h2 class="panel-title"><i class="fas fa-box-open fa-fw text-secondary me-2"></i>{% translate "What is delivered?" %}</h2>
+    <p class="small text-secondary">{% translate "Give everything that is delivered a number. Leave the rest empty, that can come later." %}</p>
+    {% if receive_error %}<div class="alert alert-danger">{{ receive_error }}</div>{% endif %}
+    {% for item in purchase.awaited %}
+        <div class="order-row flex-wrap" {% if not item.asset %}data-line{% endif %}>
+            <div class="me-auto">
+                {% if item.asset %}<a class="fw-semibold" href="{% asset_url item.asset %}">{{ item.asset.name }}</a>{% endif %}
+                <span class="{% if item.asset %}text-secondary{% else %}fw-semibold{% endif %} first-upper d-inline-block">{% if item.category %}{{ item.category.name_singular }}{% if item.size %} {{ item.size }}{% endif %}{% else %}{% translate "Not known yet what it is" %}{% endif %}</span>
+                {% if item.description %}<div class="small text-secondary">{{ item.description }}</div>{% endif %}
+                {% if item.is_extra %}<div class="small text-secondary"><i class="fas fa-plus me-1"></i>{% translate "was not ordered" %}</div>{% endif %}
+                {% if item.ordered_as %}<div class="small text-secondary"><i class="fas fa-shuffle me-1"></i>{% blocktranslate with name=item.ordered_as %}ordered: {{ name }}{% endblocktranslate %}</div>{% endif %}
+                {% if item.is_buy_back %}<div class="small text-secondary"><i class="fas fa-rotate-left me-1"></i>{% translate "bought back" %}</div>{% endif %}
+            </div>
+            <div class="order-number">
+                {% if item.asset %}
+                    <input type="checkbox" class="btn-check" name="received-{{ item.pk|unlocalize }}" value="1" id="received-{{ item.pk|unlocalize }}" autocomplete="off" {% if purchase.awaited|length == 1 %}checked{% endif %}><label class="btn btn-light w-100" for="received-{{ item.pk|unlocalize }}"><i class="fas fa-box-open me-2"></i>{% translate "Is delivered" %}</label>
+                    {% if item.error %}<div class="invalid-feedback d-block">{{ item.error }}</div>{% endif %}
+                {% else %}
+                    {% include "partials/number_field.html" %}
+                {% endif %}
+            </div>
+            <details class="order-change" {% if not item.category %}open{% endif %}>
+                <summary class="small"><i class="fas fa-pen me-1"></i>{% if item.category %}{% translate "Is something not right?" %}{% else %}{% translate "What did it turn out to be?" %}{% endif %}</summary>
+                {% if not item.asset %}
+                    <div class="order-change-fields">
+                        <label><span class="form-label">{{ item.form.category.label }}</span>{{ item.form.category }}</label>
+                        <label><span class="form-label">{{ item.form.size.label }}</span>{{ item.form.size }}</label>
+                        <label><span class="form-label">{{ item.form.description.label }}</span>{{ item.form.description }}</label>
+                        <button type="submit" class="btn btn-light" name="action" value="save_draft"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+                    </div>
+                {% endif %}
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <button type="submit" class="btn btn-sm btn-light" name="action" value="cancel_unpaid:{{ item.pk|unlocalize }}"><i class="fas fa-times me-2"></i>{% translate "Is not coming, and not paid" %}</button>
+                    <button type="submit" class="btn btn-sm btn-light" name="action" value="cancel_paid:{{ item.pk|unlocalize }}"><i class="fas fa-credit-card me-2"></i>{% translate "Is not coming, but paid" %}</button>
+                </div>
+            </details>
+        </div>
+    {% endfor %}
+    <details class="border-top pt-3" {% if extra_line.errors %}open{% endif %}>
+        <summary><i class="fas fa-plus fa-fw text-secondary me-1"></i>{% translate "Is there anything else in the box?" %}</summary>
+        <p class="small text-secondary mt-2">{% translate "Fill in what was delivered without being ordered. Then it is added above, so it can get a number too. Free of charge? Fill in 0 as the price." %}</p>
+        {% include "partials/order_line.html" with line=extra_line hide_remove=True symbol=purchase.currency_symbol %}
+        <button type="submit" class="btn btn-light" name="action" value="add_item" formnovalidate><i class="fas fa-plus me-2"></i>{% translate "Add to this purchase" %}</button>
+    </details>
+    {% if buy_backs %}<div class="alert alert-light border small mt-3 mb-0"><i class="fas fa-rotate-left me-2"></i>{% blocktranslate with names=buy_backs|join:", " %}{{ names }} was ours before. The number, photos and history stay. The old purchase price and the old connection to Moneybird are kept under “Earlier periods”.{% endblocktranslate %}</div>{% endif %}
+    {% if unbooked_sales %}<div class="alert alert-warning small mt-2 mb-0"><i class="fas fa-triangle-exclamation me-2"></i>{% blocktranslate with names=unbooked_sales|join:", " %}The sale is not booked on Moneybird yet, it is still listed as active there: {{ names }}{% endblocktranslate %}</div>{% endif %}
+    <div class="border-top pt-3 mt-3">{% include "partials/status_fields.html" %}</div>
+    <button type="submit" class="btn btn-primary w-100" name="action" value="receive"><i class="fas fa-box-open me-2"></i>{% translate "Put in the inventory" %}</button>
+</form>

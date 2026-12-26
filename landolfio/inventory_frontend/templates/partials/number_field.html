@@ -1,0 +1,6 @@
+{% load i18n l10n %}<div data-number-field>
+    <input type="text" class="form-control {% if item.error %}is-invalid{% endif %}" name="{{ item.form.number.html_name }}" value="{{ item.form.number.value|default_if_none:'' }}" maxlength="255" autocomplete="off" autocapitalize="characters" spellcheck="false" data-number="{{ item.number_key }}" placeholder="{% translate 'Type the number' %}" aria-label="{% translate 'Number of the instrument' %}">
+    {% if item.error %}<div class="invalid-feedback d-block">{{ item.error }}</div>{% endif %}
+    {% if item.suggestions and not item.number %}<div class="number-suggestions">{% for suggestion in item.suggestions %}{% include "partials/number_suggestion.html" with number=suggestion.number last=suggestion.last %}{% endfor %}</div>{% endif %}
+    {% if item.can_number_on %}<button type="button" class="btn btn-sm btn-light w-100 mt-1" data-number-on><i class="fas fa-arrow-down-1-9 me-2"></i>{% translate "Number the rest" %}</button>{% endif %}
+</div>

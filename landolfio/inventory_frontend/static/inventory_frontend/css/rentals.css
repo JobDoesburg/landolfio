@@ -1,0 +1,110 @@
+/* Handing out and processing rentals */
+.rental-page {
+    max-width: 52rem;
+}
+
+#renters {
+    scroll-margin-top: 6rem;
+}
+
+.rental-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.rental-tabs a {
+    background: #fff;
+}
+
+.hand-out-qr {
+    height: auto;
+    max-width: 16rem;
+    width: 70%;
+}
+
+.hand-out-options {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+
+.picked-row {
+    align-items: center;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0.75rem;
+}
+
+.picked-photo {
+    display: flex;
+    flex: none;
+}
+
+.rental-columns > div {
+    min-width: 0;
+}
+
+.process-form {
+    min-width: 0;
+    border-top: 1px solid var(--app-border);
+    margin-top: 0.5rem;
+    padding: 1rem 0 0.5rem;
+    width: 100%;
+}
+
+.handed-out:not(.is-done):not(:has([id^="handed-out-"])) {
+    display: none;
+}
+
+.handed-out {
+    align-items: center;
+    border-top: 1px solid var(--app-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.65rem 0;
+}
+
+.handed-out:last-child {
+    padding-bottom: 0;
+}
+
+.rental {
+    margin-bottom: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.rental .alert {
+    margin-bottom: 0;
+}
+
+.rental-columns {
+    display: grid;
+    gap: 1rem;
+}
+
+@media (min-width: 768px) {
+    .rental-columns {
+        gap: 1.5rem;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .handed-out > div {
+        flex: 1 0 100%;
+    }
+
+    .handed-out .dropdown {
+        display: flex;
+        flex: 1;
+    }
+
+    .handed-out .btn {
+        flex: 1;
+        padding-inline: 0.5rem;
+        white-space: nowrap;
+    }
+}

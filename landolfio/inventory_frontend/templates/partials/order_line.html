@@ -1,0 +1,9 @@
+{% load i18n %}<div class="order-line" data-line>
+    <label class="order-line-quantity"><span class="form-label">{{ line.quantity.label }}</span>{{ line.quantity }}</label>
+    <label class="order-line-category"><span class="form-label">{{ line.category.label }}</span>{{ line.category }}</label>
+    <label class="order-line-size"><span class="form-label">{{ line.size.label }}</span>{{ line.size }}</label>
+    <div class="order-line-price"><span class="form-label">{{ line.price.label }}</span><div class="input-group"><span class="input-group-text" data-symbol>{{ symbol|default:"€" }}</span><input type="number" name="price" value="{{ line.price.value|default_if_none:'' }}" class="form-control" min="0" step="0.01" inputmode="decimal" data-price aria-label="{{ line.price.label }}"><select name="price_for" class="form-select" data-price-for aria-label="{{ line.price_for.label }}">{% for value, label in line.fields.price_for.choices %}<option value="{{ value }}" {% if line.price_for.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div></div>
+    <label class="order-line-description"><span class="form-label">{{ line.description.label }}</span>{{ line.description }}</label>
+    {% if not hide_remove %}<button type="button" class="btn btn-light text-nowrap" data-remove-line><i class="fas fa-times me-2"></i>{% translate "Take off the list" %}</button>{% endif %}
+    {% for field in line %}{% for error in field.errors %}<div class="invalid-feedback d-block order-line-error">{{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+</div>

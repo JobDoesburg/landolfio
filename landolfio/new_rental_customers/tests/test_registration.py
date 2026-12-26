@@ -10,7 +10,7 @@ from accounting.models import Contact
 from inventory.models.asset import Asset
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
-from inventory.services import find_assets_by_number
+from inventory.numbers import find_assets_by_number
 from new_rental_customers.models import NewRentalCustomer
 
 MANDATE_URL = "https://moneybird.example/mandate"

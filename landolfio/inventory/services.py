@@ -1,7 +1,6 @@
 import os
 import re
 from functools import lru_cache
-from itertools import pairwise
 from typing import Union
 
 from django.core.files.base import ContentFile
@@ -19,7 +18,6 @@ from inventory.models.status_change import StatusChange
 from inventory.moneybird import MoneybirdAssetService
 
 MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK = 3
-MAX_WORDS_IN_ASSET_NAME = 4
 PHOTO_EXTENSIONS = {
     "JPEG": ".jpg",
     "MPO": ".jpg",
@@ -45,57 +43,6 @@ def find_existing_asset_from_description(description: str) -> list[Asset]:
     words = set(split_description(description))
     words |= {word.upper() for word in words if re.search(r"\d", word)}
     return list(Asset.objects.filter(name__in=words))
-
-
-def normalize_asset_name(name: str) -> str:
-    return re.sub(r"[\W_]+", "", name.replace("/", "x")).lower()
-
-
-def get_asset_numbers() -> dict[str, list]:
-    numbers = {}
-    for pk, name in Asset.objects.order_by("name").values_list("pk", "name"):
-        numbers.setdefault(normalize_asset_name(name), []).append(pk)
-    return numbers
-
-
-def find_assets_by_number(text: str, numbers=None) -> tuple[list[Asset], list[str]]:
-    """
-    Find the assets whose numbers somebody typed, whatever the case and the spaces.
-
-    Returns the assets in the order in which they were typed, and the words that look
-    like a number but do not belong to an asset. Text without numbers is ignored.
-    """
-    if not text or not re.search(r"\w", text):
-        return [], []
-
-    numbers = get_asset_numbers() if numbers is None else numbers
-    found, unknown = [], []
-    for part in re.split(r"[,;:\r\n]+", text):
-        words = re.findall(r"[^\W_][\w/]*", part)
-        while words:
-            size = _count_words_of_number(words, numbers)
-            if size:
-                found += numbers[normalize_asset_name("".join(words[:size]))]
-            elif re.search(r"\d", words[0]) and not re.fullmatch(r"\d/\d", words[0]):
-                unknown.append(words[0])
-            del words[: size or 1]
-
-    assets = Asset.objects.select_related("category", "size").in_bulk(set(found))
-    return [assets[pk] for pk in dict.fromkeys(found)], list(dict.fromkeys(unknown))
-
-
-def _count_words_of_number(words, numbers):
-    """How many of the first words are together the number of an asset, such as V 12."""
-    for size in range(min(len(words), MAX_WORDS_IN_ASSET_NAME), 0, -1):
-        number = words[:size]
-        if size > 1 and (
-            all(normalize_asset_name(word) in numbers for word in number)
-            or any(a[-1].isdigit() and b[0].isdigit() for a, b in pairwise(number))
-        ):
-            continue
-        if normalize_asset_name("".join(number)) in numbers:
-            return size
-    return 0
 
 
 def find_unique_unlinked_asset_for_moneybird_name(

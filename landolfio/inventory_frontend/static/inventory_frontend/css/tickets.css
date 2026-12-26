@@ -1,0 +1,139 @@
+/* Tickets */
+.ticket-page {
+    max-width: 64rem;
+}
+
+@media (max-width: 991.98px) {
+    .ticket-heading {
+        flex: 1 0 100%;
+    }
+}
+
+.ticket-states {
+    display: grid;
+    gap: 0.5rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ticket-states a {
+    align-items: center;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    color: var(--app-ink);
+    display: flex;
+    font-weight: 500;
+    gap: 0.6rem;
+    justify-content: center;
+    padding: 0.6rem 0.5rem;
+    text-align: center;
+    text-decoration: none;
+}
+
+.ticket-states a:hover,
+.ticket-states a.active {
+    background: var(--app-accent-soft);
+    border-color: #d9c7b8;
+}
+
+.ticket-states a.active {
+    border-color: var(--app-accent);
+    color: var(--app-accent-dark);
+}
+
+@media (max-width: 575.98px) {
+    .ticket-states a {
+        flex-direction: column;
+        font-size: 0.85rem;
+        gap: 0.25rem;
+    }
+}
+
+.ticket-list {
+    padding: 0;
+}
+
+.ticket-row {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem 1.15rem;
+    position: relative;
+}
+
+.ticket-row + .ticket-row {
+    border-top: 1px solid var(--app-border);
+}
+
+.ticket-row:hover {
+    background: #fbf9f7;
+}
+
+.ticket-icon {
+    color: var(--app-accent);
+    font-size: 1.15rem;
+    margin-top: 0.2rem;
+}
+
+.ticket-main {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ticket-title {
+    color: var(--app-ink);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.ticket-title::after {
+    content: "";
+    inset: 0;
+    position: absolute;
+}
+
+.ticket-row:hover .ticket-title {
+    color: var(--app-accent-dark);
+}
+
+.ticket-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 0.25rem;
+    text-align: right;
+}
+
+@media (max-width: 575.98px) {
+    .ticket-row {
+        flex-wrap: wrap;
+    }
+
+    .ticket-main {
+        flex: 1 1 0;
+    }
+
+    .ticket-side {
+        flex: 1 0 100%;
+        flex-direction: row;
+        flex-wrap: wrap;
+        gap: 0.25rem 1rem;
+        padding-left: 2.35rem;
+        text-align: left;
+    }
+}
+
+.ticket-text {
+    overflow-wrap: anywhere;
+}
+
+.chip-remove {
+    background: none;
+    border: 0;
+    color: inherit;
+    margin-right: -0.4rem;
+    padding: 0.15rem 0.4rem;
+}
+
+.check-form {
+    max-width: 34rem;
+}

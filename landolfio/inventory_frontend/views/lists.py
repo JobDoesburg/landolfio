@@ -286,6 +286,11 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
                     ),
                     "color": status.background_color if status else "#adb5bd",
                     "photo": photo.thumbnail_url if photo else None,
+                    "price": (
+                        None
+                        if asset.listing_price is None or is_customer_mode(request)
+                        else str(asset.listing_price)
+                    ),
                     "url": reverse("inventory_frontend:detail", args=[asset.pk]),
                 }
             )

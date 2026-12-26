@@ -105,6 +105,8 @@ class InHouseView(StaffViewMixin, TemplateView):
                     asset.category or "",
                     asset.category.name_singular if asset.category else "",
                     asset.size or "",
+                    asset.description,
+                    asset.owner_name,
                     asset.location or "",
                     f"#{asset.location_nr}" if asset.location_nr else "",
                     labels.get(asset.effective_status, ""),

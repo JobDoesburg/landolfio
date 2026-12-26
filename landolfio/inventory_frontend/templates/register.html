@@ -1,0 +1,40 @@
+{% extends "app_base.html" %}
+{% load i18n static %}
+
+{% block title %}{% translate "Register an instrument" %} · {% endblock %}
+
+{% block scripts %}<script src="{% static 'inventory_frontend/orders.js' %}"></script>{% endblock %}
+
+{% block content %}
+    <div class="mx-auto order-page">
+        <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:others' %}"><i class="fas fa-arrow-left me-2"></i>{% translate "Instruments of others" %}</a>
+        <h1 class="h4 mb-1">{% translate "Register an instrument of somebody else" %}</h1>
+        <p class="text-secondary">{% translate "It is not our property, so it does not go to the bookkeeping." %}</p>
+        <form method="post" class="panel" data-order>
+            {% csrf_token %}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+            <div class="row g-3" data-line>
+                <div class="col-sm-4"><label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>{{ form.category }}{% for error in form.category.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                <div class="col-sm-3"><label class="form-label first-upper d-inline-block" for="{{ form.size.id_for_label }}">{{ form.size.label }}</label>{{ form.size }}{% for error in form.size.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                <div class="col-sm-5"><label class="form-label" for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}<div class="form-text">{% translate "For example the name of the maker, or the number that the owner uses." %}</div>{% for error in form.description.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                <div class="col-12"><label class="form-label" for="{{ form.owner_name.id_for_label }}">{{ form.owner_name.label }}</label>{{ form.owner_name }}{% for error in form.owner_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                <div class="col-12">
+                    <div class="form-label">{{ form.is_here.label }}</div>
+                    <div class="photo-choice" role="radiogroup" aria-label="{{ form.is_here.label }}">{% for option in form.is_here %}<input type="radio" class="btn-check" name="is_here" value="{{ option.data.value }}" id="{{ option.id_for_label }}" autocomplete="off" required {% if option.data.selected %}checked{% endif %}><label class="btn btn-light" for="{{ option.id_for_label }}"><i class="fas {% if forloop.first %}fa-store{% else %}fa-camera{% endif %} me-2"></i>{{ option.choice_label }}</label>{% endfor %}</div>
+                </div>
+                <div class="col-12">
+                    <div class="form-label first-upper">{{ form.collection.label }}</div>
+                    <div class="photo-choice" role="radiogroup" aria-label="{{ form.collection.label }}">{% for option in form.collection %}<input type="radio" class="btn-check" name="collection" value="{{ option.data.value }}" id="{{ option.id_for_label }}" autocomplete="off" required {% if option.data.selected %}checked{% endif %}><label class="btn btn-light" for="{{ option.id_for_label }}"><i class="fas fa-folder me-2"></i>{{ option.choice_label }}</label>{% endfor %}</div>
+                    {% for error in form.collection.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                </div>
+                <div class="col-sm-6"><label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label><input type="text" class="form-control" name="name" id="{{ form.name.id_for_label }}" value="{{ form.name.value|default_if_none:'' }}" maxlength="255" autocomplete="off" autocapitalize="characters" placeholder="{{ next_number }}"><div class="form-text">{% blocktranslate with number=next_number %}No number? Leave it empty, then it becomes {{ number }}.{% endblocktranslate %}</div>{% for error in form.name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                <div class="col-sm-6"><label class="form-label first-upper d-inline-block" for="{{ form.listing_price.id_for_label }}">{{ form.listing_price.label }}</label><div class="input-group"><span class="input-group-text">€</span>{{ form.listing_price }}</div><div class="form-text">{% translate "Only if we sell it for the owner." %}</div>{% for error in form.listing_price.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+            </div>
+            <div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+                <button type="submit" class="btn btn-light"><i class="fas fa-save me-2"></i>{% translate "Save" %}</button>
+                <button type="submit" class="btn btn-primary" name="take_photos" value="1"><i class="fas fa-camera me-2"></i>{% translate "Save and take photos" %}</button>
+            </div>
+        </form>
+        {{ size_categories|json_script:"size-categories" }}
+    </div>
+{% endblock %}

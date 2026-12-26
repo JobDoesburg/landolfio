@@ -78,16 +78,19 @@
         if (description) {
             description.textContent = [suggestion.description, suggestion.status].filter(Boolean).join(' · ');
         }
+        const price = chip.querySelector('[data-price]');
+        if (price && 'pickPrice' in input.dataset) price.value = suggestion.price || '';
         list.append(chip);
         updatePicker(picker);
     }
 
     function updatePicker(picker) {
-        const count = picker.querySelectorAll('[data-picked] input').length;
+        const count = picker.querySelector('[data-picked]').children.length;
         const input = picker.querySelector('[data-next-placeholder]');
         if (input) input.placeholder = count ? input.dataset.nextPlaceholder : input.dataset.placeholder;
         const counter = picker.closest('form').querySelector('[data-picked-count]');
         if (counter) counter.textContent = count ? ` (${count})` : '';
+        picker.dispatchEvent(new Event('picked', {bubbles: true}));
     }
 
     function initAutocomplete(input) {

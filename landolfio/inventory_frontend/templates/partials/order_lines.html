@@ -1,0 +1,6 @@
+{% load i18n %}
+<div data-line-section>
+    <div data-lines>{% for line in lines %}{% include "partials/order_line.html" %}{% endfor %}</div>
+    <template data-line-template>{% include "partials/order_line.html" with line=empty_line %}</template>
+    <button type="button" class="btn btn-light" data-add-line><i class="fas fa-plus me-2"></i>{% if add_label %}{{ add_label }}{% else %}{% translate "Another line" %}{% endif %}</button>
+</div>

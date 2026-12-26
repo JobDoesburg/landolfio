@@ -97,8 +97,8 @@ msgstr "Instellingen per type"
 
 #: inventory/admin.py:414
 msgid ""
-"Unit is used for numeric properties. Dropdown options should be a JSON array"
-" like [\"Option 1\", \"Option 2\"]"
+"Unit is used for numeric properties. Dropdown options should be a JSON array "
+"like [\"Option 1\", \"Option 2\"]"
 msgstr ""
 "De eenheid geldt voor getallen. De opties van een keuzelijst vul je in als "
 "JSON-lijst, zoals [\"Optie 1\", \"Optie 2\"]."
@@ -560,8 +560,7 @@ msgstr "tonen als hoofdlocatie"
 #: inventory/models/location.py:69
 msgid "Display this location as a root location (don't show parents in name)"
 msgstr ""
-"Toon deze locatie als hoofdlocatie (zonder bovenliggende locaties in de "
-"naam)"
+"Toon deze locatie als hoofdlocatie (zonder bovenliggende locaties in de naam)"
 
 #: inventory/models/location_check.py:24
 msgid "started by"
@@ -723,6 +722,201 @@ msgstr "nieuwe foto's nodig sinds"
 #: inventory/migrations/0028_photo_review.py:31
 msgid "Photos added after this moment replace the older photos"
 msgstr "Foto's die na dit moment zijn toegevoegd vervangen de oudere foto's"
+
+msgid "Shop or supplier, VAT on the invoice"
+msgstr "Winkel of leverancier, met btw"
+
+msgid "Margin scheme, no VAT on the invoice"
+msgstr "Margeregeling, zonder btw"
+
+msgid "Private person"
+msgstr "Particulier"
+
+msgid "purchase"
+msgstr "inkoop"
+
+msgid "purchases"
+msgstr "inkopen"
+
+msgid "earlier period"
+msgstr "eerdere periode"
+
+msgid "earlier periods"
+msgstr "eerdere periodes"
+
+msgid "purchased instrument"
+msgstr "gekocht instrument"
+
+msgid "purchased instruments"
+msgstr "gekochte instrumenten"
+
+msgid "purchase document"
+msgstr "inkoopdocument"
+
+msgid "purchase documents"
+msgstr "inkoopdocumenten"
+
+msgid "supplier"
+msgstr "leverancier"
+
+msgid "kind of supplier"
+msgstr "soort leverancier"
+
+msgid "link"
+msgstr "link"
+
+msgid "notes"
+msgstr "notities"
+
+msgid "invoice number"
+msgstr "factuurnummer"
+
+msgid "invoice date"
+msgstr "factuurdatum"
+
+msgid "shipping and other costs"
+msgstr "verzendkosten en andere kosten"
+
+msgid "the prices include 21% VAT"
+msgstr "de prijzen zijn inclusief 21% btw"
+
+msgid "finished on"
+msgstr "afgerond op"
+
+msgid "price"
+msgstr "prijs"
+
+msgid "delivered on"
+msgstr "binnen op"
+
+msgid "file"
+msgstr "bestand"
+
+msgid "For example the brand, or the number that the owner uses"
+msgstr "Bijvoorbeeld het merk, of het nummer dat de eigenaar gebruikt"
+
+msgid "owner"
+msgstr "eigenaar"
+
+msgid "Of whom the instrument is, if it is not ours"
+msgstr "Van wie het instrument is, als het niet van ons is"
+
+msgid "our property"
+msgstr "ons eigendom"
+
+msgid "Turn this off for instruments of somebody else, such as in consignment"
+msgstr "Zet dit uit voor instrumenten van iemand anders, zoals in consignatie"
+
+msgid "euro (€)"
+msgstr "euro (€)"
+
+msgid "US dollar ($)"
+msgstr "Amerikaanse dollar ($)"
+
+msgid "British pound (£)"
+msgstr "Britse pond (£)"
+
+msgid "Swiss franc (CHF)"
+msgstr "Zwitserse frank (CHF)"
+
+msgid "Chinese yuan (CN¥)"
+msgstr "Chinese yuan (CN¥)"
+
+msgid "Japanese yen (JP¥)"
+msgstr "Japanse yen (JP¥)"
+
+msgid "Czech koruna (Kč)"
+msgstr "Tsjechische kroon (Kč)"
+
+msgid "Polish zloty (zł)"
+msgstr "Poolse zloty (zł)"
+
+msgid "Danish krone (DKK)"
+msgstr "Deense kroon (DKK)"
+
+msgid "Swedish krona (SEK)"
+msgstr "Zweedse kroon (SEK)"
+
+msgid "currency"
+msgstr "valuta"
+
+msgid "paid from the bank account, in euros"
+msgstr "afgeschreven van de bank, in euro’s"
+
+msgid "Unknown supplier"
+msgstr "Leverancier onbekend"
+
+msgid "number"
+msgstr "nummer"
+
+msgid "The number that the instrument gets when it is delivered"
+msgstr "Het nummer dat het instrument krijgt als het binnen is"
+
+msgid "ordered as"
+msgstr "besteld als"
+
+msgid "What was ordered, if something else was delivered"
+msgstr "Wat er besteld was, als er iets anders geleverd is"
+
+msgid "delivered without being ordered"
+msgstr "geleverd zonder dat het besteld was"
+
+msgid "is not coming"
+msgstr "komt niet"
+
+msgid "Moneybird invoice line ID"
+msgstr "Moneybird-factuurregel-ID"
+
+msgid "By card"
+msgstr "Met pin"
+
+msgid "In cash"
+msgstr "Contant"
+
+msgid "On invoice"
+msgstr "Op factuur"
+
+msgid "sale"
+msgstr "verkoop"
+
+msgid "sales"
+msgstr "verkopen"
+
+msgid "sold instrument"
+msgstr "verkocht instrument"
+
+msgid "sold instruments"
+msgstr "verkochte instrumenten"
+
+msgid "customer"
+msgstr "klant"
+
+msgid "sold on"
+msgstr "verkocht op"
+
+msgid "payment"
+msgstr "betaling"
+
+msgid "send the invoice right away"
+msgstr "de factuur meteen versturen"
+
+msgid "trade-in"
+msgstr "inruil"
+
+msgid "is practice"
+msgstr "is oefening"
+
+msgid "paid on"
+msgstr "betaald op"
+
+msgid "Moneybird ID"
+msgstr "Moneybird-ID"
+
+msgid "Moneybird state"
+msgstr "Moneybird-stand"
+
+msgid "What was the same here and on Moneybird the last time"
+msgstr "Wat hier en in Moneybird de laatste keer gelijk was"
 
 #~ msgid "margin"
 #~ msgstr "marge"
@@ -1134,8 +1328,8 @@ msgstr "Foto's die na dit moment zijn toegevoegd vervangen de oudere foto's"
 #~ "Drag & Drop your files or <span class=\"filepond--label-action\"> Browse "
 #~ "</span>"
 #~ msgstr ""
-#~ "Klik & sleep of <span class=\"filepond—label-action\"> Selecteer bestanden "
-#~ "</span>"
+#~ "Klik & sleep of <span class=\"filepond—label-action\"> Selecteer "
+#~ "bestanden </span>"
 
 #~ msgid "action"
 #~ msgstr "actie"

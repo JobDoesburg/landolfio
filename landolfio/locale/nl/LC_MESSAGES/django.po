@@ -2247,7 +2247,8 @@ msgstr "Typ het volgende nummer"
 
 #: inventory_frontend/templates/hand_out.html
 msgid "Does the customer also take along a bow? Then type that number next."
-msgstr "Neemt de klant ook een strijkstok mee? Typ dat nummer er meteen achteraan."
+msgstr ""
+"Neemt de klant ook een strijkstok mee? Typ dat nummer er meteen achteraan."
 
 #: inventory_frontend/templates/hand_out.html
 #, python-format
@@ -2329,6 +2330,879 @@ msgstr "Alles is verwerkt."
 #, python-format
 msgid "Undone. This is no longer handed out: %(names)s"
 msgstr "Ongedaan gemaakt. Dit is niet meer meegegeven: %(names)s"
+
+msgid "Date of the order"
+msgstr "Datum van de bestelling"
+
+msgid "Who did you buy it from?"
+msgstr "Van wie heb je het gekocht?"
+
+msgid "Link to the order or the advertisement"
+msgstr "Link naar de bestelling of advertentie"
+
+msgid "Quantity"
+msgstr "Aantal"
+
+msgid "Choose"
+msgstr "Kies"
+
+msgid "What is it?"
+msgstr "Wat is het?"
+
+msgid "Brand or description"
+msgstr "Merk of omschrijving"
+
+msgid "Price each"
+msgstr "Prijs per stuk"
+
+msgid "Date on the invoice or receipt"
+msgstr "Datum op de factuur of bon"
+
+msgid "These are prices including 21% VAT"
+msgstr "Dit zijn prijzen inclusief 21% btw"
+
+msgid "Purchases"
+msgstr "Inkopen"
+
+msgid "Just bought it?"
+msgstr "Net gekocht?"
+
+msgid "Then enter it as a purchase, also for several instruments at once."
+msgstr "Voer het dan in als inkoop, ook voor meer instrumenten tegelijk."
+
+msgid "Purchases on the way"
+msgstr "Inkopen onderweg"
+
+msgid "Purchases to be booked"
+msgstr "Inkopen nog te boeken"
+
+msgid "Bought back"
+msgstr "Teruggekocht"
+
+msgid "Purchase"
+msgstr "Inkoop"
+
+msgid "Earlier periods"
+msgstr "Eerdere periodes"
+
+msgid "Old asset on Moneybird"
+msgstr "Oud activum in Moneybird"
+
+msgid "still active on Moneybird, the sale is not booked yet"
+msgstr "in Moneybird nog actief, de verkoop is nog niet geboekt"
+
+#, python-format
+msgid ""
+"Moneybird asset %(id)s belongs to %(name)s from before it was bought back."
+msgstr "Moneybird-activum %(id)s hoort bij %(name)s van vóór de terugkoop."
+
+msgid "on Moneybird"
+msgstr "staat in Moneybird"
+
+msgid "not delivered yet"
+msgstr "nog niet binnen"
+
+msgid "not on Moneybird yet"
+msgstr "nog niet in Moneybird"
+
+msgid "the invoice or receipt is not added yet"
+msgstr "de factuur of bon is nog niet toegevoegd"
+
+msgid "the date of the invoice is missing"
+msgstr "de factuurdatum ontbreekt nog"
+
+msgid "Ordered"
+msgstr "Besteld"
+
+msgid "Delivered"
+msgstr "Binnen"
+
+msgid "Invoice"
+msgstr "Factuur"
+
+msgid "This is not a number."
+msgstr "Dit is geen nummer."
+
+#, python-format
+msgid "%(amount)s on Moneybird"
+msgstr "%(amount)s in Moneybird"
+
+#, python-format
+msgid "%(done)s of %(all)s"
+msgstr "%(done)s van %(all)s"
+
+msgid "This number already exists."
+msgstr "Dit nummer bestaat al."
+
+msgid "The status changed after this date already."
+msgstr "De status is na deze datum al gewijzigd."
+
+msgid "Divided over the instruments, in proportion to their price."
+msgstr "Wordt naar verhouding van de prijs over de instrumenten verdeeld."
+
+msgid "Together"
+msgstr "Samen"
+
+msgid "Compare this with the total on the invoice."
+msgstr "Vergelijk dit met het totaal op de factuur."
+
+msgid "The VAT is then taken off the purchase value."
+msgstr "De btw gaat dan van de aankoopwaarde af."
+
+#, python-format
+msgid "purchase value €%(cost)s"
+msgstr "aankoopwaarde €%(cost)s"
+
+#, python-format
+msgid "Same for all %(count)s"
+msgstr "Zelfde voor alle %(count)s"
+
+msgid "Still to do:"
+msgstr "Nog te doen:"
+
+msgid "To do on Moneybird"
+msgstr "Nog te doen in Moneybird"
+
+msgid ""
+"Book the invoice on Moneybird, with a line and an asset for every "
+"instrument. With this name Landolfio finds the asset by itself."
+msgstr ""
+"Boek de factuur in Moneybird, met per instrument een regel en een activum. "
+"Met deze naam vindt Landolfio het activum vanzelf."
+
+msgid "price not known yet"
+msgstr "prijs nog niet bekend"
+
+msgid "margin"
+msgstr "marge"
+
+msgid "no margin"
+msgstr "geen marge"
+
+msgid "Copy name"
+msgstr "Naam kopiëren"
+
+msgid "What is delivered?"
+msgstr "Wat is er binnen?"
+
+msgid ""
+"Give everything that is delivered a number. Leave the rest empty, that can "
+"come later."
+msgstr ""
+"Geef alles wat binnen is een nummer. Laat de rest leeg, dat kan later nog."
+
+msgid "bought back"
+msgstr "teruggekocht"
+
+msgid "Is delivered"
+msgstr "Is binnen"
+
+msgid "Number the rest"
+msgstr "Doornummeren"
+
+msgid "Is not coming"
+msgstr "Komt niet"
+
+#, python-format
+msgid ""
+"The sale is not booked on Moneybird yet, it is still listed as active there: "
+"%(names)s"
+msgstr ""
+"De verkoop is nog niet geboekt in Moneybird, daar staat dit nog als actief: "
+"%(names)s"
+
+msgid "Put in the inventory"
+msgstr "In de inventaris zetten"
+
+#, python-format
+msgid ""
+"%(names)s was ours before. The number, photos and history stay. The old "
+"purchase price and the old connection to Moneybird are kept under “Earlier "
+"periods”."
+msgstr ""
+"%(names)s is al eerder van ons geweest. Het nummer, de foto’s en de "
+"geschiedenis blijven. De oude aankoopprijs en de oude koppeling met "
+"Moneybird worden bewaard bij ‘Eerdere periodes’."
+
+msgid "View the order"
+msgstr "Bestelling bekijken"
+
+msgid "Edit or add"
+msgstr "Wijzigen of toevoegen"
+
+msgid "Are you sure you want to delete this purchase?"
+msgstr "Weet je zeker dat je deze inkoop wilt verwijderen?"
+
+msgid "Not everything is right yet. Finish it anyway?"
+msgstr "Nog niet alles klopt. Toch afronden?"
+
+msgid "Finish anyway"
+msgstr "Toch afronden"
+
+msgid "Everything is right."
+msgstr "Alles klopt."
+
+msgid "In the inventory:"
+msgstr "In de inventaris gezet:"
+
+msgid "Invoice or receipt"
+msgstr "Factuur of bon"
+
+msgid "Are you sure you want to delete this file?"
+msgstr "Weet je zeker dat je dit bestand wilt verwijderen?"
+
+msgid "Add a PDF or a photo"
+msgstr "Voeg een pdf of een foto toe"
+
+msgid ""
+"No invoice from a private person? Add proof of payment. From €500, also add "
+"a purchase statement signed by the seller."
+msgstr ""
+"Geen factuur van een particulier? Voeg een betaalbewijs toe. Vanaf € 500 ook "
+"een inkoopverklaring met handtekening van de verkoper."
+
+#, python-format
+msgid "ordered on %(date)s"
+msgstr "besteld op %(date)s"
+
+#, python-format
+msgid "Finished on %(date)s"
+msgstr "Afgerond op %(date)s"
+
+msgid "New purchase"
+msgstr "Nieuwe inkoop"
+
+msgid "Edit the purchase"
+msgstr "Inkoop wijzigen"
+
+msgid "Name of the shop or person"
+msgstr "Naam van de winkel of persoon"
+
+msgid "Anything else in this purchase?"
+msgstr "Hoort er nog iets bij deze inkoop?"
+
+msgid "What did you buy?"
+msgstr "Wat heb je gekocht?"
+
+msgid "Another line"
+msgstr "Nog een regel"
+
+msgid "Something that already has a number"
+msgstr "Iets dat al een nummer heeft"
+
+msgid ""
+"For example an instrument that you buy back, or one that is listed as still "
+"to be delivered. It keeps its number, photos and history."
+msgstr ""
+"Bijvoorbeeld een instrument dat je terugkoopt, of dat al op ‘nog te leveren’ "
+"staat. Het houdt zijn nummer, foto’s en geschiedenis."
+
+msgid "Search by supplier, number or description"
+msgstr "Zoek op leverancier, nummer of omschrijving"
+
+msgid "No purchases found"
+msgstr "Geen inkopen gevonden"
+
+msgid "There are no purchases here."
+msgstr "Hier staan geen inkopen."
+
+msgid "Still to be delivered, but not part of a purchase"
+msgstr "Nog te leveren, maar niet bij een inkoop"
+
+msgid "Tick what was ordered together, and make a purchase of it."
+msgstr "Vink aan wat samen besteld is en maak er een inkoop van."
+
+msgid "Make a purchase of this"
+msgstr "Hier een inkoop van maken"
+
+msgid "The purchase is saved."
+msgstr "De inkoop is opgeslagen."
+
+#, python-format
+msgid "Purchased from %(supplier)s"
+msgstr "Gekocht van %(supplier)s"
+
+msgid "The purchase is finished."
+msgstr "De inkoop is afgerond."
+
+msgid "The purchase is deleted."
+msgstr "De inkoop is verwijderd."
+
+msgid "On the way"
+msgstr "Onderweg"
+
+msgid "Delivered, to be booked"
+msgstr "Binnen, nog boeken"
+
+msgid "Finished"
+msgstr "Afgerond"
+
+msgid "Fill in at least one instrument."
+msgstr "Vul minstens één instrument in."
+
+msgid "Choose a PDF or a photo first."
+msgstr "Kies eerst een pdf of een foto."
+
+msgid "The file is deleted."
+msgstr "Het bestand is verwijderd."
+
+msgid "Something was delivered already, so this cannot be deleted."
+msgstr "Er is al iets binnen, dus dit kan niet meer verwijderd worden."
+
+#, python-format
+msgid "This is already part of a purchase: %(names)s"
+msgstr "Dit hoort al bij een inkoop: %(names)s"
+
+#, python-format
+msgid "The price of %(name)s is not right."
+msgstr "De prijs van %(name)s klopt niet."
+
+msgid "Fill in the number of what is delivered."
+msgstr "Vul het nummer in van wat er binnen is."
+
+#, python-format
+msgid "%(name)s cannot be added. Choose a PDF or a photo."
+msgstr "%(name)s kan niet worden toegevoegd. Kies een pdf of een foto."
+
+msgid "trial"
+msgstr "proef"
+
+msgid "Sales"
+msgstr "Verkopen"
+
+msgid "Is it not ours, but of somebody else?"
+msgstr "Is het niet van ons, maar van iemand anders?"
+
+msgid "Then register it here."
+msgstr "Registreer het dan hier."
+
+msgid "not ours"
+msgstr "niet van ons"
+
+#, python-format
+msgid "of %(owner)s"
+msgstr "van %(owner)s"
+
+msgid "Choose what it is first."
+msgstr "Kies eerst wat het is."
+
+msgid "Does it stay with us?"
+msgstr "Blijft het bij ons?"
+
+msgid "Whose is it?"
+msgstr "Van wie is het?"
+
+msgid "Yes, it stays here"
+msgstr "Ja, het blijft hier"
+
+msgid "No, we only take photos"
+msgstr "Nee, we maken alleen foto’s"
+
+msgid "Paid on"
+msgstr "Betaald op"
+
+msgid "Shipping and other costs"
+msgstr "Verzendkosten en andere kosten"
+
+msgid "Paid from the bank account, in euros"
+msgstr "Afgeschreven van de bank, in euro’s"
+
+msgid "Date of the delivery"
+msgstr "Datum van de levering"
+
+msgid "Not known yet"
+msgstr "Onbekend"
+
+msgid "Price each or together"
+msgstr "Prijs per stuk of samen"
+
+msgid "Choose what it is, or describe it."
+msgstr "Kies wat het is, of omschrijf het."
+
+msgid "each"
+msgstr "per stuk"
+
+msgid "together"
+msgstr "samen"
+
+msgid "The customer has paid already"
+msgstr "De klant heeft al betaald"
+
+msgid "Name of the customer"
+msgstr "Naam van de klant"
+
+msgid "Fill in to which address the invoice goes."
+msgstr "Vul in naar welk adres de factuur moet."
+
+msgid "Draft invoice"
+msgstr "Conceptfactuur"
+
+msgid "Send right away"
+msgstr "Meteen versturen"
+
+msgid "it is not filled in yet when this was paid"
+msgstr "er is nog niet ingevuld wanneer dit betaald is"
+
+msgid "it is not known yet how many euros this cost"
+msgstr "het is nog niet bekend hoeveel euro dit gekost heeft"
+
+msgid "Paid"
+msgstr "Betaald"
+
+msgid "the customer has not paid yet"
+msgstr "de klant heeft nog niet betaald"
+
+msgid "Trade-in"
+msgstr "Inruil"
+
+msgid "the trade-in has no number yet"
+msgstr "de inruil heeft nog geen nummer"
+
+msgid "Something was delivered"
+msgstr "Er is iets binnengekomen"
+
+msgid "Is it one of these orders?"
+msgstr "Is het een van deze bestellingen?"
+
+msgid "Not in the list?"
+msgstr "Staat het er niet bij?"
+
+msgid "There is no order for it yet."
+msgstr "Er is nog geen bestelling voor."
+
+msgid ""
+"Then somebody forgot to enter it. No problem: fill in what is in the box. "
+"The supplier and the prices can be added later."
+msgstr ""
+"Dan is iemand vergeten het in te vullen. Geen probleem: vul in wat er in de "
+"doos zit. De leverancier en de prijzen kunnen later nog."
+
+msgid "Enter what was delivered"
+msgstr "Invullen wat er binnen is"
+
+msgid "Instruments of others"
+msgstr "Instrumenten van anderen"
+
+msgid "Register an instrument"
+msgstr "Instrument registreren"
+
+msgid ""
+"Not our property, so not in the bookkeeping either: for example in "
+"consignment, or here only to take photos."
+msgstr ""
+"Niet ons eigendom, dus ook niet in de boekhouding: bijvoorbeeld in "
+"consignatie, of alleen hier geweest voor foto’s."
+
+msgid "Find by number, owner or description"
+msgstr "Zoek op nummer, eigenaar of omschrijving"
+
+msgid "in house"
+msgstr "in huis"
+
+msgid "not here, only registered"
+msgstr "niet hier, alleen geregistreerd"
+
+msgid "Per location"
+msgstr "Per locatie"
+
+msgid "Of others"
+msgstr "Van anderen"
+
+msgid "after"
+msgstr "na"
+
+msgid "Prices and payment"
+msgstr "Prijzen en betaling"
+
+msgid "Not known yet what it is"
+msgstr "Nog niet bekend wat het is"
+
+msgid "is not coming"
+msgstr "komt niet"
+
+msgid "is not coming, but paid"
+msgstr "komt niet, wel betaald"
+
+msgid "delivered"
+msgstr "binnen"
+
+msgid "Is coming after all"
+msgstr "Komt toch nog"
+
+msgid ""
+"As on the bank statement. If shipping or import duties were paid separately, "
+"add them up."
+msgstr ""
+"Zoals op het bankafschrift. Zijn verzending of invoerrechten apart betaald? "
+"Tel ze dan bij elkaar op."
+
+#, python-format
+msgid "Divide over all %(count)s"
+msgstr "Verdeel over %(count)s"
+
+#, python-format
+msgid "So %(symbol)s1 was €%(rate)s."
+msgstr "%(symbol)s1 was dus €%(rate)s."
+
+msgid "How it will be on Moneybird"
+msgstr "Zo komt het in Moneybird"
+
+msgid ""
+"Not connected yet, this is only an example. Later this invoice is made by "
+"itself when you order something, and changes go both ways."
+msgstr ""
+"Nog niet gekoppeld, dit is alleen een voorbeeld. Later wordt deze factuur "
+"vanzelf gemaakt als je iets bestelt, en gaan wijzigingen beide kanten op."
+
+msgid "Supplier"
+msgstr "Leverancier"
+
+msgid "new contact"
+msgstr "nieuw contact"
+
+msgid "Invoice number"
+msgstr "Factuurnummer"
+
+msgid "The lines appear here as soon as all prices are known."
+msgstr "De regels staan hier zodra alle prijzen bekend zijn."
+
+msgid "The amount in euros comes from the bank statement on Moneybird."
+msgstr "Het bedrag in euro’s komt van het bankafschrift in Moneybird."
+
+#, python-format
+msgid "Paid according to the bank: €%(amount)s"
+msgstr "Betaald volgens de bank: €%(amount)s"
+
+msgid "was not ordered"
+msgstr "was niet besteld"
+
+msgid "Is something not right?"
+msgstr "Klopt er iets niet?"
+
+msgid "What did it turn out to be?"
+msgstr "Wat is het geworden?"
+
+msgid "Is not coming, and not paid"
+msgstr "Komt niet, en niet betaald"
+
+msgid "Is not coming, but paid"
+msgstr "Komt niet, wel betaald"
+
+msgid "Is there anything else in the box?"
+msgstr "Zit er nog iets anders in de doos?"
+
+msgid ""
+"Fill in what was delivered without being ordered. Then it is added above, so "
+"it can get a number too. Free of charge? Fill in 0 as the price."
+msgstr ""
+"Vul in wat er binnen is zonder dat het besteld was. Het komt er dan "
+"hierboven bij, zodat het ook een nummer kan krijgen. Gratis erbij? Vul dan 0 "
+"in als prijs."
+
+msgid "Add to this purchase"
+msgstr "Toevoegen aan deze inkoop"
+
+#, python-format
+msgid "ordered: %(name)s"
+msgstr "besteld: %(name)s"
+
+msgid "This is a trial version."
+msgstr "Dit is een proefversie."
+
+msgid ""
+"Try everything, nothing can break: nothing changes in the inventory and "
+"nothing goes to Moneybird. What you fill in here does not count later."
+msgstr ""
+"Probeer gerust alles uit, er kan niets stuk: er verandert niets in de "
+"inventaris en er gaat niets naar Moneybird. Wat je hier invult, telt later "
+"niet mee."
+
+msgid "traded in with a sale"
+msgstr "ingeruild bij een verkoop"
+
+msgid "What was delivered?"
+msgstr "Wat is er binnengekomen?"
+
+msgid "Not known? Leave it empty, that can be added later."
+msgstr "Weet je het niet? Laat het leeg, dat kan later nog."
+
+msgid "What is in the box?"
+msgstr "Wat zit er in de doos?"
+
+msgid ""
+"One line for every kind. Ten of the same violins are one line, with quantity "
+"10. Not sure yet what exactly is coming? Then only describe it."
+msgstr ""
+"Eén regel per soort. Tien dezelfde violen zijn één regel, met aantal 10. "
+"Weet je nog niet precies wat er komt? Omschrijf het dan alleen."
+
+msgid "Payment"
+msgstr "Betaling"
+
+msgid "Not paid yet? Leave it empty."
+msgstr "Nog niet betaald? Laat het leeg."
+
+msgid ""
+"Not on the bank statement yet? Leave it empty and fill it in later. Only "
+"then do we know what the instruments really cost."
+msgstr ""
+"Staat het nog niet op het bankafschrift? Laat het leeg en vul het later in. "
+"Pas dan weten we wat de instrumenten echt gekost hebben."
+
+msgid "Confirmation of the order, invoice or receipt (PDF or photo)"
+msgstr "Bestelbevestiging, factuur of bon (pdf of foto)"
+
+msgid "Register an instrument of somebody else"
+msgstr "Instrument van iemand anders registreren"
+
+msgid "It is not our property, so it does not go to the bookkeeping."
+msgstr "Het is niet ons eigendom, dus het gaat niet naar de boekhouding."
+
+msgid "For example the name of the maker, or the number that the owner uses."
+msgstr ""
+"Bijvoorbeeld de naam van de bouwer, of het nummer dat de eigenaar gebruikt."
+
+msgid "Only if we sell it for the owner."
+msgstr "Alleen als wij het voor de eigenaar verkopen."
+
+msgid "Save and take photos"
+msgstr "Opslaan en foto’s maken"
+
+#, python-format
+msgid "No number? Leave it empty, then it becomes %(number)s."
+msgstr "Geen nummer? Laat het leeg, dan wordt het %(number)s."
+
+msgid "Are you sure you want to delete this sale?"
+msgstr "Weet je zeker dat je deze verkoop wilt verwijderen?"
+
+msgid "Is paid"
+msgstr "Is betaald"
+
+msgid "Traded in"
+msgstr "Ingeruild"
+
+msgid "Instrument number"
+msgstr "Nummer"
+
+#, python-format
+msgid "%(count)s without a location"
+msgstr "%(count)s zonder locatie"
+
+msgid "Give it a number"
+msgstr "Nummer geven"
+
+msgid "View the purchase"
+msgstr "Inkoop bekijken"
+
+msgid "Do not forget to settle this with the owner."
+msgstr "Vergeet niet dit met de eigenaar af te rekenen."
+
+msgid "Example, it does not go to Moneybird yet"
+msgstr "Voorbeeld, gaat nog niet naar Moneybird"
+
+msgid "The customer gets back"
+msgstr "De klant krijgt terug"
+
+msgid "To be paid"
+msgstr "Te betalen"
+
+#, python-format
+msgid "sold on %(date)s"
+msgstr "verkocht op %(date)s"
+
+#, python-format
+msgid "%(name)s belongs to %(owner)s."
+msgstr "%(name)s is van %(owner)s."
+
+#, python-format
+msgid "%(name)s is not ours."
+msgstr "%(name)s is niet van ons."
+
+#, python-format
+msgid "of which €%(amount)s is 21%% VAT"
+msgstr "waarvan €%(amount)s btw (21%%)"
+
+msgid "New sale"
+msgstr "Nieuwe verkoop"
+
+msgid "Edit the sale"
+msgstr "Verkoop wijzigen"
+
+msgid "What is sold?"
+msgstr "Wat wordt er verkocht?"
+
+msgid "Something without a number, such as a case"
+msgstr "Iets zonder nummer, zoals een koffer"
+
+msgid "Does the customer trade something in?"
+msgstr "Ruilt de klant iets in?"
+
+msgid ""
+"What was traded in already is listed with the sale. Here you can add "
+"something."
+msgstr ""
+"Wat al ingeruild is, staat bij de verkoop. Hier kun je nog iets toevoegen."
+
+msgid ""
+"The value is taken off the invoice. What comes in is listed with the "
+"purchases right away, so it can get a number there."
+msgstr ""
+"De waarde gaat van de factuur af. Wat binnenkomt, staat meteen bij de "
+"inkopen, zodat het daar een nummer kan krijgen."
+
+msgid "Add a trade-in"
+msgstr "Inruil toevoegen"
+
+msgid "Who is the customer?"
+msgstr "Wie is de klant?"
+
+msgid "Payment and invoice"
+msgstr "Betaling en factuur"
+
+msgid "Search by customer, number or description"
+msgstr "Zoek op klant, nummer of omschrijving"
+
+msgid "No sales found"
+msgstr "Geen verkopen gevonden"
+
+msgid "There are no sales here."
+msgstr "Hier staan geen verkopen."
+
+msgid "Registered"
+msgstr "Geregistreerd"
+
+msgid "The prices and the payment are saved."
+msgstr "De prijzen en de betaling zijn opgeslagen."
+
+msgid "Fill in what else was delivered."
+msgstr "Vul in wat er nog meer binnen is."
+
+#, python-format
+msgid "Practised with: %(names)s. Nothing changed in the inventory."
+msgstr "Geoefend met: %(names)s. In de inventaris is niets veranderd."
+
+msgid "The sale is saved."
+msgstr "De verkoop is opgeslagen."
+
+msgid "The sale is finished."
+msgstr "De verkoop is afgerond."
+
+msgid "The sale is deleted."
+msgstr "De verkoop is verwijderd."
+
+msgid "To be completed"
+msgstr "Nog af te ronden"
+
+msgid "Fill in what the customer gets for the trade-in."
+msgstr "Vul in wat de klant voor de inruil krijgt."
+
+msgid "Fill in what is sold."
+msgstr "Vul in wat er verkocht wordt."
+
+#, python-format
+msgid "Fill in the price of %(names)s."
+msgstr "Vul de prijs in van %(names)s."
+
+#, python-format
+msgid "This is already part of a sale: %(names)s"
+msgstr "Dit hoort al bij een verkoop: %(names)s"
+
+#, python-format
+msgid "%(count)s instrument has no price yet"
+msgid_plural "%(count)s instruments have no price yet"
+msgstr[0] "%(count)s instrument heeft nog geen prijs"
+msgstr[1] "%(count)s instrumenten hebben nog geen prijs"
+
+#, python-format
+msgid "%(count)s instrument is not delivered yet"
+msgid_plural "%(count)s instruments are not delivered yet"
+msgstr[0] "%(count)s instrument is nog niet binnen"
+msgstr[1] "%(count)s instrumenten zijn nog niet binnen"
+
+#, python-format
+msgid "%(count)s instrument is not right on Moneybird yet"
+msgid_plural "%(count)s instruments are not right on Moneybird yet"
+msgstr[0] "%(count)s instrument staat nog niet goed in Moneybird"
+msgstr[1] "%(count)s instrumenten staan nog niet goed in Moneybird"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is rented out to %(contact)s"
+msgstr "%(names)s is verhuurd aan %(contact)s"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is rented out"
+msgstr "%(names)s is verhuurd"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is lent out to %(contact)s"
+msgstr "%(names)s is uitgeleend aan %(contact)s"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is lent out"
+msgstr "%(names)s is uitgeleend"
+
+#: inventory_frontend/rentals.py
+#, python-format
+msgid "%(names)s is back"
+msgstr "%(names)s is weer terug"
+
+#: inventory_frontend/status_actions.py
+msgid "Rented out to a known customer"
+msgstr "Verhuurd aan een bekende klant"
+
+#: inventory_frontend/status_actions.py
+msgid "Lent out"
+msgstr "Uitgeleend"
+
+#: inventory_frontend/status_actions.py
+msgid "Back again"
+msgstr "Weer terug"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "For example: lent out until Friday, or on trial."
+msgstr "Bijvoorbeeld: te leen tot vrijdag, of op proef."
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "to this customer"
+msgstr "aan deze klant"
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "Lent out to this customer"
+msgstr "Uitgeleend aan deze klant"
+
+#: inventory_frontend/templates/partials/rental.html
+msgid "Only close the ticket"
+msgstr "Alleen het ticket sluiten"
+
+#: inventory_frontend/views/rentals.py
+msgid "The status of this instrument already changed."
+msgstr "De status van dit instrument is al veranderd."
+
+#: inventory_frontend/views/rentals.py
+msgid "This has already been processed."
+msgstr "Dit is al verwerkt."
+
+#: inventory_frontend/views/rentals.py
+#, python-format
+msgid "Back from %(contact)s"
+msgstr "Terug van %(contact)s"
+
+#: inventory_frontend/views/rentals.py
+#, python-format
+msgid "The status changed after this date already: %(names)s"
+msgstr "De status is na deze datum al veranderd: %(names)s"
+
+#: inventory_frontend/templates/partials/process_form.html
+msgid "What is it about?"
+msgstr "Om welke gaat het?"
+
+#: inventory_frontend/views/rentals.py
+msgid "Tick at least one instrument."
+msgstr "Vink minstens één instrument aan."
 
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
@@ -2476,82 +3350,3 @@ msgstr "Ongedaan gemaakt. Dit is niet meer meegegeven: %(names)s"
 
 #~ msgid "No transaction history"
 #~ msgstr "Geen transactiegeschiedenis"
-
-#: inventory_frontend/rentals.py
-#, python-format
-msgid "%(names)s is rented out to %(contact)s"
-msgstr "%(names)s is verhuurd aan %(contact)s"
-
-#: inventory_frontend/rentals.py
-#, python-format
-msgid "%(names)s is rented out"
-msgstr "%(names)s is verhuurd"
-
-#: inventory_frontend/rentals.py
-#, python-format
-msgid "%(names)s is lent out to %(contact)s"
-msgstr "%(names)s is uitgeleend aan %(contact)s"
-
-#: inventory_frontend/rentals.py
-#, python-format
-msgid "%(names)s is lent out"
-msgstr "%(names)s is uitgeleend"
-
-#: inventory_frontend/rentals.py
-#, python-format
-msgid "%(names)s is back"
-msgstr "%(names)s is weer terug"
-
-#: inventory_frontend/status_actions.py
-msgid "Rented out to a known customer"
-msgstr "Verhuurd aan een bekende klant"
-
-#: inventory_frontend/status_actions.py
-msgid "Lent out"
-msgstr "Uitgeleend"
-
-#: inventory_frontend/status_actions.py
-msgid "Back again"
-msgstr "Weer terug"
-
-#: inventory_frontend/templates/hand_out.html
-msgid "For example: lent out until Friday, or on trial."
-msgstr "Bijvoorbeeld: te leen tot vrijdag, of op proef."
-
-#: inventory_frontend/templates/partials/rental.html
-msgid "to this customer"
-msgstr "aan deze klant"
-
-#: inventory_frontend/templates/partials/rental.html
-msgid "Lent out to this customer"
-msgstr "Uitgeleend aan deze klant"
-
-#: inventory_frontend/templates/partials/rental.html
-msgid "Only close the ticket"
-msgstr "Alleen het ticket sluiten"
-
-#: inventory_frontend/views/rentals.py
-msgid "The status of this instrument already changed."
-msgstr "De status van dit instrument is al veranderd."
-
-#: inventory_frontend/views/rentals.py
-msgid "This has already been processed."
-msgstr "Dit is al verwerkt."
-
-#: inventory_frontend/views/rentals.py
-#, python-format
-msgid "Back from %(contact)s"
-msgstr "Terug van %(contact)s"
-
-#: inventory_frontend/views/rentals.py
-#, python-format
-msgid "The status changed after this date already: %(names)s"
-msgstr "De status is na deze datum al veranderd: %(names)s"
-
-#: inventory_frontend/templates/partials/process_form.html
-msgid "What is it about?"
-msgstr "Om welke gaat het?"
-
-#: inventory_frontend/views/rentals.py
-msgid "Tick at least one instrument."
-msgstr "Vink minstens één instrument aan."

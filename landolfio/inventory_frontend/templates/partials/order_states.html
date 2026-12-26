@@ -1,0 +1,12 @@
+{% load i18n %}
+<section class="panel mb-3">
+    <nav class="ticket-states {% if states|length == 2 %}rental-tabs{% endif %}" aria-label="{% translate 'Status' %}">
+        {% for item in states %}<a class="{% if item.name == state and not query %}active{% endif %}" {% if item.name == state and not query %}aria-current="page"{% endif %} href="?state={{ item.name }}"><i class="fas {{ item.icon }}"></i><span>{{ item.label }} <span class="filter-count">{{ item.count }}</span></span></a>{% endfor %}
+    </nav>
+    <form method="get" class="mt-3">
+        <div class="input-group">
+            <input type="search" class="form-control" name="q" value="{{ query }}" autocomplete="off" placeholder="{{ placeholder }}" aria-label="{{ placeholder }}">
+            <button type="submit" class="btn btn-light"><i class="fas fa-search me-2"></i>{% translate "Search" %}</button>
+        </div>
+    </form>
+</section>

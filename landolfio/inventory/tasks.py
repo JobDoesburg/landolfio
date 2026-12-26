@@ -7,6 +7,7 @@ from django_scheduled_tasks import cron_task
 
 from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment
+from inventory.models.purchase import AssetPeriod
 from inventory.moneybird import MoneybirdAssetService
 from inventory.services import (
     MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK,
@@ -63,6 +64,11 @@ def sync_unlinked_moneybird_assets(**kwargs):
         for mb_id in Asset.objects.filter(moneybird_asset_id__isnull=False).values_list(
             "moneybird_asset_id", flat=True
         )
+    } | {
+        str(mb_id)
+        for mb_id in AssetPeriod.objects.filter(
+            moneybird_asset_id__isnull=False
+        ).values_list("moneybird_asset_id", flat=True)
     }
 
     # Get all unlinked local assets once (excluding empty/very short names)

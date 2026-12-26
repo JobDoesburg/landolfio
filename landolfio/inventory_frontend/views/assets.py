@@ -25,6 +25,7 @@ from inventory.models.asset import (
 from inventory.models.asset_property import AssetProperty, AssetPropertyValue
 from inventory.models.attachment import IMAGE_EXTENSIONS
 from inventory.models.location import get_location_tree
+from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
 from inventory.services import store_filepond_attachment, sync_disposal_to_moneybird
 from inventory_frontend.context_processors import is_customer_mode
@@ -203,6 +204,11 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         context["can_hand_out"] = asset.current_status not in (
             *ISSUED_STATES,
             *ARCHIVED_STATES,
+        )
+        context["can_buy_back"] = (
+            asset.current_status in ARCHIVED_STATES
+            and asset.collection.is_ours
+            and not Purchase.is_on_trial()
         )
         context["today"] = date.today()
         context["upload_labels"] = get_upload_labels()

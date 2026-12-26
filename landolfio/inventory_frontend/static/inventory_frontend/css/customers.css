@@ -1,0 +1,90 @@
+/* Customer pages */
+.customer-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+}
+
+.customer-card {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 0.75rem;
+    color: var(--app-ink);
+    overflow: hidden;
+    text-decoration: none;
+}
+
+.customer-card img,
+.customer-card .photo-placeholder {
+    aspect-ratio: 4 / 5;
+    font-size: 2.5rem;
+    object-fit: cover;
+    width: 100%;
+}
+
+/* Log in */
+body.auth-page {
+    padding-bottom: 0;
+}
+
+.auth {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    margin: 0 auto;
+    max-width: 25rem;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding: clamp(1.5rem, 12vh, 7rem) 1rem 2rem;
+}
+
+.auth-logo {
+    margin-bottom: 1rem;
+}
+
+.auth-title {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 1.25rem;
+    text-align: center;
+}
+
+.auth > .alert,
+.auth-panel {
+    width: 100%;
+}
+
+.auth-panel {
+    margin-bottom: 1rem;
+    padding: 1.5rem;
+}
+
+.auth .input-group-text {
+    background: var(--app-bg);
+    color: var(--app-muted);
+}
+
+.auth-or {
+    align-items: center;
+    color: var(--app-muted);
+    display: flex;
+    gap: 0.75rem;
+    margin: 1rem 0;
+}
+
+.auth-or::before,
+.auth-or::after {
+    border-top: 1px solid var(--app-border);
+    content: '';
+    flex: 1;
+}
+
+.passkey {
+    align-items: center;
+    border: 1px solid var(--app-border);
+    border-radius: 0.5rem;
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+}

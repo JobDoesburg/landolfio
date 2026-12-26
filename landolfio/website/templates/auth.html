@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load i18n django_bootstrap5 static %}
 
-{% block extrastyle %}<link href="{% static 'inventory_frontend/app.css' %}" rel="stylesheet">{% endblock %}
+{% block extrastyle %}{% include "partials/styles.html" %}{% endblock %}
 
 {% block bodyclass %}app auth-page{% endblock %}
 

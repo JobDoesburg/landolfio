@@ -166,7 +166,7 @@ PUBLIC_SEARCH_FIELDS = (
     "size__name",
 )
 
-INTERNAL_SEARCH_FIELDS = ("location__name",)
+INTERNAL_SEARCH_FIELDS = ("location__name", "owner_name", "description")
 
 CONTACT_SEARCH_FIELDS = (
     "contact__first_name",

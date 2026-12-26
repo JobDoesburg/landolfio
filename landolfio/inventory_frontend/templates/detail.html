@@ -15,8 +15,10 @@
         <div class="d-flex flex-wrap align-items-start gap-3">
             <div class="me-auto">
                 <h1 class="h3 mb-1">{{ asset.name }} <small class="text-secondary fs-6 fw-normal">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</small></h1>
+                {% if asset.description %}<div class="mb-1">{{ asset.description }}</div>{% endif %}
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     {% status_badge asset.current_status %}
+                    {% if not asset.collection.is_ours %}<span class="badge text-bg-light border"><i class="fas fa-user-tag me-1"></i>{% if asset.owner_name %}{% blocktranslate with owner=asset.owner_name %}of {{ owner }}{% endblocktranslate %}{% else %}{% translate "not ours" %}{% endif %}</span>{% endif %}
                     {% if asset.status_since %}<span class="small text-secondary">{% blocktranslate with date=asset.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}</span>{% endif %}
                     {% if holder %}<span><i class="fas fa-user small text-secondary me-1"></i><a href="{% url 'inventory_frontend:list' %}?holder={{ holder.pk|unlocalize }}">{{ holder }}</a></span>{% endif %}
                     {% if asset.location %}<span><i class="fas fa-location-dot small text-secondary me-1"></i><a href="{% url 'inventory_frontend:location_detail' asset.location_id %}">{{ asset.location }}</a>{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}</span>{% elif location_allowed %}<span class="text-secondary small"><i class="fas fa-location-dot me-1"></i>{% translate "No location" %}</span>{% endif %}
@@ -27,6 +29,7 @@
         <div class="d-flex flex-wrap gap-2 mt-3">
             {% if can_hand_out %}<a class="btn btn-primary" href="{% url 'inventory_frontend:hand_out' %}?asset={{ asset.name|urlencode }}"><i class="fas fa-hand-holding me-2"></i>{% translate "Hand out" %}</a>
             {% elif is_handed_out %}<a class="btn btn-primary" href="{% url 'inventory_frontend:hand_out' %}?done={{ asset.pk }}"><i class="fas fa-paper-plane me-2"></i>{% translate "Send the form" %}</a>{% endif %}
+            {% if can_buy_back %}<a class="btn btn-primary" href="{% url 'inventory_frontend:purchase_create' %}?asset={{ asset.name|urlencode }}"><i class="fas fa-cart-shopping me-2"></i>{% translate "Bought back" %}</a>{% endif %}
             {% for action in quick_actions %}
                 <button type="button" class="btn {% if forloop.first and not forloop.last and not can_hand_out and not is_handed_out %}btn-primary{% else %}btn-light{% endif %}" data-bs-toggle="modal" data-bs-target="#action-{{ action.id }}"><i class="fas {{ action.icon }} me-2"></i>{{ action.label }}</button>
             {% endfor %}
@@ -131,7 +134,7 @@
                     {% if scan_tags %}<dt>{% translate "Scan tag" %}</dt><dd>{% for tag in scan_tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}
                 </dl>
             </section>
-            {% include "partials/financial_panel.html" %}
+            {% if asset.collection.is_ours or asset.moneybird_asset_id %}{% include "partials/financial_panel.html" %}{% endif %}
         </div>
     </div>
 

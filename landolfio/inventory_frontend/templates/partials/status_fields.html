@@ -47,7 +47,7 @@
         <label class="form-label" for="{{ action.id }}-location"><i class="fas fa-location-dot fa-fw text-secondary me-1"></i>{% translate "Location" %}</label>
         <div class="input-group">
             <select class="form-select w-50" name="location" id="{{ action.id }}-location">
-                <option value="">{% translate "Keep current location" %}</option>
+                <option value="">{% if action.empty_location %}{{ action.empty_location }}{% else %}{% translate "Keep current location" %}{% endif %}</option>
                 {% for location in locations %}
                     <option value="{{ location.pk|unlocalize }}">{{ location }}</option>
                 {% endfor %}

@@ -1,48 +1,16 @@
 from datetime import date
 
 from django import forms
-from django.db.models import Q
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact
 from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
-from inventory.models.location import Location, get_location_tree
+from inventory.models.collection import Collection
+from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
-from inventory.services import (
-    change_status,
-    find_assets_by_number,
-    review_photos,
-)
-from inventory_frontend.status_actions import ARCHIVED_STATES
-from new_customers.models import NewCustomer
-from new_rental_customers.models import NewRentalCustomer
-from tickets.models import Ticket, TicketType
-
-
-class LocationChoiceField(forms.ModelChoiceField):
-    """Choose a location from the location tree."""
-
-    def __init__(self, **kwargs):
-        kwargs.setdefault("queryset", Location.objects.all())
-        kwargs.setdefault("widget", forms.Select(attrs={"class": "form-select"}))
-        kwargs.setdefault("label", _("Location"))
-        super().__init__(**kwargs)
-
-    def set_locations(self, locations):
-        self.choices = [("", self.empty_label)] + [
-            (location.pk, str(location)) for location in locations
-        ]
-
-
-class HTML5DateInput(forms.DateInput):
-    input_type = "date"
-
-    def format_value(self, value):
-        if value is None:
-            return ""
-        if hasattr(value, "strftime"):
-            return value.strftime("%Y-%m-%d")
-        return str(value)
+from inventory.numbers import get_next_registration_number
+from inventory.services import change_status, review_photos
+from inventory_frontend.forms.fields import HTML5DateInput, LocationChoiceField
 
 
 class AssetForm(forms.ModelForm):
@@ -69,6 +37,8 @@ class AssetForm(forms.ModelForm):
             "category",
             "size",
             "collection",
+            "description",
+            "owner_name",
             "location",
             "location_nr",
             "listing_price",
@@ -77,10 +47,18 @@ class AssetForm(forms.ModelForm):
             "is_margin_asset",
         ]
         widgets = {
-            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "autocomplete": "off",
+                    "data-number": "",
+                }
+            ),
             "category": forms.Select(attrs={"class": "form-select"}),
             "size": forms.Select(attrs={"class": "form-select"}),
             "collection": forms.Select(attrs={"class": "form-select"}),
+            "description": forms.TextInput(attrs={"class": "form-control"}),
+            "owner_name": forms.TextInput(attrs={"class": "form-control"}),
             "location_nr": forms.NumberInput(attrs={"class": "form-control"}),
             "listing_price": forms.NumberInput(
                 attrs={"class": "form-control", "step": "0.01"}
@@ -117,6 +95,9 @@ class AssetForm(forms.ModelForm):
             if self.instance.current_status not in STATES_WITH_LOCATION:
                 del self.fields["location"]
                 del self.fields["location_nr"]
+
+        if self.instance._state.adding or self.instance.collection.is_ours:
+            del self.fields["owner_name"]
 
         # If asset is linked to Moneybird, make financial fields readonly
         if self.instance.moneybird_asset_id:
@@ -263,210 +244,77 @@ class StatusChangeForm(forms.Form):
         return not data["new_status"] or asset.current_status == data["new_status"]
 
 
-class TicketForm(forms.ModelForm):
-    contact_name = forms.CharField(
-        required=False,
-        widget=forms.TextInput(
-            attrs={
-                "class": "form-control",
-                "placeholder": _("Search for contact..."),
-                "autocomplete": "off",
-                "data-autocomplete": "contact",
-                "data-invalid": _("Choose a contact from the suggestions."),
-            }
-        ),
-        label=_("Contact"),
-    )
-    contact_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
-    assets = forms.ModelMultipleChoiceField(
-        queryset=Asset.objects.all(), required=False, label=_("Instruments")
-    )
-    date_due = forms.DateField(
-        required=False,
-        widget=HTML5DateInput(attrs={"class": "form-control"}),
-        input_formats=["%Y-%m-%d"],
-        localize=False,
-        label=_("Postpone until"),
-    )
+class RegistrationForm(forms.ModelForm):
+    """An instrument of somebody else, of which only a few things have to be known."""
 
-    contact_required = False
+    is_here = forms.TypedChoiceField(
+        choices=[(1, _("Yes, it stays here")), (0, _("No, we only take photos"))],
+        coerce=lambda value: bool(int(value)),
+        initial=1,
+        widget=forms.RadioSelect,
+        label=_("Does it stay with us?"),
+    )
 
     class Meta:
-        model = Ticket
-        fields = ["ticket_type", "assets", "description", "date_due", "assigned_to"]
+        model = Asset
+        fields = [
+            "category",
+            "size",
+            "description",
+            "owner_name",
+            "collection",
+            "listing_price",
+            "name",
+        ]
         widgets = {
-            "ticket_type": forms.Select(attrs={"class": "form-select"}),
-            "description": forms.Textarea(attrs={"class": "form-control", "rows": 5}),
-            "assigned_to": forms.Select(attrs={"class": "form-select"}),
+            "category": forms.Select(
+                attrs={"class": "form-select", "data-category": ""}
+            ),
+            "size": forms.Select(attrs={"class": "form-select", "data-size": ""}),
+            "description": forms.TextInput(attrs={"class": "form-control"}),
+            "owner_name": forms.TextInput(
+                attrs={"class": "form-control", "autocomplete": "off"}
+            ),
+            "collection": forms.RadioSelect,
+            "listing_price": forms.NumberInput(
+                attrs={"class": "form-control", "step": "0.01", "min": "0"}
+            ),
+            "name": forms.TextInput(
+                attrs={
+                    "class": "form-control",
+                    "autocomplete": "off",
+                    "autocapitalize": "characters",
+                }
+            ),
+        }
+        labels = {
+            "category": _("What is it?"),
+            "description": _("Brand or description"),
+            "owner_name": _("Whose is it?"),
+            "name": _("Instrument number"),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.is_new = self.instance._state.adding
-        contact = self.instance.contact
-        if contact:
-            self.initial["contact_name"] = str(contact)
-            self.initial["contact_id"] = contact.pk
-        users = self.fields["assigned_to"].queryset
-        self.fields["assigned_to"].queryset = users.filter(
-            Q(is_active=True) | Q(pk=self.instance.assigned_to_id)
-        )
-        self.fields["assigned_to"].empty_label = _("Nobody")
-        if "ticket_type" in self.fields:
-            types = TicketType.objects.filter(code_defined=False)
-            self.fields["ticket_type"].required = False
-            self.fields["ticket_type"].queryset = types | TicketType.objects.filter(
-                pk=self.instance.ticket_type_id
-            )
-            self.fields["ticket_type"].empty_label = "–"
+        self.fields["name"].required = False
+        self.fields["category"].empty_label = _("Choose")
+        self.fields["size"].empty_label = "–"
+        collections = self.fields["collection"]
+        collections.queryset = Collection.objects.filter(is_ours=False)
+        collections.empty_label = None
+        collections.initial = collections.queryset.first()
+
+    def clean_name(self):
+        """A number of its own is not needed, then it gets the next one."""
+        name = " ".join(self.cleaned_data["name"].split()).upper()
+        return name or get_next_registration_number()
 
     @property
-    def chosen_assets(self):
-        """The instruments that are already chosen in this form."""
-        field = self["assets"]
-        values = [getattr(value, "pk", value) for value in field.value() or []]
-        try:
-            return self.fields["assets"].clean(values)
-        except forms.ValidationError:
-            return []
+    def status(self):
+        if self.cleaned_data["is_here"]:
+            return AssetStates.AVAILABLE
+        return AssetStates.UNKNOWN
 
-    def clean(self):
-        data = super().clean()
-        contact = None
-        if data.get("contact_id"):
-            contact = Contact.objects.filter(pk=data["contact_id"]).first()
-        if contact is None and (
-            self.contact_required or (data.get("contact_name") or "").strip()
-        ):
-            self.add_error("contact_name", _("Choose a contact from the suggestions."))
-        self.instance.contact = contact
-        return data
-
-    def _save_m2m(self):
-        """Keep the instruments found in the text if none are chosen for a new ticket."""
-        if self.is_new and not self.cleaned_data["assets"]:
-            return
-        super()._save_m2m()
-
-
-class NewCustomerTicketForm(TicketForm):
-    contact_required = True
-
-    class Meta(TicketForm.Meta):
-        model = NewCustomer
-        fields = [
-            "assets",
-            "wants_sepa_mandate",
-            "description",
-            "date_due",
-            "assigned_to",
-        ]
-        widgets = TicketForm.Meta.widgets | {
-            "wants_sepa_mandate": forms.CheckboxInput(
-                attrs={"class": "form-check-input"}
-            )
-        }
-        labels = {
-            "wants_sepa_mandate": _("Wants to pay by direct debit"),
-            "description": _("Remarks"),
-        }
-
-
-class NewRentalCustomerTicketForm(NewCustomerTicketForm):
-    date_received = forms.DateField(
-        required=False,
-        widget=HTML5DateInput(attrs={"class": "form-control"}),
-        input_formats=["%Y-%m-%d"],
-        localize=False,
-        label=_("Received on"),
-    )
-
-    class Meta(NewCustomerTicketForm.Meta):
-        model = NewRentalCustomer
-        fields = [
-            "assets",
-            "instrument_numbers",
-            "date_received",
-            "rental_price",
-            "affiliate_name",
-            "wants_reduced_liability",
-            "wants_sepa_mandate",
-            "description",
-            "date_due",
-            "assigned_to",
-        ]
-        widgets = NewCustomerTicketForm.Meta.widgets | {
-            "instrument_numbers": forms.Textarea(
-                attrs={"class": "form-control", "rows": 2}
-            ),
-            "rental_price": forms.NumberInput(
-                attrs={"class": "form-control", "step": "0.01", "min": "0"}
-            ),
-            "affiliate_name": forms.TextInput(attrs={"class": "form-control"}),
-            "wants_reduced_liability": forms.CheckboxInput(
-                attrs={"class": "form-check-input"}
-            ),
-        }
-        labels = NewCustomerTicketForm.Meta.labels | {
-            "instrument_numbers": _("Numbers given by the customer"),
-            "rental_price": _("Rental price"),
-            "affiliate_name": _("Received from"),
-            "wants_reduced_liability": _("Wants reduced liability"),
-        }
-
-
-class HandOutForm(forms.Form):
-    """Form to record which assets a customer took along."""
-
-    numbers = forms.CharField(required=False, max_length=200, label=_("Number"))
-    assets = forms.ModelMultipleChoiceField(
-        queryset=Asset.objects.select_related("category", "size"), required=False
-    )
-    comments = forms.CharField(
-        required=False,
-        max_length=200,
-        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
-        label=_("Name or phone number of the customer"),
-    )
-    note = forms.CharField(
-        required=False,
-        max_length=1000,
-        widget=forms.Textarea(attrs={"class": "form-control", "rows": 2}),
-        label=_("Note"),
-    )
-    status_date = forms.DateField(
-        widget=HTML5DateInput(attrs={"class": "form-control"}),
-        input_formats=["%Y-%m-%d"],
-        localize=False,
-        label=_("Date"),
-        initial=date.today,
-    )
-
-    def clean(self):
-        data = super().clean()
-        typed, unknown = find_assets_by_number(data.get("numbers", ""))
-        if unknown or (data.get("numbers") and not typed):
-            self.add_error(
-                "numbers",
-                _("We do not know this number: %(names)s")
-                % {"names": ", ".join(unknown) or data["numbers"]},
-            )
-        order = self.data.getlist("assets")
-        picked = sorted(
-            data.get("assets") or [], key=lambda asset: order.index(str(asset.pk))
-        )
-        assets = list(dict.fromkeys([*picked, *typed]))
-        archived = [a.name for a in assets if a.current_status in ARCHIVED_STATES]
-        if archived:
-            self.add_error(
-                "numbers",
-                _("This was already sold or amortized: %(names)s")
-                % {"names": ", ".join(archived)},
-            )
-        if not assets and not self.errors:
-            self.add_error("numbers", _("Type the number of the instrument."))
-        data["handed_out"] = assets
-        data["all_comments"] = "\n".join(
-            filter(None, (data.get(name, "").strip() for name in ("comments", "note")))
-        )
-        return data
+    def save(self, commit=True):
+        self.instance.local_status = self.status
+        return super().save(commit)

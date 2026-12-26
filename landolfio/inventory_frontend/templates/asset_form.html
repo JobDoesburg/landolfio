@@ -1,17 +1,21 @@
 {% extends "app_base.html" %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% if object %}{{ object.name }}{% else %}{% translate "New Asset" %}{% endif %} · {% endblock %}
+
+{% block scripts %}{% if not object %}<script src="{% static 'inventory_frontend/numbers.js' %}"></script>{% endif %}{% endblock %}
 
 {% block content %}
     <div class="mx-auto" style="max-width: 50rem">
         <h1 class="h4 mb-3">{% if object %}{% blocktranslate with name=object.name %}Edit {{ name }}{% endblocktranslate %}{% else %}{% translate "New Asset" %}{% endif %}</h1>
+        {% if not object %}<p class="text-secondary"><i class="fas fa-user-tag me-2"></i>{% translate "Is it not ours, but of somebody else?" %} <a href="{% url 'inventory_frontend:register' %}">{% translate "Then register it here." %}</a></p>{% endif %}
+        {% if not object and "purchase" not in trial_features %}<p class="text-secondary"><i class="fas fa-cart-shopping me-2"></i>{% translate "Just bought it?" %} <a href="{% url 'inventory_frontend:purchase_create' %}">{% translate "Then enter it as a purchase, also for several instruments at once." %}</a></p>{% endif %}
         <form method="post" class="panel">
             {% csrf_token %}
             {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
             <div class="row g-3">
                 {% for field in form %}
-                    <div class="col-md-6">
+                    <div class="col-md-6" {% if field.name == "name" %}data-number-field{% endif %}>
                         {% if field.name == "is_margin_asset" %}
                             <div class="form-check mt-md-4">
                                 {{ field }}
@@ -25,6 +29,7 @@
                             {% else %}
                                 {{ field }}
                             {% endif %}
+                            {% if field.name == "name" and not object %}<div class="number-suggestions" data-suggestions="{% url 'inventory_frontend:suggested_numbers' %}"><template>{% include "partials/number_suggestion.html" with number="" last="" %}</template></div>{% endif %}
                             {% if field.field.disabled %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
                         {% endif %}
                         {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}

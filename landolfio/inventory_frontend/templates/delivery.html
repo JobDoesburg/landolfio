@@ -1,0 +1,27 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Something was delivered" %} · {% endblock %}
+
+{% block content %}
+    <div class="mx-auto order-page">
+        <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:purchases' %}"><i class="fas fa-arrow-left me-2"></i>{% translate "Purchases" %}</a>
+        <h1 class="h4 mb-3">{% translate "Something was delivered" %}</h1>
+        {% include "partials/trial_banner.html" with feature="purchase" %}
+        {% if purchases %}
+            <h2 class="h6">{% translate "Is it one of these orders?" %}</h2>
+            {% for purchase in purchases %}
+                <a class="panel order-card d-flex align-items-center gap-3 text-reset text-decoration-none" href="{{ purchase.get_absolute_url }}#receive">
+                    <i class="fas {% if purchase.sale %}fa-right-left{% else %}fa-truck{% endif %} fa-fw text-secondary"></i>
+                    <span class="me-auto"><strong class="d-block">{{ purchase.title }}</strong><span class="small text-secondary">{% if purchase.sale %}{% translate "Traded in" %}: {% endif %}{% for group in purchase.groups %}{{ group.count }} × {{ group.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</span></span>
+                    <span class="small text-secondary text-nowrap">{{ purchase.ordered_on|date:"d-m-Y" }}</span>
+                </a>
+            {% endfor %}
+        {% endif %}
+        <section class="panel mt-3">
+            <h2 class="panel-title">{% if purchases %}{% translate "Not in the list?" %}{% else %}{% translate "There is no order for it yet." %}{% endif %}</h2>
+            <p class="text-secondary">{% translate "Then somebody forgot to enter it. No problem: fill in what is in the box. The supplier and the prices can be added later." %}</p>
+            <a class="btn btn-primary" href="{% url 'inventory_frontend:purchase_create' %}?delivered"><i class="fas fa-box-open me-2"></i>{% translate "Enter what was delivered" %}</a>
+        </section>
+    </div>
+{% endblock %}
