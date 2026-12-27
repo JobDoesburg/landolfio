@@ -15,9 +15,9 @@
         {% include "partials/browse_grid.html" with browse_url=list_url %}
         <dl class="browse-rows">
             <dt>{% translate "Status" %}</dt>
-            <dd class="quick-links">{% for item in statuses %}<a class="chip chip-plain" href="{{ list_url }}?status={{ item.status.slug }}"><span class="status-dot" style="background-color: {{ item.status.background_color }}"></span><span class="first-upper d-inline-block">{{ item.status.label }}</span> <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            <dd class="quick-links">{% for group in statuses %}<div class="link-group"><a href="{{ list_url }}?status={{ group.item.slug }}"><span class="status-dot" style="background-color: {{ group.item.background_color }}"></span><span class="first-upper d-inline-block">{{ group.item.label }}</span> <span class="filter-count">{{ group.count }}</span></a>{% for child in group.children %}<a href="{{ list_url }}?status={{ child.item.slug }}"><span class="first-upper d-inline-block">{{ child.item.short_label }}</span> <span class="filter-count">{{ child.count }}</span></a>{% endfor %}</div>{% endfor %}</dd>
             <dt>{% translate "Location" %}</dt>
-            <dd class="quick-links">{% for item in locations %}<a class="chip chip-plain" href="{% url 'inventory_frontend:location_detail' item.location.pk %}">{{ item.location.name }} <span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
+            <dd class="quick-links">{% for group in locations %}<div class="link-group"><a href="{% url 'inventory_frontend:location_detail' group.item.pk %}">{{ group.item.name }} <span class="filter-count">{{ group.count }}</span></a>{% for child in group.children %}<a href="{% url 'inventory_frontend:location_detail' child.item.pk %}">{{ child.item.name }} <span class="filter-count">{{ child.count }}</span></a>{% endfor %}</div>{% endfor %}</dd>
             <dt>{% translate "Collection" %}</dt>
             <dd class="quick-links">{% for item in collections %}<a class="chip chip-plain" href="{{ list_url }}?collection={{ item.collection.pk|unlocalize }}">{{ item.collection }} {% ownership_icon item.collection %}<span class="filter-count">{{ item.count }}</span></a>{% endfor %}</dd>
             {% if saved_views %}

@@ -9,7 +9,7 @@ from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.status_change import StatusChange
-from inventory.models.status_type import StatusType
+from inventory.models.status_type import StatusType, get_status_tree
 from inventory_frontend.models import SavedView
 from inventory_frontend.purchases import count_open_purchases
 from inventory_frontend.queries import (
@@ -29,6 +29,23 @@ from inventory_frontend.views.photos import (
 
 RECENT_ASSET_COUNT = 10
 NEW_ASSET_PERIOD = timedelta(minutes=5)
+
+
+def count_items(items, keys, counts):
+    """The items that have assets, with the total of the counts of all their keys."""
+    counted = [
+        {"item": item, "count": sum(counts.get(key, 0) for key in getattr(item, keys))}
+        for item in items
+    ]
+    return [item for item in counted if item["count"]]
+
+
+def count_groups(items, children, keys, counts):
+    """Count the assets of every item, and also those of the items right below it."""
+    groups = count_items(items, keys, counts)
+    for group in groups:
+        group["children"] = count_items(getattr(group["item"], children), keys, counts)
+    return groups
 
 
 def get_recent_assets():
@@ -96,11 +113,12 @@ class DashboardView(StaffViewMixin, TemplateView):
             .annotate(asset_count=Count("pk"))
             .values_list("effective_status", "asset_count")
         )
-        context["statuses"] = [
-            {"status": status, "count": status_counts[status.slug]}
-            for status in status_types
-            if not status.is_archived and status.slug in status_counts
-        ]
+        context["statuses"] = count_groups(
+            [item for item in get_status_tree(status_types) if not item.is_archived],
+            "children",
+            "slugs",
+            status_counts,
+        )
         context["active_count"] = sum(s["count"] for s in context["statuses"])
         context["in_house_count"] = sum(
             status_counts.get(status, 0) for status in STATES_WITH_LOCATION
@@ -115,16 +133,12 @@ class DashboardView(StaffViewMixin, TemplateView):
             .annotate(asset_count=Count("pk"))
             .values_list("location", "asset_count")
         )
-        context["locations"] = [
-            {"location": location, "count": count}
-            for location in get_location_tree()
-            if location.depth == 0
-            and (
-                count := sum(
-                    location_counts.get(pk, 0) for pk in location.descendant_ids
-                )
-            )
-        ]
+        context["locations"] = count_groups(
+            [location for location in get_location_tree() if location.depth == 0],
+            "child_locations",
+            "descendant_ids",
+            location_counts,
+        )
 
         collection_counts = dict(
             active.values("collection")

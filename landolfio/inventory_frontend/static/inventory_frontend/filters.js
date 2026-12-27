@@ -3,14 +3,39 @@
 
     const {onSettle} = window.landolfio;
 
+    /* A group is chosen when everything in it is. */
+    function updateGroups(form, changed) {
+        const boxes = Array.from(form.querySelectorAll('[data-group]'));
+        form.querySelectorAll('[data-is-group]').forEach(group => {
+            const members = boxes.filter(box => box.dataset.group === group.value);
+            if (group === changed) members.forEach(box => { box.checked = group.checked; });
+            const count = members.filter(box => box.checked).length;
+            group.checked = count === members.length;
+            group.indeterminate = count > 0 && !group.checked;
+        });
+    }
+
+    function getValuesOfChosenGroups(form, name) {
+        const groups = Array.from(form.querySelectorAll('[data-is-group]'))
+            .filter(group => group.name === name && group.checked)
+            .map(group => group.value);
+        return Array.from(form.querySelectorAll('[data-group]'))
+            .filter(box => groups.includes(box.dataset.group))
+            .map(box => box.value);
+    }
+
     function initFilters(form) {
         const holderName = form.querySelector('[data-autocomplete=contact]');
+
+        form.addEventListener('change', event => updateGroups(form, event.target));
+        updateGroups(form);
 
         document.body.addEventListener('htmx:configRequest', event => {
             if (!event.detail.path.startsWith(form.getAttribute('hx-get'))) return;
             const data = event.detail.formData;
             new Set(Array.from(data.keys())).forEach(name => {
-                const values = data.getAll(name).filter(Boolean);
+                const implied = getValuesOfChosenGroups(form, name);
+                const values = data.getAll(name).filter(value => value && !implied.includes(value));
                 data.delete(name);
                 values.forEach(value => data.append(name, value));
             });

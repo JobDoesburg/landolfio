@@ -61,17 +61,24 @@ def _get_facet(asset_filter, name, label, objects, selected):
 
 def _get_status_facet(asset_filter):
     counts = asset_filter.count("status", "effective_status")
-    options = [
-        {
-            "value": status.slug,
-            "label": status.label,
-            "count": counts.get(status.slug, 0),
-            "checked": status.slug in asset_filter.statuses,
-            "color": status.background_color,
-            "archived": status.is_archived,
+
+    def describe(item, group=None):
+        return {
+            "value": item.slug,
+            "label": item.short_label,
+            "full_label": item.label,
+            "count": sum(counts.get(slug, 0) for slug in item.slugs),
+            "checked": item.slug in asset_filter.selected_statuses,
+            "color": item.background_color,
+            "group": group.slug if group else "",
+            "is_group": bool(item.children),
+            "depth": 1 if group else 0,
         }
-        for status in asset_filter.status_types
-    ]
+
+    options = []
+    for item in asset_filter.status_tree:
+        options.append(describe(item))
+        options += [describe(status, group=item) for status in item.children]
     return _describe_facet("status", _("Status"), options)
 
 
@@ -116,9 +123,12 @@ def _get_active(asset_filter):
     if asset_filter.query:
         yield "q", asset_filter.params["q"], f"“{asset_filter.query}”"
     for facet in asset_filter.facets:
-        for option in facet["options"]:
-            if option["checked"]:
-                yield facet["name"], option["value"], option["label"]
+        checked = [option for option in facet["options"] if option["checked"]]
+        groups = [option["value"] for option in checked if option.get("is_group")]
+        for option in checked:
+            if option.get("group") not in groups:
+                label = option.get("full_label") or option["label"]
+                yield facet["name"], option["value"], label
     for warning in asset_filter.warnings:
         yield "warning", warning, str(WARNINGS[warning])
     for name, label in _get_active_limits(asset_filter):

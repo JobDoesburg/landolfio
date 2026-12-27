@@ -645,6 +645,29 @@ class OverviewPagesTest(FrontendTestCase):
         counts = [item["count"] for item in response.context["locations"]]
         self.assertEqual(counts, [1])
 
+    def test_dashboard_shows_what_is_in_a_group(self):
+        self.create_asset("V1", location=self.cupboard)
+        self.create_asset("V2", location=self.shop)
+        self.create_asset("V3", status="issued_rent")
+        self.create_asset("V4", status="issued_loan")
+        response = self.client.get(self.url("dashboard"))
+
+        def describe(name):
+            return [
+                (
+                    str(group["item"].label if name == "statuses" else group["item"]),
+                    group["count"],
+                    [child["count"] for child in group["children"]],
+                )
+                for group in response.context[name]
+            ]
+
+        self.assertEqual(describe("locations"), [("Shop", 2, [1])])
+        self.assertCountEqual(
+            describe("statuses"), [("beschikbaar", 2, []), ("uitgegeven", 2, [1, 1])]
+        )
+        self.assertContains(response, "?status=issued_rent")
+
     def test_status_names_follow_the_status_types(self):
         StatusType.objects.filter(slug="under_review").update(name="Being inspected")
         asset = self.create_asset("V1", status="under_review")

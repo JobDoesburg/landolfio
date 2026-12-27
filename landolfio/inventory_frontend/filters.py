@@ -32,7 +32,7 @@ from inventory.models.asset_property import (
     AssetPropertyValue,
 )
 from inventory.models.location import get_location_tree
-from inventory.models.status_type import StatusType
+from inventory.models.status_type import StatusType, get_status_tree
 from inventory.numbers import shorten_registration
 from inventory_frontend.filter_options import get_chips, get_facets
 from inventory_frontend.queries import (
@@ -188,6 +188,19 @@ class AssetFilter:
     def status_types(self):
         return list(StatusType.objects.all())
 
+    @cached_property
+    def status_tree(self):
+        return get_status_tree(self.status_types)
+
+    @cached_property
+    def selected_statuses(self):
+        """The chosen statuses, where a group stands for all statuses in it."""
+        statuses = set(self.statuses)
+        for item in self.status_tree:
+            if item.slug in statuses or statuses.issuperset(item.slugs):
+                statuses.update([item.slug, *item.slugs])
+        return statuses
+
     @property
     def archived_statuses(self):
         return [status.slug for status in self.status_types if status.is_archived]
@@ -238,7 +251,7 @@ class AssetFilter:
 
     def _status_condition(self):
         if self.statuses:
-            return Q(effective_status__in=self.statuses)
+            return Q(effective_status__in=self.selected_statuses)
         if self.public:
             return Q(effective_status=AssetStates.AVAILABLE)
         if self.query or self.holder:

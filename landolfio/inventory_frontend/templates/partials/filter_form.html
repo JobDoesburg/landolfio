@@ -25,9 +25,8 @@
             <summary><span>{{ facet.label }}</span></summary>
             <div class="filter-options">
                 {% for option in facet.options %}
-                    {% if option.archived %}{% ifchanged option.archived %}<div class="small text-secondary mt-2 px-1">{% translate "Archived" %}</div>{% endifchanged %}{% endif %}
                     <label class="filter-option {% if not option.count %}is-empty{% endif %}" {% if option.depth %}style="padding-left: {{ option.depth|add:option.depth }}rem"{% endif %}>
-                        <input class="form-check-input" type="checkbox" name="{{ facet.name }}" value="{{ option.value|unlocalize }}" {% if option.checked %}checked{% endif %}>
+                        <input class="form-check-input" type="checkbox" name="{{ facet.name }}" value="{{ option.value|unlocalize }}" {% if option.checked %}checked{% endif %}{% if option.is_group %} data-is-group{% elif option.group %} data-group="{{ option.group }}"{% endif %}>
                         {% if option.color %}<span class="status-dot" style="background-color: {{ option.color }}"></span>{% endif %}
                         <span class="first-upper d-inline-block">{{ option.label }}</span>
                         {% if option.collection %}{% ownership_icon option.collection %}{% endif %}

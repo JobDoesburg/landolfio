@@ -1369,3 +1369,12 @@ msgstr "invoerrechten en inklaring, in euro's"
 
 msgid "VAT on the import, in euros"
 msgstr "btw bij de invoer, in euro's"
+
+msgid "maintenance"
+msgstr "reparatie"
+
+msgid "issued"
+msgstr "uitgegeven"
+
+msgid "archived"
+msgstr "gearchiveerd"

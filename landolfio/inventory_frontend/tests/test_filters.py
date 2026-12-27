@@ -10,9 +10,74 @@ from inventory.models.asset_property import (
 )
 from inventory.models.remarks import Remark
 from inventory.services import change_status
+from inventory_frontend.forms import StatusChangeForm
 from inventory_frontend.models import SavedView
+from inventory_frontend.status_actions import get_all_options
 from inventory_frontend.tests.base import FrontendTestCase
 from inventory_frontend.views.lists import AssetListView
+
+
+class StatusGroupTest(FrontendTestCase):
+    def setUp(self):
+        super().setUp()
+        self.create_asset("V1")
+        self.create_asset("V2", status="issued_rent")
+        self.create_asset("V3", status="issued_loan")
+        self.create_asset("V4", status="maintenance_external")
+        self.create_asset("V5", status="sold")
+
+    def get_filter(self, **params):
+        response = self.client.get(self.url("list"), params)
+        asset_filter = response.context["filter"]
+        options = {
+            option["value"]: option
+            for facet in asset_filter.facets
+            if facet["name"] == "status"
+            for option in facet["options"]
+        }
+        chips = [(chip["value"], chip["label"]) for chip in asset_filter.chips]
+        return options, chips
+
+    def test_a_group_finds_everything_in_it(self):
+        for statuses, names in (
+            ("issued", {"V2", "V3"}),
+            (["issued", "issued_rent"], {"V2", "V3"}),
+            (["issued", "available"], {"V1", "V2", "V3"}),
+            ("maintenance", {"V4"}),
+            ("archived", {"V5"}),
+        ):
+            self.assertEqual(set(self.get_names({"status": statuses})), names)
+
+    def test_options_are_in_groups(self):
+        options, _chips = self.get_filter()
+        self.assertEqual(options["issued"]["count"], 2)
+        self.assertEqual(options["issued_rent"]["count"], 1)
+        self.assertEqual(options["issued_rent"]["group"], "issued")
+        self.assertEqual(options["maintenance_external"]["label"], "extern")
+        self.assertEqual(options["sold"]["group"], "archived")
+        self.assertEqual(options["available"]["group"], "")
+
+    def test_a_group_is_one_chip(self):
+        options, chips = self.get_filter(status="issued")
+        self.assertTrue(options["issued_loan"]["checked"])
+        self.assertEqual(chips, [("issued", "uitgegeven")])
+        everything = ["issued_rent", "issued_loan", "issued_unprocessed"]
+        options, chips = self.get_filter(status=everything)
+        self.assertTrue(options["issued"]["checked"])
+        options, chips = self.get_filter(status="maintenance_external")
+        self.assertFalse(options["maintenance"]["checked"])
+        self.assertEqual(chips, [("maintenance_external", "reparatie extern")])
+
+    def test_forms_show_the_groups(self):
+        response = self.client.get(self.url("create"))
+        self.assertContains(response, '<optgroup label="Uitgegeven">')
+        asset = Asset.objects.get(name="V1")
+        response = self.client.get(self.url("detail", asset.pk))
+        self.assertContains(response, '<optgroup label="Reparatie">')
+        self.assertContains(response, "Reparatie extern</option>")
+        choices = StatusChangeForm(assets=[asset]).fields["new_status"].choices
+        values = [option["value"] for option in get_all_options()]
+        self.assertCountEqual(values, [value for value, _label in choices])
 
 
 class ListFilterTest(FrontendTestCase):

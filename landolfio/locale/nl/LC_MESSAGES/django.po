@@ -801,10 +801,6 @@ msgstr "Klantweergave"
 msgid "Delete the view “%(name)s”?"
 msgstr "Weergave “%(name)s” verwijderen?"
 
-#: inventory_frontend/templates/partials/filter_form.html:28
-msgid "Archived"
-msgstr "Gearchiveerd"
-
 #: inventory_frontend/templates/partials/filter_form.html:41
 #: inventory_frontend/templates/partials/selection_bar.html:7
 msgid "Price"

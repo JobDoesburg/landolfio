@@ -7,7 +7,7 @@ from accounting.models.contact import Contact
 from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
-from inventory.models.status_type import get_status_labels
+from inventory.models.status_type import get_status_choices
 from inventory.numbers import (
     format_asset_name,
     get_asset_numbers,
@@ -108,9 +108,9 @@ class AssetForm(UniqueNumberMixin, forms.ModelForm):
         self.fields["location"].set_locations(get_location_tree())
 
         if self.instance._state.adding:
-            labels = get_status_labels()
-            self.fields["initial_status"].choices = [("", _("Choose a status"))] + [
-                (status, labels[status].capitalize()) for status in AssetStates.values
+            self.fields["initial_status"].choices = [
+                ("", _("Choose a status")),
+                *get_status_choices(),
             ]
             self.initial["start_date"] = date.today()
         else:

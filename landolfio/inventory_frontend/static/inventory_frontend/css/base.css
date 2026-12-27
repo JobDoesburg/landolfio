@@ -52,7 +52,8 @@ body.app {
     --bs-btn-active-color: var(--app-accent-dark);
 }
 
-.app .form-check-input:checked {
+.app .form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
     background-color: var(--app-accent);
     border-color: var(--app-accent);
 }
