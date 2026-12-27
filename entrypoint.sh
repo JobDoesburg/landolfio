@@ -18,6 +18,7 @@ touch /var/log/uwsgi.log
 tail -F /var/log/uwsgi.log &
 
 exec uwsgi --http :80 \
+      --add-header "Connection: close" \
       --wsgi-file /app/website/wsgi.py \
       --master \
       --processes 4 \
