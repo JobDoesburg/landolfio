@@ -8,5 +8,5 @@ class DevelopmentSettingsTest(TestCase):
 
     def test_import(self):
         """Importing the development settings must not raise any exceptions."""
-        # pylint: disable=import-outside-toplevel,unused-import,no-self-use
+        # pylint: disable=import-outside-toplevel,unused-import
         from website.settings import development

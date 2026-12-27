@@ -10,11 +10,11 @@ from moneybird.webhooks.events import WebhookEvent
 
 def process_webhook_payload(payload: MoneybirdResource) -> None:
     if payload["action"] == "test_webhook":
-        logging.info(f"Received test webhook from Moneybird")
+        logging.info("Received test webhook from Moneybird")
         return
 
     if payload["webhook_id"] != settings.MONEYBIRD_WEBHOOK_ID:
-        logging.error(f"Received webhook with wrong id")
+        logging.error("Received webhook with wrong id")
         return
 
     if payload["webhook_token"] != settings.MONEYBIRD_WEBHOOK_TOKEN:
@@ -22,7 +22,7 @@ def process_webhook_payload(payload: MoneybirdResource) -> None:
         return
 
     if int(payload["administration_id"]) != settings.MONEYBIRD_ADMINISTRATION_ID:
-        logging.error(f"Received webhook for wrong administration")
+        logging.error("Received webhook for wrong administration")
         return
 
     try:

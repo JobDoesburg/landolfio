@@ -17,7 +17,6 @@ class AttachmentInlineAdmin(admin.StackedInline):
     """Attachment inline admin."""
 
     def show_image(self, obj):
-        # pylint: disable=no-self-use
         """Show a file as an image if it is one."""
         if is_an_image_path(obj.attachment.name):
             return format_html('<img src="{}" height="600px"/>', obj.attachment.url)

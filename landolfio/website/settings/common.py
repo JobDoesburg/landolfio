@@ -6,9 +6,6 @@ from pathlib import Path
 from django.utils.translation import gettext_lazy
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
-from moneybird import webhooks
-from moneybird.webhooks.events import WebhookEvent
-
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 # Application definition

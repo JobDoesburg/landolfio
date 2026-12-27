@@ -199,7 +199,7 @@ class TicketAdmin(AutocompleteFilterMixin, ObjectActionsMixin, admin.ModelAdmin)
         extra_context = extra_context or {"is_nav_sidebar_enabled": False}
         if self.__class__ != TicketAdmin:
             return redirect(
-                reverse(f"admin:tickets_ticket_changelist")
+                reverse("admin:tickets_ticket_changelist")
                 + f"?ticket_type__id__exact={self._get_ticket_type_id()}"
             )
         return super().changelist_view(request, extra_context)
