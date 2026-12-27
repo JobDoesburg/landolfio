@@ -619,6 +619,19 @@ class PurchaseDetailTest(PurchaseTestCase):
         page = self.client.get(purchase.get_absolute_url())
         self.assertNotContains(page, "Nog te doen in Moneybird")
 
+    def test_vat_is_part_of_the_price_for_a_private_collection(self):
+        private = Collection.objects.create(name="Private", commerce=False)
+        cases = ((private, Decimal("121.00")), (self.collection, Decimal("100.00")))
+        for number, (collection, value) in enumerate(cases, start=1):
+            with self.subTest(collection):
+                purchase = self.create_purchase(["121"], collection=collection)
+                page = self.client.get(purchase.get_absolute_url())
+                has_choice = "prices_include_vat" in page.context["invoice_form"].fields
+                self.assertEqual(has_choice, collection.commerce)
+                self.receive(purchase, {purchase.items.get(): f"V{number}"})
+                asset = Asset.objects.get(name=f"V{number}")
+                self.assertEqual(asset.purchase_value_asset, value)
+
 
 class PurchaseListTest(PurchaseTestCase):
     def get_purchases(self, **params):

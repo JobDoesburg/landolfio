@@ -152,12 +152,17 @@ class Purchase(Transaction):
         return self.currency != Currencies.EUR
 
     @property
-    def has_vat_to_get_back(self):
+    def can_get_vat_back(self):
+        """Not for a private collection, there the VAT is a part of what it cost."""
         return (
             self.kind == PurchaseKinds.VAT
-            and self.prices_include_vat
             and not self.is_foreign
+            and self.collection.commerce
         )
+
+    @property
+    def has_vat_to_get_back(self):
+        return self.can_get_vat_back and self.prices_include_vat
 
     @property
     def currency_symbol(self):

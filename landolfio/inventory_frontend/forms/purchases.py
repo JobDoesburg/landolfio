@@ -295,7 +295,7 @@ class PurchaseInvoiceForm(forms.ModelForm):
         del self.fields["paid_amount"].widget.attrs["data-price"]
         if not self.instance.is_foreign:
             del self.fields["paid_amount"]
-        if self.instance.is_margin or self.instance.is_foreign:
+        if not self.instance.can_get_vat_back:
             del self.fields["prices_include_vat"]
 
     def clean_extra_costs(self):
