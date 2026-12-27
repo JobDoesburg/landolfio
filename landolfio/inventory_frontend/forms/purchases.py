@@ -286,9 +286,9 @@ class PurchaseInvoiceForm(forms.ModelForm):
             if not item.is_cancelled or item.price is not None
         ]
         for item in self.items:
-            self.fields[f"price-{item.pk}"] = PriceField(
-                initial=item.price, label=str(item)
-            )
+            field = PriceField(initial=item.price, label=str(item))
+            field.widget.attrs["aria-label"] = str(item)
+            self.fields[f"price-{item.pk}"] = field
         for name in ("paid_amount", "customs_costs", "import_vat"):
             del self.fields[name].widget.attrs["data-price"]
         if not self.instance.is_foreign:
