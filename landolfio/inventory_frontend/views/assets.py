@@ -14,6 +14,7 @@ from django.views.generic.edit import DeleteView, UpdateView
 
 from accounting.models.contact import Contact
 from inventory.models.asset import (
+    DISPOSAL_BY_STATUS,
     ISSUED_STATES,
     STATES_WITH_LOCATION,
     Asset,
@@ -23,7 +24,6 @@ from inventory.models.asset_property import AssetProperty, AssetPropertyValue
 from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
-from inventory.services import sync_disposal_to_moneybird
 from inventory_frontend.context_processors import is_customer_mode
 from inventory_frontend.filters import (
     parse_decimal,
@@ -253,12 +253,11 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         if (
             data["sync_to_moneybird"]
             and asset.moneybird_asset_id
-            and data["new_status"] in (AssetStates.SOLD, AssetStates.AMORTIZED)
+            and data["new_status"] in DISPOSAL_BY_STATUS
         ):
             try:
-                sync_disposal_to_moneybird(
-                    asset,
-                    data["new_status"],
+                asset.dispose_on_moneybird(
+                    DISPOSAL_BY_STATUS[data["new_status"]],
                     data["status_date"],
                     data["comments"].strip(),
                 )

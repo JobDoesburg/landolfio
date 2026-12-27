@@ -1,5 +1,4 @@
 from django.contrib import messages
-from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.translation import gettext as _
 from django.views import View
@@ -24,7 +23,7 @@ from inventory_frontend.purchases import (
 from inventory_frontend.status_actions import ARCHIVED_STATES
 from inventory_frontend.views.lists import EndlessListMixin
 from inventory_frontend.views.mixins import StaffViewMixin
-from inventory_frontend.views.orders import PickedAssetsMixin, get_line_context
+from inventory_frontend.views.orders import OrderFormMixin, get_line_context
 
 
 class PurchaseListView(EndlessListMixin, StaffViewMixin, ListView):
@@ -94,7 +93,7 @@ class DeliveryView(StaffViewMixin, TemplateView):
         )
 
 
-class PurchaseFormView(PickedAssetsMixin, StaffViewMixin, View):
+class PurchaseFormView(OrderFormMixin, StaffViewMixin, View):
     """Fill in what was ordered: a line for every kind of instrument."""
 
     purchase = None
@@ -113,12 +112,14 @@ class PurchaseFormView(PickedAssetsMixin, StaffViewMixin, View):
             )
         return errors
 
-    def post(self, request, *args, **kwargs):
-        form = PurchaseForm(
-            request.POST, instance=self.purchase, is_unordered=self.is_unordered
+    def get_form(self):
+        return PurchaseForm(
+            self.request.POST, instance=self.purchase, is_unordered=self.is_unordered
         )
+
+    def save(self, form, picked, unknown):
+        request = self.request
         lines = PurchaseLineForm.from_rows(request.POST, PurchaseLineForm.get_choices())
-        picked, unknown = self.get_picked()
         errors = self.check_picked(picked, unknown)
         valid = all([form.is_valid(), *(line.is_valid() for line in lines)])
         if valid and not errors and not (lines or picked or self.purchase):
@@ -126,17 +127,16 @@ class PurchaseFormView(PickedAssetsMixin, StaffViewMixin, View):
         if not valid or errors:
             return self.show(form, lines, picked, errors)
 
-        with transaction.atomic():
-            purchase = form.save(commit=False)
-            if purchase.pk is None:
-                purchase.created_by = request.user
-                purchase.is_trial = purchase.is_on_trial()
-            purchase.save()
-            add_items(
-                purchase,
-                lines,
-                [(asset, parse_decimal(price)) for asset, price in picked.items()],
-            )
+        purchase = form.save(commit=False)
+        if purchase.pk is None:
+            purchase.created_by = request.user
+            purchase.is_trial = purchase.is_on_trial()
+        purchase.save()
+        add_items(
+            purchase,
+            lines,
+            [(asset, parse_decimal(price)) for asset, price in picked.items()],
+        )
         store_documents(request, purchase)
         messages.success(request, _("The purchase is saved."))
         url = purchase.get_absolute_url()

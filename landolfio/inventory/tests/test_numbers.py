@@ -6,7 +6,11 @@ from django.test import TestCase
 from inventory.models.asset import Asset
 from inventory.models.category import Category
 from inventory.models.collection import Collection
-from inventory.numbers import find_assets_by_number, get_next_registration_number
+from inventory.numbers import (
+    find_asset_by_number,
+    find_assets_by_number,
+    get_next_registration_number,
+)
 
 migration = import_module("inventory.migrations.0031_short_registration_numbers")
 
@@ -67,3 +71,21 @@ class RegistrationNumbersTest(TestCase):
         self.assertEqual(get_next_registration_number(), "R1")
         self.create("R131-22000-2500", "R9", "RX300")
         self.assertEqual(get_next_registration_number(), "R132")
+
+    def test_find_one_asset(self):
+        c12, registration, _first, _second = self.create(
+            "C12", "R92-VJ09", "R55-1", "R55-2"
+        )
+        for text, expected in (
+            ("c12", c12),
+            ("C-12", c12),
+            (" C 12 ", c12),
+            ("R92", registration),
+            ("registratie 92", registration),
+            ("R55", None),
+            ("C1", None),
+            ("-", None),
+            ("", None),
+        ):
+            with self.subTest(text=text):
+                self.assertEqual(find_asset_by_number(text), expected)

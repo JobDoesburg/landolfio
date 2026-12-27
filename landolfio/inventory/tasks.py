@@ -120,7 +120,12 @@ def sync_unlinked_moneybird_assets(**kwargs):
                 continue
 
             local_asset, matches = find_unique_unlinked_asset_for_moneybird_name(
-                mb_name, unlinked_local_assets
+                mb_name,
+                [
+                    asset
+                    for asset in unlinked_local_assets
+                    if str(asset.moneybird_unlinked_id) != mb_id
+                ],
             )
 
             if local_asset is not None:

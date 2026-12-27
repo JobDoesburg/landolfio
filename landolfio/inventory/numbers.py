@@ -25,6 +25,11 @@ def normalize_asset_name(name: str) -> str:
     return re.sub(r"[\W_]+", "", name).lower()
 
 
+def format_asset_name(name: str) -> str:
+    """The way in which we write a number, whatever somebody typed."""
+    return shorten_registration(" ".join(name.split())).upper()
+
+
 def get_asset_numbers(assets=None) -> dict[str, list]:
     """The assets by number, where R92 is enough to find the registration R92-VJ09."""
     assets = Asset.objects if assets is None else assets
@@ -52,6 +57,16 @@ def find_assets_by_number(text: str, numbers=None) -> tuple[list[Asset], list[st
     found, unknown = match_numbers(text, numbers)
     assets = Asset.objects.select_related("category", "size").in_bulk(set(found))
     return [assets[pk] for pk in dict.fromkeys(found)], list(dict.fromkeys(unknown))
+
+
+def find_asset_by_number(number: str):
+    """The asset with this number, or the only one that can be meant with it."""
+    name = format_asset_name(number)
+    asset = Asset.objects.filter(name__iexact=name).first()
+    if asset or not normalize_asset_name(name):
+        return asset
+    matches = get_asset_numbers().get(normalize_asset_name(name), [])
+    return Asset.objects.get(pk=matches[0]) if len(matches) == 1 else None
 
 
 def match_numbers(text: str, numbers) -> tuple[list, list[str]]:

@@ -4,7 +4,7 @@
         <h2 class="panel-title mb-0 me-auto">{% translate "Financial" %}</h2>
         {% if asset.moneybird_asset_id %}
             {% if not refreshed and not refresh_failed %}<span class="small text-secondary" data-loading><i class="fas fa-sync-alt fa-spin me-1"></i>{% translate "Updating from Moneybird..." %}</span>{% endif %}
-            <span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>
+            <span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display }}</span>
         {% endif %}
     </div>
     {% if removed %}<div class="alert alert-warning small py-2">{% translate "This asset no longer exists on Moneybird, so the connection is removed." %}</div>{% endif %}

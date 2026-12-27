@@ -3,13 +3,14 @@
 
     const csrfToken = () => JSON.parse(document.body.getAttribute('hx-headers'))['X-CSRFToken'];
 
-    function post(url, body) {
+    function post(url, body, options) {
         return fetch(url, {
             method: 'POST',
             headers: {'X-CSRFToken': csrfToken()},
             body: body,
+            ...options,
         }).then(response => {
-            if (!response.ok) throw new Error(response.statusText);
+            if (!response.ok && response.type !== 'opaqueredirect') throw new Error(response.statusText);
             return response;
         });
     }
@@ -20,6 +21,8 @@
         if (text !== undefined) node.textContent = text;
         return node;
     }
+
+    const joinNumber = text => text.toLowerCase().replace(/[\s-]+/g, '');
 
     function onSettle(callback) {
         let timeout = null;
@@ -222,9 +225,9 @@
         }
 
         function pickTyped() {
-            const typed = input.value.trim().toLowerCase();
+            const typed = joinNumber(input.value);
             const match = suggestions[selected]
-                || suggestions.find(suggestion => suggestion.name.toLowerCase() === typed)
+                || suggestions.find(suggestion => joinNumber(suggestion.name) === typed)
                 || (suggestions.length === 1 && suggestions[0]);
             if (match) choose(match);
         }
@@ -684,7 +687,9 @@
                     const body = new FormData();
                     body.append('asset', event.item.dataset.asset);
                     body.append('status', event.to.dataset.status);
-                    post(board.dataset.moveUrl, body).finally(() => window.location.reload());
+                    post(board.dataset.moveUrl, body, {redirect: 'manual'})
+                        .catch(() => alert(board.dataset.error))
+                        .then(() => window.location.reload());
                 },
             });
         });
@@ -700,8 +705,9 @@
 
         function update() {
             const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+            const number = joinNumber(input.value);
             rows.forEach(row => {
-                row.node.hidden = !words.every(word => row.text.includes(word));
+                row.node.hidden = !(number && row.text.includes(number)) && !words.every(word => row.text.includes(word));
             });
             const groups = Array.from(root.querySelectorAll('[data-filter-group]'));
             groups.forEach(group => {

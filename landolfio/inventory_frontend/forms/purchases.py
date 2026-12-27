@@ -7,7 +7,12 @@ from accounting.models.contact import Contact
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.purchase import Purchase, divide
-from inventory_frontend.forms.fields import HTML5DateInput, PriceField
+from inventory.numbers import format_asset_name
+from inventory_frontend.forms.fields import (
+    HTML5DateInput,
+    PriceField,
+    SentOnceMixin,
+)
 
 
 class OptionalDateField(forms.DateField):
@@ -23,7 +28,7 @@ class OptionalDateField(forms.DateField):
         )
 
 
-class PurchaseForm(forms.ModelForm):
+class PurchaseForm(SentOnceMixin, forms.ModelForm):
     """
     What was ordered where, and how it was paid.
 
@@ -104,8 +109,8 @@ class PurchaseForm(forms.ModelForm):
         self.instance.contact = Contact.objects.filter(
             pk=self.cleaned_data["contact_id"]
         ).first()
-        if self.instance.is_foreign:
-            self.instance.prices_include_vat = False
+        if "currency" in self.changed_data:
+            self.instance.prices_include_vat = not self.instance.is_foreign
         return super().save(commit)
 
 
@@ -237,7 +242,7 @@ class DeliveredItemForm(KindForm):
         item.category = data["category"]
         item.size = data["size"]
         item.description = data["description"]
-        item.number = " ".join(data["number"].split()).upper()
+        item.number = format_asset_name(data["number"])
         is_other_kind = {"category", "size"} & set(self.changed_data)
         if is_other_kind and ordered and not item.is_extra and not item.ordered_as:
             item.ordered_as = ordered
@@ -299,6 +304,8 @@ class PurchaseInvoiceForm(forms.ModelForm):
     def save(self, commit=True):
         purchase = super().save(commit)
         for item in self.items:
-            item.price = self.cleaned_data[f"price-{item.pk}"]
-            item.save(update_fields=["price"])
+            name = f"price-{item.pk}"
+            if name in self.data:
+                item.price = self.cleaned_data[name]
+                item.save(update_fields=["price"])
         return purchase

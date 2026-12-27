@@ -8,12 +8,34 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
-from inventory.numbers import get_next_registration_number, shorten_registration
+from inventory.numbers import (
+    format_asset_name,
+    get_asset_numbers,
+    get_next_registration_number,
+    normalize_asset_name,
+)
 from inventory.services import change_status, review_photos
 from inventory_frontend.forms.fields import HTML5DateInput, LocationChoiceField
 
 
-class AssetForm(forms.ModelForm):
+class UniqueNumberMixin:
+    """Write numbers in one way, so that V12, v12 and V 12 are the same asset."""
+
+    def clean_name(self):
+        name = self.cleaned_data["name"]
+        if name == self.instance.name:
+            return name
+        name = format_asset_name(name)
+        used = get_asset_numbers().get(normalize_asset_name(name), [])
+        if any(pk != self.instance.pk for pk in used):
+            raise forms.ValidationError(
+                _("There already is an instrument with the number %(name)s."),
+                params={"name": name},
+            )
+        return name
+
+
+class AssetForm(UniqueNumberMixin, forms.ModelForm):
     start_date = forms.DateField(
         required=False,
         widget=HTML5DateInput(attrs={"class": "form-control"}),
@@ -244,7 +266,7 @@ class StatusChangeForm(forms.Form):
         return not data["new_status"] or asset.current_status == data["new_status"]
 
 
-class RegistrationForm(forms.ModelForm):
+class RegistrationForm(UniqueNumberMixin, forms.ModelForm):
     """An instrument of somebody else, of which only a few things have to be known."""
 
     is_here = forms.TypedChoiceField(
@@ -306,8 +328,7 @@ class RegistrationForm(forms.ModelForm):
 
     def clean_name(self):
         """A number of its own is not needed, then it gets the next one."""
-        name = " ".join(self.cleaned_data["name"].split()).upper()
-        return shorten_registration(name) or get_next_registration_number()
+        return super().clean_name() or get_next_registration_number()
 
     @property
     def status(self):

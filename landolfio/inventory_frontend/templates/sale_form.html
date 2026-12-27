@@ -10,7 +10,7 @@
         <a class="btn btn-light mb-3" href="{% if sale %}{{ sale.get_absolute_url }}{% else %}{% url 'inventory_frontend:sales' %}{% endif %}"><i class="fas fa-arrow-left me-2"></i>{% if sale %}{{ sale.customer }}{% else %}{% translate "Sales" %}{% endif %}</a>
         <form method="post" data-order>
             {% csrf_token %}
-            {{ form.contact_id }}
+            {{ form.contact_id }}{{ form.form_id }}
             <h1 class="h4 mb-3">{% if sale %}{% translate "Edit the sale" %}{% else %}{% translate "New sale" %}{% endif %}</h1>
             {% include "partials/trial_banner.html" with feature="sale" %}
             {% for error in errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}

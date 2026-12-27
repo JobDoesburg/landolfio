@@ -12,7 +12,7 @@
         </div>
         <div class="d-flex flex-wrap align-items-center gap-1">
             {% status_badge asset.current_status %}
-            {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>{% endif %}
+            {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display }}</span>{% endif %}
             {% if asset.is_margin_asset and asset.collection.commerce %}<span class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</span>{% endif %}
         </div>
         {% if asset.holder %}<div class="small text-secondary"><i class="fas fa-user me-1"></i>{{ asset.holder }}</div>{% endif %}

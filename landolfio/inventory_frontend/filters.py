@@ -26,6 +26,7 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models.contact import Contact
 from inventory.models.asset import (
+    DISPOSAL_BY_STATUS,
     ISSUED_STATES,
     STATES_WITH_LOCATION,
     Asset,
@@ -202,18 +203,11 @@ def get_photos(**kwargs):
 def warning_condition(warning):
     """Return the condition for a warning, for assets with their current status."""
     if warning == "status_mismatch":
-        sold_mismatch = Q(effective_status="sold") & (
-            Q(disposal__isnull=True) | ~Q(disposal="divested")
-        )
-        amortized_mismatch = Q(effective_status="amortized") & (
-            Q(disposal__isnull=True) | ~Q(disposal="out_of_use")
-        )
-        return Q(moneybird_asset_id__isnull=False) & (
-            sold_mismatch
-            | amortized_mismatch
-            | (Q(disposal="divested") & ~Q(effective_status="sold"))
-            | (Q(disposal="out_of_use") & ~Q(effective_status="amortized"))
-        )
+        is_active = Q(disposal__isnull=True) | Q(disposal="")
+        agrees = is_active & ~Q(effective_status__in=list(DISPOSAL_BY_STATUS))
+        for status, reason in DISPOSAL_BY_STATUS.items():
+            agrees |= Q(effective_status=status, disposal=reason)
+        return Q(moneybird_asset_id__isnull=False) & ~agrees
     if warning == "non_commerce_linked":
         return Q(
             collection__commerce=False,

@@ -197,7 +197,10 @@ class AttachmentUploadView(StaffViewMixin, View):
     """Add a photo or another file to an asset, only once if it is sent again."""
 
     def post(self, request, asset_pk):
-        asset = get_object_or_404(Asset, pk=asset_pk)
+        asset = Asset.objects.filter(pk=asset_pk).first()
+        if asset is None:
+            error = _("This instrument does not exist anymore.")
+            return JsonResponse({"error": error}, status=404)
         form = UploadForm(request.POST, request.FILES)
         if not form.is_valid():
             return JsonResponse({"error": _("This file is empty.")}, status=400)

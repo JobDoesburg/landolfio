@@ -3,6 +3,7 @@ from decimal import Decimal
 from io import BytesIO
 from tempfile import TemporaryDirectory
 from unittest import mock
+from uuid import uuid4
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
@@ -19,9 +20,11 @@ from inventory.models.purchase import (
     PurchaseDocument,
     PurchaseItem,
 )
-from inventory.resource_types import AssetResourceType
+from inventory.models.sale import Sale
 from inventory.numbers import get_next_numbers
+from inventory.resource_types import AssetResourceType
 from inventory.tasks import sync_unlinked_moneybird_assets
+from inventory_frontend.forms import PurchaseForm
 from inventory_frontend.purchases import describe_purchase
 from inventory_frontend.tests.base import FrontendTestCase
 from moneybird.webhooks.events import WebhookEvent
@@ -50,6 +53,11 @@ class PurchaseTestCase(FrontendTestCase):
         moneybird = mock.patch("inventory.models.asset.MoneybirdAssetService")
         self.moneybird = moneybird.start()
         self.addCleanup(moneybird.stop)
+        period = mock.patch(
+            "inventory.models.purchase.MoneybirdAssetService", self.moneybird
+        )
+        period.start()
+        self.addCleanup(period.stop)
 
     def tearDown(self):
         writes = [
@@ -217,6 +225,47 @@ class PurchaseFormTest(PurchaseTestCase):
         self.assertContains(response, "Dit nummer kennen we niet: V99")
         self.assertEqual(Purchase.objects.count(), 1)
 
+    def test_delivered_instruments_are_not_in_a_second_purchase(self):
+        asset = self.create_asset("V1", start_date=date(2026, 4, 2))
+        self.create(assets=[asset.pk], asset_price=["300"])
+        self.assertIsNotNone(PurchaseItem.objects.get().delivered_on)
+        response = self.create(assets=[asset.pk], asset_price=["300"])
+        self.assertContains(response, "Dit hoort al bij een inkoop: V1")
+        asset.create_status_change("sold", date(2026, 6, 1))
+        self.create(assets=[asset.pk], asset_price=["200"])
+        self.assertEqual(Purchase.objects.count(), 2)
+
+    def test_sent_twice(self):
+        page = self.client.get(self.url("purchase_create"))
+        form_id = page.context["form"]["form_id"].value()
+        self.assertContains(page, form_id)
+        line = (1, self.violins.pk, "", "", "100")
+        self.create(line, form_id=form_id)
+        purchase = Purchase.objects.get()
+        response = self.create(line, form_id=form_id)
+        self.assertRedirects(response, purchase.get_absolute_url())
+        with mock.patch.object(
+            PurchaseForm, "find_saved", side_effect=[None, purchase]
+        ):
+            response = self.create(line, form_id=form_id)
+        self.assertRedirects(response, purchase.get_absolute_url())
+        self.assertEqual(PurchaseItem.objects.count(), 1)
+        self.create(line, form_id=uuid4())
+        self.assertEqual(Purchase.objects.count(), 2)
+
+    def test_foreign_currency_by_mistake(self):
+        line = (1, self.violins.pk, "", "", "121")
+        self.create(line, currency="USD")
+        purchase = Purchase.objects.get()
+        self.assertFalse(purchase.prices_include_vat)
+        url = self.url("purchase_update", purchase.pk)
+        self.client.post(url, self.get_lines(currency="EUR"))
+        purchase.refresh_from_db()
+        self.assertEqual(self.get_costs(purchase), [Decimal("100.00")])
+        Purchase.objects.update(prices_include_vat=False)
+        self.client.post(url, self.get_lines(currency="EUR", notes="Nice"))
+        self.assertFalse(Purchase.objects.get().prices_include_vat)
+
     def test_add_to_an_existing_purchase(self):
         purchase = self.create_purchase(["10"])
         response = self.client.post(
@@ -379,7 +428,9 @@ class BuyBackTest(PurchaseTestCase):
         self.buy_back()
         event = WebhookEvent("company_assets_asset_updated")
         data = MONEYBIRD_DATA | {"name": "V1", "disposal": {"reason": "divested"}}
-        AssetResourceType.process_webhook_event("111", data, event)
+        self.moneybird.return_value.get_asset_financial_info.return_value = data
+        value_change = {"id": "999", "asset_id": "111", "amount": "-700.0"}
+        AssetResourceType.process_webhook_event("111", value_change, event)
         asset = Asset.objects.get()
         self.assertIsNone(asset.moneybird_asset_id)
         period = asset.earlier_periods.get()
@@ -478,6 +529,25 @@ class PurchaseDetailTest(PurchaseTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context["invoice_form"].errors)
 
+    def test_invoice_that_was_opened_before_something_was_added(self):
+        purchase = self.create_purchase(["10", "20"])
+        first, second = purchase.items.all()
+        self.client.post(
+            purchase.get_absolute_url(),
+            {"action": "invoice", f"price-{first.pk}": "11"},
+        )
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual((first.price, second.price), (Decimal("11"), Decimal("20")))
+
+    def test_received_twice(self):
+        purchase = self.create_purchase(["10"])
+        item = purchase.items.get()
+        self.receive(purchase, {item: "V1"})
+        self.receive(purchase, {item: "V1"})
+        asset = Asset.objects.get()
+        self.assertEqual(asset.status_changes.count(), 1)
+
     def test_documents(self):
         purchase = self.create_purchase(["1"])
         image = BytesIO()
@@ -523,6 +593,17 @@ class PurchaseDetailTest(PurchaseTestCase):
         empty = self.create_purchase(["1"])
         self.client.post(empty.get_absolute_url(), {"action": "delete"})
         self.assertEqual(Purchase.objects.get(), purchase)
+
+    def test_trade_in_belongs_to_its_sale(self):
+        purchase = self.create_purchase(["300"], kind="private")
+        sale = Sale.objects.create(
+            customer="Clara", sold_on=date(2026, 5, 1), trade_in=purchase
+        )
+        page = self.client.get(purchase.get_absolute_url())
+        self.assertNotContains(page, 'value="delete"')
+        self.client.post(purchase.get_absolute_url(), {"action": "delete"})
+        sale.refresh_from_db()
+        self.assertEqual(sale.trade_in, purchase)
 
     def test_deleted_asset(self):
         purchase = self.create_purchase(["10"])

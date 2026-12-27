@@ -1391,11 +1391,6 @@ msgstr "%(name)s is verwijderd."
 msgid "Attachment deleted."
 msgstr "Bijlage verwijderd."
 
-#: inventory_frontend/views/attachments.py:30
-#, python-format
-msgid "Deleting the attachment failed: %(error)s"
-msgstr "Bijlage verwijderen is mislukt: %(error)s"
-
 #: inventory_frontend/views/attachments.py:61
 #, python-format
 msgid "Reordering the attachments failed: %(error)s"
@@ -2559,9 +2554,6 @@ msgstr "Kies eerst een pdf of een foto."
 msgid "The file is deleted."
 msgstr "Het bestand is verwijderd."
 
-msgid "Something was delivered already, so this cannot be deleted."
-msgstr "Er is al iets binnen, dus dit kan niet meer verwijderd worden."
-
 #, python-format
 msgid "This is already part of a purchase: %(names)s"
 msgstr "Dit hoort al bij een inkoop: %(names)s"
@@ -3119,6 +3111,18 @@ msgstr "Om welke gaat het?"
 #: inventory_frontend/views/rentals.py
 msgid "Tick at least one instrument."
 msgstr "Vink minstens één instrument aan."
+
+msgid "There already is an instrument with the number %(name)s."
+msgstr "Er is al een instrument met het nummer %(name)s."
+
+msgid "This was already saved. If you changed anything after that, do it here."
+msgstr "Dit was al opgeslagen. Heb je daarna nog iets veranderd, doe dat dan hier."
+
+msgid "This cannot be deleted, because something was delivered already or because it is part of a sale."
+msgstr "Dit kan niet worden verwijderd, omdat er al iets geleverd is of omdat het bij een verkoop hoort."
+
+msgid "This instrument does not exist anymore."
+msgstr "Dit instrument bestaat niet meer."
 
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"

@@ -2,6 +2,8 @@ import json
 import shutil
 import tempfile
 import uuid
+from unittest import mock
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -88,6 +90,17 @@ class AttachmentViewsTest(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertTrue(response.json()["success"])
                 self.assertFalse(Attachment.objects.filter(pk=attachment.pk).exists())
+
+    def test_failed_delete_is_not_shown_as_deleted(self):
+        attachment = self._create_attachment()
+        self.client.force_login(self.staff)
+        self.client.raise_request_exception = False
+        url = reverse(
+            "inventory_frontend:attachment_delete",
+            args=[self.asset.pk, attachment.pk],
+        )
+        with mock.patch.object(Attachment, "delete", side_effect=OSError):
+            self.assertEqual(self.client.post(url).status_code, 500)
 
     def test_reorder_attachments_constant_queries(self):
         self.client.force_login(self.staff)

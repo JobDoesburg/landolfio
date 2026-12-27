@@ -12,7 +12,7 @@ from django.views import View
 
 from inventory.models.asset import AssetStates
 from inventory.models.location import get_location_tree
-from inventory.models.purchase import PurchaseDocument
+from inventory.models.purchase import Purchase, PurchaseDocument
 from inventory.moneybird_sync import build_purchase_invoice
 from inventory.purchasing import update_purchase_values
 from inventory_frontend.deliveries import (
@@ -138,24 +138,26 @@ class PurchaseDetailView(StaffViewMixin, View):
 
     def receive(self, request, purchase):
         self.save_draft(request, purchase)
-        purchase = self.get_purchase()
         form = StatusChangeForm(request.POST)
         try:
-            received = read_received(purchase, request.POST)
-            if not received:
-                return self.show(
-                    purchase,
-                    receive_error=_("Fill in the number of what is delivered."),
-                )
-            if not form.is_valid():
-                errors = [e for errors in form.errors.values() for e in errors]
-                return self.show(purchase, receive_error=" ".join(errors))
-            allowed = [o["value"] for o in self.get_receive_action(purchase)["options"]]
-            if form.cleaned_data["new_status"] not in allowed:
-                raise Http404
-            assets = receive_items(purchase, received, form)
+            with transaction.atomic():
+                Purchase.objects.select_for_update().get(pk=purchase.pk)
+                purchase = self.get_purchase()
+                received = read_received(purchase, request.POST)
+                if not received:
+                    return self.show(
+                        purchase,
+                        receive_error=_("Fill in the number of what is delivered."),
+                    )
+                if not form.is_valid():
+                    errors = [e for errors in form.errors.values() for e in errors]
+                    return self.show(purchase, receive_error=" ".join(errors))
+                options = self.get_receive_action(purchase)["options"]
+                if form.cleaned_data["new_status"] not in [o["value"] for o in options]:
+                    raise Http404
+                assets = receive_items(purchase, received, form)
         except ReceiveError as error:
-            return self.show(purchase, receive_errors=error.errors)
+            return self.show(self.get_purchase(), receive_errors=error.errors)
         if purchase.is_trial:
             messages.success(
                 request,
@@ -245,11 +247,13 @@ class PurchaseDetailView(StaffViewMixin, View):
         purchase.save(update_fields=["finished_on"])
 
     def delete(self, request, purchase):
-        is_delivered = purchase.items.filter(delivered_on__isnull=False).exists()
-        if is_delivered and not purchase.is_trial:
+        if not describe_purchase(purchase).can_be_deleted:
             messages.error(
                 request,
-                _("Something was delivered already, so this cannot be deleted."),
+                _(
+                    "This cannot be deleted, because something was delivered already or "
+                    "because it is part of a sale."
+                ),
             )
             return None
         delete_purchase(purchase)

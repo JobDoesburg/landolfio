@@ -36,6 +36,14 @@ class Transaction(models.Model):
         related_name="%(class)ss",
         verbose_name=_("contact"),
     )
+    form_id = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+        verbose_name=_("form ID"),
+        help_text=_("To store a form only once, also if it is sent again"),
+    )
     notes = models.TextField(blank=True, verbose_name=_("notes"))
     paid_on = models.DateField(null=True, blank=True, verbose_name=_("paid on"))
     finished_on = models.DateField(null=True, blank=True, verbose_name=_("finished on"))

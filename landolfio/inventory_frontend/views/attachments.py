@@ -18,18 +18,10 @@ from inventory_frontend.views.mixins import StaffViewMixin
 
 class AttachmentDeleteView(StaffViewMixin, View):
     def post(self, request, asset_pk, attachment_pk):
-        asset = get_object_or_404(Asset, pk=asset_pk)
-        attachment = get_object_or_404(Attachment, pk=attachment_pk, asset=asset)
-
-        try:
-            attachment.delete()
-            if "quiet" not in request.GET:
-                messages.success(request, _("Attachment deleted."))
-        except Exception as e:
-            messages.error(
-                request, _("Deleting the attachment failed: %(error)s") % {"error": e}
-            )
-
+        attachment = get_object_or_404(Attachment, pk=attachment_pk, asset=asset_pk)
+        attachment.delete()
+        if "quiet" not in request.GET:
+            messages.success(request, _("Attachment deleted."))
         return JsonResponse({"success": True})
 
 

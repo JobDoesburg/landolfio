@@ -16,7 +16,7 @@
     <td class="d-none d-md-table-cell">{% if asset.holder %}<div><i class="fas fa-user small text-secondary me-1"></i>{{ asset.holder }}</div>{% endif %}{% if asset.location %}<i class="fas fa-location-dot small text-secondary me-1"></i>{{ asset.location }}{% if asset.location_nr %} #{{ asset.location_nr }}{% endif %}{% elif not asset.holder %}<span class="text-secondary">–</span>{% endif %}</td>
     {% for property in visible_properties %}<td class="d-none d-md-table-cell">{% property_value asset property %}</td>{% endfor %}
     <td class="d-none d-md-table-cell">
-        {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display|safe }}</span>{% else %}<span class="text-secondary">–</span>{% endif %}
+        {% if asset.moneybird_asset_id %}<span class="badge bg-{{ asset.financial_status_color }}">{{ asset.financial_status_display }}</span>{% else %}<span class="text-secondary">–</span>{% endif %}
         {% if asset.is_margin_asset and asset.collection.commerce %}<div class="text-secondary small"><i class="fas fa-recycle me-1"></i>{% translate "Margin" %}</div>{% endif %}
     </td>
     <td class="d-none d-md-table-cell text-end">{% if asset.purchase_value_asset %}€{{ asset.purchase_value_asset|floatformat:"0g" }}{% else %}<span class="text-secondary">–</span>{% endif %}</td>

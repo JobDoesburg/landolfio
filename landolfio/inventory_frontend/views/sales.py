@@ -23,7 +23,7 @@ from inventory_frontend.sales import (
 from inventory_frontend.status_actions import ARCHIVED_STATES
 from inventory_frontend.views.lists import EndlessListMixin
 from inventory_frontend.views.mixins import StaffViewMixin
-from inventory_frontend.views.orders import PickedAssetsMixin, get_line_context
+from inventory_frontend.views.orders import OrderFormMixin, get_line_context
 
 
 class SaleListView(EndlessListMixin, StaffViewMixin, ListView):
@@ -68,7 +68,7 @@ class SaleListView(EndlessListMixin, StaffViewMixin, ListView):
         return context
 
 
-class SaleFormView(PickedAssetsMixin, StaffViewMixin, View):
+class SaleFormView(OrderFormMixin, StaffViewMixin, View):
     """Fill in what a customer buys, and what they trade in for it."""
 
     sale = None
@@ -102,11 +102,13 @@ class SaleFormView(PickedAssetsMixin, StaffViewMixin, View):
             return [_("Fill in what the customer gets for the trade-in.")]
         return []
 
-    def post(self, request, *args, **kwargs):
-        form = SaleForm(request.POST, instance=self.sale)
+    def get_form(self):
+        return SaleForm(self.request.POST, instance=self.sale)
+
+    def save(self, form, picked, unknown):
+        request = self.request
         extras = SaleLineForm.from_rows(request.POST)
         lines = PurchaseLineForm.from_rows(request.POST, PurchaseLineForm.get_choices())
-        picked, unknown = self.get_picked()
         errors = self.check_picked(picked, unknown) + self.check_trade_in(lines)
         valid = all(f.is_valid() for f in (form, *extras, *lines))
         if valid and not errors and not (picked or extras):
@@ -114,18 +116,17 @@ class SaleFormView(PickedAssetsMixin, StaffViewMixin, View):
         if not valid or errors:
             return self.show(form, picked, extras, lines, errors)
 
-        with transaction.atomic():
-            sale = form.save(commit=False)
-            is_new = sale.pk is None
-            if is_new:
-                sale.created_by = request.user
-                sale.is_trial = sale.is_on_trial()
-            sale.save()
-            assets = [(asset, parse_decimal(price)) for asset, price in picked.items()]
-            save_items(sale, assets, extras)
-            save_trade_in(sale, lines)
-            if is_new:
-                process_sale(sale)
+        sale = form.save(commit=False)
+        is_new = sale.pk is None
+        if is_new:
+            sale.created_by = request.user
+            sale.is_trial = sale.is_on_trial()
+        sale.save()
+        assets = [(asset, parse_decimal(price)) for asset, price in picked.items()]
+        save_items(sale, assets, extras)
+        save_trade_in(sale, lines)
+        if is_new:
+            process_sale(sale)
         messages.success(request, _("The sale is saved."))
         return redirect(sale)
 

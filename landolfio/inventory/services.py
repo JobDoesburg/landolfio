@@ -12,10 +12,9 @@ from django_drf_filepond.models import StoredUpload, TemporaryUpload
 from PIL import Image
 
 from inventory.heic import HEIC_EXTENSIONS, convert_heic_upload, heic_to_jpeg
-from inventory.models.asset import Asset, AssetStates
+from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment, attachments_directory_path
 from inventory.models.status_change import StatusChange
-from inventory.moneybird import MoneybirdAssetService
 from inventory.numbers import shorten_registration
 
 MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK = 3
@@ -47,7 +46,7 @@ def find_existing_asset_from_description(description: str) -> list[Asset]:
 
 
 def find_unique_unlinked_asset_for_moneybird_name(
-    moneybird_name: str, unlinked_assets=None
+    moneybird_name: str, unlinked_assets
 ) -> tuple[Union[Asset, None], list[Asset]]:
     """
     Find the unique unlinked local Asset whose name appears as a whole word
@@ -58,9 +57,6 @@ def find_unique_unlinked_asset_for_moneybird_name(
     """
     if not moneybird_name:
         return None, []
-
-    if unlinked_assets is None:
-        unlinked_assets = list(Asset.objects.filter(moneybird_asset_id__isnull=True))
 
     words_lower = {w.lower() for w in split_description(moneybird_name) if w}
     matches = [
@@ -226,6 +222,14 @@ def lock_assets(assets):
     )
 
 
+def get_date_that_counts(asset, date):
+    """This date, or that of the current status if it is later, to replace that one."""
+    latest = asset.status_changes.filter(new_status__isnull=False).aggregate(
+        date=Max("status_date")
+    )["date"]
+    return max(date, latest) if latest else date
+
+
 def change_status(
     asset,
     new_status,
@@ -259,17 +263,3 @@ def change_status(
             asset.location_nr = location_nr
             asset.save()
     return status_change
-
-
-def sync_disposal_to_moneybird(asset, status, status_date, comments=""):
-    """Dispose the asset on Moneybird, because it was sold or amortized."""
-    service = MoneybirdAssetService()
-    date = status_date.strftime("%Y-%m-%d")
-    if status == AssetStates.SOLD:
-        description = f"Verkocht - {comments}" if comments else "Verkocht"
-        service.create_divestment_value_change(
-            asset.moneybird_asset_id, date, description
-        )
-    elif status == AssetStates.AMORTIZED:
-        description = f"Afgeschreven - {comments}" if comments else "Afgeschreven"
-        service.fully_depreciate_asset(asset.moneybird_asset_id, date, description)

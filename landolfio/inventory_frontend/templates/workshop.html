@@ -8,7 +8,8 @@
     <nav class="d-flex d-lg-none flex-wrap gap-2 mb-3">
         {% for column in columns %}<a class="chip" href="#column-{{ column.status }}">{% status_name column.status %}<span class="text-secondary">{{ column.assets|length }}</span></a>{% endfor %}
     </nav>
-    <div class="board board-workshop" id="board" data-move-url="{% url 'inventory_frontend:workshop_move' %}">
+    <div class="board board-workshop" id="board" data-move-url="{% url 'inventory_frontend:workshop_move' %}"
+         data-error="{% translate 'Something went wrong, please try again.' %}">
         {% for column in columns %}
             <section class="board-column" id="column-{{ column.status }}">
                 <h2 class="panel-title d-flex align-items-center">{% status_name column.status %}<span class="filter-count">{{ column.assets|length }}</span></h2>

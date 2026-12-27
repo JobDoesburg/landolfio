@@ -196,6 +196,9 @@ def describe_purchase(purchase):
         for item in purchase.delivered
         if item.moneybird["state"] in ("missing", "different")
     ]
+    purchase.can_be_deleted = not hasattr(purchase, "sale") and (
+        purchase.is_trial or not purchase.delivered
+    )
     mark_numbering(purchase.awaited)
 
     missing_payment = find_missing_payment(purchase)
@@ -280,14 +283,24 @@ def get_previous_owner(asset):
 
 
 def find_assets_in_purchase(assets, purchase=None):
-    """The assets that are already awaited in a purchase."""
-    items = get_items().filter(asset__in=assets)
+    """
+    The assets that are already part of a purchase.
+
+    What was sold can be bought back, unless that is what the other purchase is for.
+    """
+    items = get_items().filter(asset__in=assets, earlier_period__isnull=True)
     awaited = Q(delivered_on__isnull=True, is_cancelled=False)
     if purchase:
-        awaited |= Q(purchase=purchase, earlier_period__isnull=True)
-    items = items.filter(awaited)
-    pks = set(items.values_list("asset", flat=True))
-    return [asset for asset in assets if asset.pk in pks]
+        awaited |= Q(purchase=purchase)
+    in_purchase = set(items.exclude(is_cancelled=True).values_list("asset", flat=True))
+    is_awaited = set(items.filter(awaited).values_list("asset", flat=True))
+    return [
+        asset
+        for asset in assets
+        if asset.pk in is_awaited
+        or asset.pk in in_purchase
+        and asset.current_status not in ARCHIVED_STATES
+    ]
 
 
 def add_items(purchase, lines, assets=(), is_extra=False):

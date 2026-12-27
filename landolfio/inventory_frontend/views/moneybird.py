@@ -110,7 +110,8 @@ class AssetLinkMoneybirdView(MoneybirdActionView):
             return
 
         asset.moneybird_asset_id = int(moneybird_id)
-        asset.save(update_fields=["moneybird_asset_id"])
+        asset.moneybird_unlinked_id = None
+        asset.save(update_fields=["moneybird_asset_id", "moneybird_unlinked_id"])
         refreshed = asset.refresh_from_moneybird() is not None
         if not asset.moneybird_asset_id:
             messages.error(
@@ -133,9 +134,7 @@ class AssetLinkMoneybirdView(MoneybirdActionView):
 
 class AssetUnlinkMoneybirdView(MoneybirdActionView):
     def perform(self, request, asset):
-        asset.moneybird_asset_id = None
-        asset.moneybird_data = None
-        asset.save(update_fields=["moneybird_asset_id", "moneybird_data"])
+        asset.unlink_from_moneybird(keep_apart=True)
         messages.success(
             request,
             _("%(name)s is no longer linked to Moneybird.") % {"name": asset.name},
@@ -221,10 +220,7 @@ class AssetDisposeMoneybirdView(MoneybirdActionView):
             return
 
         try:
-            if reason == DisposalReasons.DIVESTED:
-                asset.create_divestment_value_change_on_moneybird(disposal_date)
-            else:
-                asset.fully_depreciate_on_moneybird(disposal_date, "Afgeschreven")
+            asset.dispose_on_moneybird(reason, disposal_date)
         except Exception as e:
             messages.error(
                 request,

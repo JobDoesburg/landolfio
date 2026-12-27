@@ -7,6 +7,7 @@ from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
 from inventory.numbers import shorten_registration
 from inventory_frontend.filters import count_by_category, with_current_status
+from inventory_frontend.search import join_number
 from inventory_frontend.views.mixins import StaffViewMixin, is_partial
 
 MAX_SEARCH_RESULTS = 100
@@ -95,6 +96,7 @@ class InHouseView(StaffViewMixin, TemplateView):
         """The assets that match all words, starting with those that have the name."""
         labels = get_status_labels()
         query = query.lower()
+        number = join_number(query)
         words = query.split()
         matches = []
         for asset in self.load():
@@ -113,8 +115,9 @@ class InHouseView(StaffViewMixin, TemplateView):
                     labels.get(asset.effective_status, ""),
                 )
             )
-            if all(word in text for word in words):
-                rank = 0 if name == query else 1 if name.startswith(query) else 2
+            joined = join_number(name)
+            if number in joined or all(word in text for word in words):
+                rank = 0 if joined == number else 1 if joined.startswith(number) else 2
                 matches.append((rank, asset))
         matches.sort(key=lambda match: match[0])
         return [asset for _rank, asset in matches]

@@ -165,7 +165,7 @@
                 upload.deleteUrl = response.data.delete_url;
                 await forget(upload);
                 setState(upload, 'saved');
-            } else if ([400, 404, 413].includes(response.status)) {
+            } else if (response.status === 413 || (response.status < 500 && response.data.error)) {
                 upload.error = response.data.error;
                 upload.isTooLarge = response.status === 413;
                 await forget(upload);

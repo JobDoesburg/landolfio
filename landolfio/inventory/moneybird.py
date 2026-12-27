@@ -57,26 +57,9 @@ class MoneybirdAssetService:
         """
         return self.admin.get(f"assets/{asset_id}")
 
-    def delete_asset(self, asset_id: int) -> bool:
-        """
-        Delete an asset from Moneybird.
-
-        Args:
-            asset_id: The asset ID to delete
-
-        Returns:
-            True if deletion was successful
-
-        Raises:
-            Exception if deletion fails
-        """
-        try:
-            self.admin.delete(f"assets/{asset_id}")
-            return True
-        except Exception as e:
-            raise Exception(
-                f"Failed to delete asset {asset_id} from Moneybird: {str(e)}"
-            )
+    def delete_asset(self, asset_id: int) -> None:
+        """Delete an asset from Moneybird."""
+        self.admin.delete(f"assets/{asset_id}")
 
     def update_asset(
         self,
@@ -112,132 +95,27 @@ class MoneybirdAssetService:
 
         return self.admin.patch(f"assets/{asset_id}", data)
 
-    def dispose_asset(
-        self,
-        asset_id: int,
-        disposal_date: str,
-        disposal_reason: str,
+    def depreciate_asset(
+        self, asset_id: int, date: str, description: str
     ) -> Dict[str, Any]:
         """
-        Dispose an asset on Moneybird.
+        Fully depreciate an asset, because it is out of use.
 
-        Args:
-            asset_id: The asset ID to dispose
-            disposal_date: Disposal date in YYYY-MM-DD format
-            disposal_reason: Disposal reason (out_of_use, sold, private_withdrawal, divested)
-
-        Returns:
-            Dict containing the disposal response data
+        This also creates a disposal, just like divesting an asset.
         """
-        data = {"date": disposal_date, "reason": disposal_reason}
-
-        return self.admin.post(f"assets/{asset_id}/disposals", data)
-
-    def fully_depreciate_asset(
-        self,
-        asset_id: int,
-        depreciation_date: str,
-        description: str = "Full depreciation before disposal",
-    ) -> Dict[str, Any]:
-        """
-        Fully depreciate an asset on Moneybird.
-
-        Args:
-            asset_id: The asset ID to depreciate
-            depreciation_date: Depreciation date in YYYY-MM-DD format
-            description: Description for the depreciation
-
-        Returns:
-            Dict containing the depreciation response data
-        """
-        data = {"date": depreciation_date, "description": description}
-
         return self.admin.post(
-            f"assets/{asset_id}/value_changes/full_depreciation", data
+            f"assets/{asset_id}/value_changes/full_depreciation",
+            {"date": date, "description": description},
         )
 
-    def create_manual_value_change(
-        self,
-        asset_id: int,
-        change_date: str,
-        amount: float,
-        description: str,
-        externally_booked: bool = False,
+    def divest_asset(
+        self, asset_id: int, date: str, description: str
     ) -> Dict[str, Any]:
-        """
-        Create a manual value change for the asset.
-
-        Args:
-            asset_id: The asset ID
-            change_date: Change date in YYYY-MM-DD format
-            amount: Amount (negative decreases value, positive increases value)
-            description: Description for the value change
-            externally_booked: Whether the value change is already externally booked
-
-        Returns:
-            Dict containing the value change response data
-        """
-        data = {
-            "date": change_date,
-            "amount": amount,
-            "description": description,
-            "externally_booked": externally_booked,
-        }
-
-        return self.admin.post(f"assets/{asset_id}/value_changes/manual", data)
-
-    def create_arbitrary_value_change(
-        self,
-        asset_id: int,
-        change_date: str,
-        amount: float,
-        description: str,
-        externally_booked: bool = False,
-    ) -> Dict[str, Any]:
-        """
-        Create an arbitrary value change for the asset.
-
-        Args:
-            asset_id: The asset ID
-            change_date: Change date in YYYY-MM-DD format
-            amount: Amount (negative decreases value, positive increases value)
-            description: Description for the value change
-            externally_booked: Whether the value change is already externally booked
-
-        Returns:
-            Dict containing the value change response data
-        """
-        data = {
-            "date": change_date,
-            "amount": amount,
-            "description": description,
-            "externally_booked": externally_booked,
-        }
-
-        return self.admin.post(f"assets/{asset_id}/value_changes/arbitrary", data)
-
-    def create_divestment_value_change(
-        self,
-        asset_id: int,
-        change_date: str,
-        description: str = "Verkocht",
-    ) -> Dict[str, Any]:
-        """
-        Create a divestment value change for the asset.
-        This will automatically set the amount to the asset's current value
-        and create a disposal record.
-
-        Args:
-            asset_id: The asset ID
-            change_date: Change date in YYYY-MM-DD format
-            description: Description for the divestment
-
-        Returns:
-            Dict containing the value change response data
-        """
-        data = {"date": change_date, "description": description}
-
-        return self.admin.post(f"assets/{asset_id}/value_changes/divestment", data)
+        """Take off the rest of the value of an asset, because it was sold."""
+        return self.admin.post(
+            f"assets/{asset_id}/value_changes/divestment",
+            {"date": date, "description": description},
+        )
 
     def list_assets(
         self, ledger_account_id: int = None, per_page: int = 100

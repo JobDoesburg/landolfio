@@ -87,6 +87,14 @@ class PhotoFlowTest(FrontendTestCase):
         self.assertEqual(self.asset.attachments.count(), 1)
         self.assertFalse(list(self.client.get(self.session_url).context["messages"]))
 
+    def test_photo_of_an_asset_that_was_deleted(self):
+        asset = self.create_asset("V9")
+        url = self.url("attachment_upload", asset.pk)
+        asset.delete()
+        response = self.client.post(url, {"file": image_file("foto.jpg")})
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json()["error"], "Dit instrument bestaat niet meer.")
+
     def test_heic_becomes_jpeg(self):
         self.assertEqual(self._upload(image_file("a.heic", "HEIF")).status_code, 201)
         photo = self.asset.attachments.get()

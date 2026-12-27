@@ -918,6 +918,21 @@ msgstr "Moneybird-stand"
 msgid "What was the same here and on Moneybird the last time"
 msgstr "Wat hier en in Moneybird de laatste keer gelijk was"
 
+msgid "A location cannot be a part of itself."
+msgstr "Een locatie kan geen onderdeel van zichzelf zijn."
+
+msgid "unlinked Moneybird asset ID"
+msgstr "losgekoppeld Moneybird-ID"
+
+msgid "This asset in Moneybird is not linked again automatically"
+msgstr "Dit eigendom in Moneybird wordt niet vanzelf opnieuw gekoppeld"
+
+msgid "form ID"
+msgstr "formulier-ID"
+
+msgid "To store a form only once, also if it is sent again"
+msgstr "Om een formulier maar één keer op te slaan, ook als het nog eens verstuurd wordt"
+
 #~ msgid "margin"
 #~ msgstr "marge"
 

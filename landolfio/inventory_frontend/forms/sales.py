@@ -5,10 +5,14 @@ from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact
 from inventory.models.sale import Sale
-from inventory_frontend.forms.fields import HTML5DateInput, PriceField
+from inventory_frontend.forms.fields import (
+    HTML5DateInput,
+    PriceField,
+    SentOnceMixin,
+)
 
 
-class SaleForm(forms.ModelForm):
+class SaleForm(SentOnceMixin, forms.ModelForm):
     contact_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
     sold_on = forms.DateField(
         widget=HTML5DateInput(attrs={"class": "form-control"}),

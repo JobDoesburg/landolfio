@@ -15,6 +15,8 @@ from inventory.models.asset import Asset, DisposalReasons, get_disposal_reason
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.transaction import Transaction
+from inventory.moneybird import MoneybirdAssetService
+from moneybird.administration import Administration
 
 VAT_FACTOR = Decimal("1.21")
 CENT = Decimal("0.01")
@@ -263,7 +265,17 @@ class AssetPeriod(models.Model):
     def is_open_on_moneybird(self):
         return bool(self.moneybird_asset_id) and not self.disposal
 
-    def update_from_moneybird(self, data):
+    def fetch_from_moneybird(self):
+        """Take over what Moneybird knows now about the old asset."""
+        service = MoneybirdAssetService()
+        try:
+            data = service.get_asset_financial_info(self.moneybird_asset_id)
+        except Administration.NotFound:
+            self.moneybird_asset_id = None
+            self.moneybird_data = None
+            self.current_value = None
+            self.save()
+            return
         self.moneybird_data = data
         self.purchase_value = data.get("purchase_value", self.purchase_value)
         self.current_value = data.get("current_value", self.current_value)

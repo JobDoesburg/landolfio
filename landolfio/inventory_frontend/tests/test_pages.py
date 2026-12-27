@@ -6,6 +6,7 @@ from datetime import date, timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
 from django.test import override_settings
@@ -135,7 +136,7 @@ class AssetDetailTest(FrontendTestCase):
         response = self.client.post(url, {"action": "update_all", "listing_price": "9"})
         self.assertRedirects(response, url)
 
-    @patch("inventory_frontend.views.assets.sync_disposal_to_moneybird")
+    @patch.object(Asset, "dispose_on_moneybird")
     def test_disposal_is_only_synced_when_asked(self, sync):
         Asset.objects.filter(pk=self.asset.pk).update(moneybird_asset_id=5)
         data = {
@@ -222,6 +223,47 @@ class AssetDetailTest(FrontendTestCase):
         self.assertContains(response, "alert-success")
         elsewhere.refresh_from_db()
         self.assertEqual(elsewhere.location, self.cupboard)
+
+    def test_numbers_can_be_typed_in_every_way(self):
+        asset = self.create_asset("C12", category=self.cellos, location=self.attic)
+        registration = self.create_asset("R92-VJ09", location=self.attic)
+        self.client.post(self.url("location_check_start", self.cupboard.pk))
+        check_url = self.url("location_check", LocationCheck.objects.get().pk)
+        for code, expected in (
+            ("C-12", asset),
+            ("c 12", asset),
+            ("R92", registration),
+        ):
+            with self.subTest(code):
+                response = self.client.get(self.url("photos"), {"code": code})
+                self.assertRedirects(response, self.url("photo_session", expected.pk))
+                response = self.client.post(
+                    check_url,
+                    {"action": "scan", "code": code},
+                    headers={"HX-Request": "true"},
+                )
+                self.assertContains(response, 'data-scan-result="unexpected"')
+                response = self.client.get(self.url("in_house"), {"q": code})
+                self.assertContains(response, expected.name)
+
+    def test_a_number_is_used_only_once(self):
+        self.create_asset("V12")
+        old = self.create_asset("Viool van opa")
+        data = {
+            "category": self.violins.pk,
+            "collection": self.collection.pk,
+            "initial_status": "available",
+        }
+        for name in ("V12", "v12", "V 12", "V-12"):
+            with self.subTest(name):
+                response = self.client.post(self.url("create"), {**data, "name": name})
+                self.assertTrue(response.context["form"].errors["name"])
+        self.client.post(self.url("create"), {**data, "name": " v 13 "})
+        self.assertTrue(Asset.objects.filter(name="V 13").exists())
+        update_url = self.url("update", old.pk)
+        self.client.post(update_url, {**data, "name": "Viool van opa", "size": ""})
+        old.refresh_from_db()
+        self.assertEqual(old.name, "Viool van opa")
 
     def test_create_needs_a_status_and_a_location_for_the_number(self):
         data = {
@@ -656,6 +698,7 @@ class OverviewPagesTest(FrontendTestCase):
         )
         asset = Asset.objects.get(pk=asset.pk)
         self.assertEqual(asset.current_status, "maintenance_external")
+        self.assertContains(self.client.get(self.url("workshop")), "data-error=")
         response = self.client.post(
             self.url("workshop_move"), {"asset": "V1", "status": "sold"}
         )
@@ -670,6 +713,15 @@ class LocationCheckTest(FrontendTestCase):
         self.elsewhere = self.create_asset("V3", location=self.attic)
         self.tag = ScanTag.objects.create(asset=self.here)
         self.scan_url = reverse("scan", args=[self.tag.pk])
+
+    def test_a_location_is_not_inside_itself(self):
+        for parent in (self.shop, self.cupboard):
+            with self.subTest(parent):
+                self.shop.parent = parent
+                with self.assertRaises(ValidationError):
+                    self.shop.full_clean()
+        self.shop.parent = self.attic
+        self.shop.full_clean()
 
     def test_location_pages(self):
         response = self.client.get(self.url("locations"))

@@ -14,7 +14,7 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.location import get_location_tree
 from inventory.models.location_check import LocationCheck
 from inventory.models.status_type import get_status_labels
-from inventory.numbers import shorten_registration
+from inventory.numbers import find_asset_by_number
 from inventory_frontend.filters import with_current_status
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.mixins import StaffViewMixin
@@ -135,7 +135,7 @@ def find_scanned_asset(code):
     )
     if tag:
         return tag.asset
-    return Asset.objects.filter(name__iexact=shorten_registration(code)).first()
+    return find_asset_by_number(code)
 
 
 def get_check_result(check, location, locations):

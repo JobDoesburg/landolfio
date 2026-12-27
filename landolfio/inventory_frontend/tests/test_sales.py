@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from django.test import override_settings
@@ -92,6 +93,21 @@ class SaleTest(FrontendTestCase):
         self.assertEqual(self.client.get(f"{url}update/").status_code, 404)
         response = self.client.post(url, {"action": "delete"})
         self.assertEqual(response.status_code, 404)
+
+    @override_settings(TRIAL_FEATURES=[])
+    def test_sold_before_the_last_status_change(self):
+        self.violin.create_status_change("under_review", date(2026, 5, 20))
+        self.sell()
+        self.assertEqual(Sale.objects.get().sold_on, date(2026, 5, 1))
+        for asset in Asset.objects.all():
+            self.assertEqual(asset.current_status, "sold")
+        self.assertContains(self.sell(), "Dit is al verkocht of afgeschreven: V1, B1")
+
+    def test_sent_twice(self):
+        form_id = self.client.get(self.url("sale_create")).context["form"]["form_id"]
+        self.sell(form_id=form_id.value())
+        response = self.sell(form_id=form_id.value())
+        self.assertRedirects(response, Sale.objects.get().get_absolute_url())
 
     def test_errors(self):
         self.create_asset("V2", "sold")

@@ -1,5 +1,6 @@
+from django.core.exceptions import ValidationError
 from django.db import models
-from django.db.models import PROTECT, SET_NULL
+from django.db.models import SET_NULL
 from django.utils.translation import gettext_lazy as _
 
 
@@ -79,6 +80,16 @@ class Location(models.Model):
         if self.parent:
             return f"{self.parent.__str__()} › {self.name}"
         return self.name
+
+    def clean(self):
+        super().clean()
+        ancestor = self.parent
+        while ancestor:
+            if ancestor == self:
+                raise ValidationError(
+                    {"parent": _("A location cannot be a part of itself.")}
+                )
+            ancestor = ancestor.parent
 
     def get_full_path(self):
         """Returns the full path from root to this location."""
