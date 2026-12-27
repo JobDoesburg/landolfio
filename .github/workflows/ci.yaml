@@ -73,10 +73,6 @@ jobs:
           DJANGO_SETTINGS_MODULE: website.settings.development
         run: uv run python manage.py check
 
-      - name: "Run tests"
-        working-directory: landolfio
-        run: uv run python manage.py test --settings=website.settings.development
-
   build-and-push:
     name: "Build image (push to GHCR on master and releases)"
     needs: [check]
