@@ -6,37 +6,39 @@ from unittest import mock
 from uuid import uuid4
 
 from django.db import connection
-from django.test import (
-    Client,
-    TransactionTestCase,
-    override_settings,
-    skipUnlessDBFeature,
-)
+from django.test import Client, TransactionTestCase, override_settings
 
 from inventory.models.asset import Asset
 from inventory.models.purchase import AssetPeriod, Purchase, PurchaseItem
 from inventory.models.sale import Sale
 from inventory_frontend.tests.base import FrontendTestCase
+from inventory_frontend.tests.test_purchases import PurchaseTestCase
 
 
-@skipUnlessDBFeature("has_select_for_update")
 @override_settings(TRIAL_FEATURES=[])
 class SentAtTheSameTimeTest(TransactionTestCase):
     create_asset = FrontendTestCase.create_asset
     url = FrontendTestCase.url
+    get_lines = PurchaseTestCase.get_lines
 
     def setUp(self):
         FrontendTestCase.setUp(self)
 
+    def post(self, url, data):
+        client = Client()
+        client.force_login(self.user)
+        return client.post(url, data).status_code
+
     def post_together(self, url, data):
+        """Send a form three times at once, or one by one if that cannot be tested."""
+        if not connection.features.has_select_for_update:
+            return [self.post(url, data) for _number in range(3)]
         barrier = Barrier(3)
 
         def post(_number):
             try:
-                client = Client()
-                client.force_login(self.user)
                 barrier.wait(timeout=10)
-                return client.post(url, data).status_code
+                return self.post(url, data)
             finally:
                 connection.close()
 
@@ -44,20 +46,8 @@ class SentAtTheSameTimeTest(TransactionTestCase):
             return list(executor.map(post, range(3)))
 
     def test_purchase(self):
-        data = {
-            "form_id": uuid4(),
-            "supplier": "Shop",
-            "kind": "vat",
-            "collection": self.collection.pk,
-            "ordered_on": "2026-05-01",
-            "currency": "EUR",
-            "quantity": "1",
-            "category": self.violins.pk,
-            "size": "",
-            "description": "",
-            "price": "100",
-            "price_for": "each",
-        }
+        line = (1, self.violins.pk, "", "", "100")
+        data = self.get_lines(line, form_id=uuid4())
         codes = self.post_together(self.url("purchase_create"), data)
         self.assertEqual(codes, [302] * 3)
         self.assertEqual(Purchase.objects.count(), 1)
