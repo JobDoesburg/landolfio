@@ -40,11 +40,10 @@ from inventory.models.attachment import IMAGE_EXTENSIONS, Attachment
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
-from inventory.models.remarks import Remark
 from inventory.models.status_change import StatusChange
 from inventory.models.status_type import StatusType
 from inventory.numbers import shorten_registration
-from tickets.models import Ticket
+from inventory_frontend.search import order_by_best_match, search_assets
 
 WARNINGS = {
     "status_mismatch": gettext_lazy("Status mismatch"),
@@ -159,51 +158,6 @@ def count_by_category(assets):
 
 
 BOW_SUFFIX = "stok"
-
-PUBLIC_SEARCH_FIELDS = (
-    "name",
-    "category__name",
-    "category__name_singular",
-    "size__name",
-)
-
-INTERNAL_SEARCH_FIELDS = ("location__name", "owner_name", "description")
-
-CONTACT_SEARCH_FIELDS = (
-    "contact__first_name",
-    "contact__last_name",
-    "contact__company_name",
-)
-
-
-def _contains(fields, word):
-    condition = Q()
-    for field in fields:
-        condition |= Q(**{f"{field}__icontains": word})
-    return condition
-
-
-def search_assets(query, public=False):
-    """Find assets for which every word of the query matches somewhere."""
-    fields = PUBLIC_SEARCH_FIELDS
-    related = [(AssetPropertyValue, "asset", ("value",))]
-    if not public:
-        fields += INTERNAL_SEARCH_FIELDS
-        related += [
-            (Remark, "asset", ("remark",)),
-            (StatusChange, "asset", ("comments", *CONTACT_SEARCH_FIELDS)),
-            (Ticket, "assets", ("description", *CONTACT_SEARCH_FIELDS)),
-        ]
-    assets = Asset.objects.all()
-    for word in query.split():
-        condition = _contains(fields, word)
-        for model, asset_field, related_fields in related:
-            matches = model.objects.filter(
-                _contains(related_fields, word), **{f"{asset_field}__isnull": False}
-            )
-            condition |= Q(pk__in=matches.order_by().values(asset_field))
-        assets = assets.filter(condition)
-    return assets
 
 
 def get_photos(**kwargs):
@@ -363,6 +317,10 @@ class AssetFilter:
     def status_types(self):
         return list(StatusType.objects.all())
 
+    @property
+    def archived_statuses(self):
+        return [status.slug for status in self.status_types if status.is_archived]
+
     @cached_property
     def properties(self):
         properties = []
@@ -414,8 +372,7 @@ class AssetFilter:
             return Q(effective_status=AssetStates.AVAILABLE)
         if self.query or self.holder:
             return Q()
-        archived = [s.slug for s in self.status_types if s.is_archived]
-        condition = ~Q(effective_status__in=archived)
+        condition = ~Q(effective_status__in=self.archived_statuses)
         if "status_mismatch" in self.warnings:
             condition |= warning_condition("status_mismatch")
         return condition
@@ -502,17 +459,7 @@ class AssetFilter:
         elif field == "created":
             order = [F("created_at")]
         elif self.query:
-            return [
-                Case(
-                    When(name__iexact=self.query, then=Value(0)),
-                    When(name__istartswith=self.query, then=Value(1)),
-                    When(name__icontains=self.query, then=Value(2)),
-                    default=Value(3),
-                    output_field=IntegerField(),
-                ),
-                "-created_at",
-                "name",
-            ]
+            return order_by_best_match(self.query, self.archived_statuses, self.public)
         else:
             return ["-created_at", "name"]
         return [

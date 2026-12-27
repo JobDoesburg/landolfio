@@ -31,42 +31,68 @@
 
     /* Autocomplete */
 
-    function renderSuggestionPhoto(suggestion) {
-        if (suggestion.photo) {
-            const image = element('img', 'suggestion-photo');
-            image.src = suggestion.photo;
-            image.alt = '';
-            return image;
-        }
+    function renderPhotoPlaceholder() {
         const placeholder = element('span', 'suggestion-photo photo-placeholder');
         placeholder.append(element('i', 'fas fa-image'));
         return placeholder;
     }
 
-    function renderSuggestion(suggestion, showPhoto) {
-        const row = element('div', 'suggestion');
+    function renderSuggestionPhoto(suggestion) {
+        if (!suggestion.photo) return renderPhotoPlaceholder();
+        const image = element('img', 'suggestion-photo');
+        image.addEventListener('error', () => image.replaceWith(renderPhotoPlaceholder()));
+        image.src = suggestion.photo;
+        image.alt = '';
+        return image;
+    }
+
+    function renderSuggestion(suggestion, showPhoto, isLink) {
+        const row = element(isLink ? 'a' : 'div', 'suggestion');
         row.setAttribute('role', 'option');
+        if (isLink) {
+            row.href = suggestion.url;
+            row.tabIndex = -1;
+        }
         if (showPhoto) row.append(renderSuggestionPhoto(suggestion));
-        const text = element('div', 'flex-grow-1');
-        const name = element('div', 'fw-semibold', suggestion.name);
+        const text = element('div', 'suggestion-text');
+        const name = element('div', 'suggestion-name', suggestion.name);
         if (suggestion.ownership) {
             const label = element('span', `ownership-label is-${suggestion.ownership.kind} ms-2`);
             label.append(element('i', `fas ${suggestion.ownership.icon}`), suggestion.ownership.label);
             name.append(label);
         }
         text.append(name);
-        if (suggestion.description) {
-            text.append(element('div', 'small text-secondary', suggestion.description));
-        }
-        row.append(text);
+        if (suggestion.description) text.append(element('div', '', suggestion.description));
         if (suggestion.status) {
-            const status = element('span', 'small text-secondary d-flex align-items-center gap-2');
+            const status = element('div', 'status-name');
             const dot = element('span', 'status-dot');
             dot.style.backgroundColor = suggestion.color;
-            status.append(dot, suggestion.status);
-            row.append(status);
+            status.append(dot, element('span', 'first-upper d-inline-block', suggestion.status));
+            text.append(status);
         }
+        if (suggestion.match) {
+            const match = element('div', 'suggestion-match');
+            match.append(element('i', `fas ${suggestion.match.icon} fa-fw me-1`), suggestion.match.text);
+            text.append(match);
+        }
+        row.append(text);
         return row;
+    }
+
+    function renderSuggestionMessage(icon, text) {
+        const row = element('div', 'suggestion-message');
+        row.setAttribute('role', 'status');
+        row.append(element('i', `fas ${icon} fa-fw me-2`), text);
+        return row;
+    }
+
+    function renderAllResults(total) {
+        const button = element('button', 'suggestion-all');
+        button.type = 'submit';
+        button.tabIndex = -1;
+        const text = document.body.dataset.textAllResults.replace('{count}', total);
+        button.append(element('i', 'fas fa-list me-2'), text);
+        return button;
     }
 
     function addPicked(input, suggestion) {
@@ -108,21 +134,57 @@
         const idInput = kind === 'contact'
             ? input.form.querySelector('[name=contact_id], [name=holder]')
             : null;
+        const opensAsset = kind === 'asset' && !input.dataset.pick;
         const wrapper = input.parentElement;
         if (getComputedStyle(wrapper).position === 'static') wrapper.style.position = 'relative';
         let box = null;
+        let opened = null;
         let suggestions = [];
         let selected = -1;
         let timeout = null;
+        let slow = null;
         let requestId = 0;
         let enterPressed = false;
         let withoutResults = null;
 
         function close() {
-            if (box) box.remove();
+            if (!box) return;
+            box.remove();
+            opened.abort();
             box = null;
             suggestions = [];
             selected = -1;
+        }
+
+        function fit() {
+            const viewport = window.visualViewport;
+            const bottom = input.getBoundingClientRect().bottom;
+            const space = viewport.offsetTop + viewport.height - bottom;
+            box.style.setProperty('--input-bottom', `${bottom}px`);
+            box.style.setProperty('--space-below', `${space}px`);
+        }
+
+        function open(rows) {
+            close();
+            box = element('div', 'suggestions');
+            box.setAttribute('role', 'listbox');
+            box.append(...rows);
+            box.addEventListener('mousedown', event => event.preventDefault());
+            wrapper.append(box);
+            fit();
+            opened = new AbortController();
+            const options = {signal: opened.signal};
+            document.addEventListener('pointerup', event => {
+                if (event.target !== input && !box.contains(event.target)) close();
+            }, options);
+            window.visualViewport.addEventListener('resize', fit, options);
+            window.visualViewport.addEventListener('scroll', fit, options);
+        }
+
+        function setSearching(searching) {
+            clearTimeout(slow);
+            wrapper.classList.remove('is-searching');
+            if (searching) slow = setTimeout(() => wrapper.classList.add('is-searching'), 300);
         }
 
         function choose(suggestion) {
@@ -149,9 +211,9 @@
         }
 
         function select(index) {
-            if (!box) return;
+            if (!suggestions.length) return;
             selected = (index + suggestions.length) % suggestions.length;
-            Array.from(box.children).forEach((row, i) => {
+            box.querySelectorAll('.suggestion').forEach((row, i) => {
                 row.setAttribute('aria-selected', i === selected);
                 if (i === selected) row.scrollIntoView({block: 'nearest'});
             });
@@ -165,36 +227,35 @@
             if (match) choose(match);
         }
 
-        function show(results) {
+        function show(results, total) {
             close();
             withoutResults = results.length ? null : input.value;
             if (!results.length && enterPressed && 'enterSubmits' in input.dataset) {
                 input.form.requestSubmit();
+                return;
             }
-            if (!results.length || document.activeElement !== input) return;
-            suggestions = results;
-            box = element('div', 'suggestions');
-            box.setAttribute('role', 'listbox');
-            results.forEach(suggestion => {
-                const row = renderSuggestion(suggestion, kind === 'asset');
-                row.addEventListener('mousedown', event => {
-                    event.preventDefault();
-                    choose(suggestion);
-                });
-                box.append(row);
+            if (document.activeElement !== input) return;
+            if (!results.length) {
+                if (kind !== 'property') {
+                    open([renderSuggestionMessage('fa-circle-question', document.body.dataset.textNoResults)]);
+                }
+                return;
+            }
+            const rows = results.map(suggestion => {
+                const row = renderSuggestion(suggestion, kind === 'asset', opensAsset);
+                if (!opensAsset) row.addEventListener('click', () => choose(suggestion));
+                return row;
             });
-            wrapper.append(box);
+            if (opensAsset && total > results.length) rows.push(renderAllResults(total));
+            open(rows);
+            suggestions = results;
             if (enterPressed) pickTyped();
             enterPressed = false;
         }
 
-        input.addEventListener('input', () => {
-            enterPressed = false;
-            if (idInput) idInput.value = '';
-            if (input.dataset.invalid) {
-                input.setCustomValidity(input.value.trim() ? input.dataset.invalid : '');
-            }
+        function search(delay) {
             clearTimeout(timeout);
+            setSearching(false);
             const query = input.value.trim();
             const current = ++requestId;
             if (query.length < (kind === 'property' ? 1 : 2)) {
@@ -204,14 +265,36 @@
             timeout = setTimeout(() => {
                 const params = new URLSearchParams({q: query});
                 if (input.dataset.propertyId) params.set('property_id', input.dataset.propertyId);
+                setSearching(true);
                 fetch(url + '?' + params)
-                    .then(response => response.json())
-                    .then(results => {
-                        if (current === requestId) show(results);
+                    .then(response => Promise.all([response.json(), response.headers.get('X-Total-Count')]))
+                    .then(([results, total]) => {
+                        if (current !== requestId) return;
+                        setSearching(false);
+                        show(results, Number(total));
                     })
-                    .catch(close);
-            }, 200);
+                    .catch(() => {
+                        if (current !== requestId) return;
+                        setSearching(false);
+                        open([renderSuggestionMessage('fa-triangle-exclamation', document.body.dataset.textSearchFailed)]);
+                    });
+            }, delay);
+        }
+
+        input.addEventListener('input', () => {
+            enterPressed = false;
+            if (idInput) idInput.value = '';
+            if (input.dataset.invalid) {
+                input.setCustomValidity(input.value.trim() ? input.dataset.invalid : '');
+            }
+            search(200);
         });
+
+        if (opensAsset) {
+            input.addEventListener('click', () => {
+                if (!box) search(0);
+            });
+        }
 
         input.addEventListener('keydown', event => {
             if (event.key === 'Enter' && input.dataset.pick === 'add') {
@@ -220,8 +303,8 @@
                     input.form.requestSubmit();
                     return;
                 }
-                enterPressed = !box;
-                if (box) pickTyped();
+                enterPressed = !suggestions.length;
+                if (suggestions.length) pickTyped();
                 return;
             }
             if (!box) return;
@@ -230,7 +313,7 @@
                 select(selected + 1);
             } else if (event.key === 'ArrowUp') {
                 event.preventDefault();
-                select(selected - 1);
+                select(Math.max(selected, 0) - 1);
             } else if (event.key === 'Enter' && selected >= 0) {
                 event.preventDefault();
                 choose(suggestions[selected]);
@@ -239,9 +322,12 @@
             }
         });
 
-        input.addEventListener('blur', close);
+        input.addEventListener('blur', event => {
+            if (event.relatedTarget) close();
+        });
         input.form.addEventListener('submit', () => {
             clearTimeout(timeout);
+            setSearching(false);
             requestId++;
             close();
         });

@@ -20,6 +20,7 @@ from inventory_frontend.context_processors import (
 )
 from inventory_frontend.filters import SORT_OPTIONS, WARNINGS, AssetFilter
 from inventory_frontend.models import SavedView
+from inventory_frontend.search import explain_matches
 from inventory_frontend.status_actions import get_bulk_action
 from inventory_frontend.templatetags.inventory_tags import (
     get_ownership_label,
@@ -261,12 +262,12 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
 
         params = QueryDict(mutable=True)
         params["q"] = query
-        assets = (
-            get_asset_filter(request, params)
-            .assets()
-            .select_related("category", "collection", "size")
-            .prefetch_related("attachments")[:8]
-        )
+        matches = get_asset_filter(request, params).assets()
+        assets = matches.select_related(
+            "category", "collection", "size"
+        ).prefetch_related("attachments")
+        assets = list(assets[:8])
+        reasons = {} if is_customer_mode(request) else explain_matches(assets, query)
         status_types = get_status_types(request)
         suggestions = []
         for asset in assets:
@@ -299,10 +300,13 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
                         if asset.listing_price is None or is_customer_mode(request)
                         else str(asset.listing_price)
                     ),
+                    "match": reasons.get(asset.pk),
                     "url": reverse("inventory_frontend:detail", args=[asset.pk]),
                 }
             )
-        return JsonResponse(suggestions, safe=False)
+        return JsonResponse(
+            suggestions, safe=False, headers={"X-Total-Count": matches.count()}
+        )
 
 
 class PropertyValueAutocompleteView(LoginRequiredMixin, View):

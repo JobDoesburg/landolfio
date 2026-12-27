@@ -22,7 +22,10 @@
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
       data-asset-autocomplete-url="{% url 'inventory_frontend:autocomplete' %}"
       data-contact-autocomplete-url="{% url 'inventory_frontend:contact_autocomplete' %}"
-      data-property-autocomplete-url="{% url 'inventory_frontend:property_autocomplete' %}">
+      data-property-autocomplete-url="{% url 'inventory_frontend:property_autocomplete' %}"
+      data-text-no-results="{% translate 'Nothing found' %}"
+      data-text-search-failed="{% translate 'Searching does not work right now. Refresh the page and try again.' %}"
+      data-text-all-results="{% translate 'Show all {count} results' %}">
     {% with current=request.resolver_match.url_name %}
     <header class="app-nav">
         <div class="container-fluid d-flex align-items-center gap-2 gap-lg-3 py-2">
@@ -44,7 +47,7 @@
             {% endif %}
             <form action="{{ list_url }}" method="get" class="app-search ms-lg-auto" role="search">
                 <i class="fas fa-search app-search-icon"></i>
-                <input type="search" name="q" class="form-control" autocomplete="off"
+                <input type="search" name="q" class="form-control" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"
                        data-autocomplete="asset"
                        aria-label="{% translate 'Search' %}"
                        placeholder="{% translate 'Search...' %}"

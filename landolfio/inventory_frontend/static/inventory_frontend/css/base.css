@@ -7,9 +7,9 @@
     --app-ink: #2b2521;
     --app-muted: #6f665e;
     --app-private: #6b4a78;
-    --app-private-soft: #f3edf5;
+    --app-private-tint: #f6f0f9;
     --app-others: #2d6470;
-    --app-others-soft: #e8f1f2;
+    --app-others-tint: #edf5f6;
     --bs-body-color: var(--app-ink);
     --bs-link-color-rgb: 138, 75, 34;
     --bs-link-hover-color-rgb: 109, 57, 22;
@@ -70,7 +70,7 @@ body.app {
     border-bottom: 1px solid var(--app-border);
     position: sticky;
     top: 0;
-    z-index: 1030;
+    z-index: 1031;
 }
 
 .app-nav .nav-link {
@@ -135,6 +135,14 @@ body.app {
     pointer-events: none;
     position: absolute;
     top: 0.75rem;
+}
+
+.is-searching .app-search-icon {
+    animation: fa-spin 1s linear infinite;
+}
+
+.is-searching .app-search-icon::before {
+    content: '\f110';
 }
 
 .app-search .form-control,

@@ -3318,3 +3318,23 @@ msgstr "Niet opgeslagen"
 
 msgid "This file is too large."
 msgstr "Dit bestand is te groot."
+
+#: inventory_frontend/templates/app_base.html
+msgid "Nothing found"
+msgstr "Niets gevonden"
+
+#: inventory_frontend/templates/app_base.html
+msgid "Searching does not work right now. Refresh the page and try again."
+msgstr "Zoeken lukt nu niet. Vernieuw de pagina en probeer het opnieuw."
+
+#: inventory_frontend/templates/app_base.html
+msgid "Show all {count} results"
+msgstr "Alle {count} resultaten tonen"
+
+#: inventory_frontend/search.py
+msgid "Owner"
+msgstr "Eigenaar"
+
+#: inventory_frontend/search.py
+msgid "Previously"
+msgstr "Eerder"
