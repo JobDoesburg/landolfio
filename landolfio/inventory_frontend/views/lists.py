@@ -23,7 +23,8 @@ from inventory_frontend.models import SavedView
 from inventory_frontend.search import explain_matches
 from inventory_frontend.status_actions import get_bulk_action
 from inventory_frontend.templatetags.inventory_tags import (
-    get_ownership_label,
+    asset_tint,
+    get_asset_markers,
     get_status_types,
 )
 from inventory_frontend.views.mixins import StaffViewMixin
@@ -145,13 +146,13 @@ class AssetListView(EndlessListMixin, LoginRequiredMixin, ListView):
         locations = {location.pk: location for location in asset_filter.location_tree}
         status_types = get_status_types(self.request)
         contacts = Contact.objects.in_bulk(
-            {asset.latest_contact_id for asset in assets if asset.latest_contact_id}
+            {asset.holder_id for asset in assets if asset.holder_id}
         )
         for asset in assets:
             if asset.location_id:
                 asset.location = locations[asset.location_id]
             asset._status_types_by_slug = status_types
-            asset.holder = contacts.get(asset.latest_contact_id)
+            asset.holder = contacts.get(asset.holder_id)
 
         preferences = get_preferences(self.request)
 
@@ -267,7 +268,8 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
             "category", "collection", "size"
         ).prefetch_related("attachments")
         assets = list(assets[:8])
-        reasons = {} if is_customer_mode(request) else explain_matches(assets, query)
+        public = is_customer_mode(request)
+        reasons = {} if public else explain_matches(assets, query)
         status_types = get_status_types(request)
         suggestions = []
         for asset in assets:
@@ -289,15 +291,12 @@ class AssetAutocompleteView(LoginRequiredMixin, View):
                         status.label if status else str(asset.current_status_display)
                     ),
                     "color": status.background_color if status else "#adb5bd",
-                    "ownership": (
-                        None
-                        if is_customer_mode(request)
-                        else get_ownership_label(asset.collection)
-                    ),
+                    "markers": [] if public else get_asset_markers(asset),
+                    "tint": "" if public else asset_tint(asset),
                     "photo": photo.thumbnail_url if photo else None,
                     "price": (
                         None
-                        if asset.listing_price is None or is_customer_mode(request)
+                        if asset.listing_price is None or public
                         else str(asset.listing_price)
                     ),
                     "match": reasons.get(asset.pk),

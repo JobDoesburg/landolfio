@@ -12,6 +12,7 @@ from django.utils.translation import gettext as _
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import DeleteView, UpdateView
 
+from accounting.models.contact import Contact
 from inventory.models.asset import (
     ISSUED_STATES,
     STATES_WITH_LOCATION,
@@ -27,7 +28,7 @@ from inventory_frontend.context_processors import is_customer_mode
 from inventory_frontend.filters import (
     parse_decimal,
     warning_condition,
-    with_current_status,
+    with_holder,
 )
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.status_actions import ARCHIVED_STATES, get_quick_actions
@@ -92,7 +93,7 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         return ["detail.html"]
 
     def get_queryset(self):
-        return with_current_status(super().get_queryset()).select_related(
+        return with_holder(super().get_queryset()).select_related(
             "category", "collection", "size"
         )
 
@@ -194,15 +195,7 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
         context["needs_photos"] = context["location_allowed"] and (
             context["needs_new_photos"] or not context["photos"]
         )
-        if asset.current_status in ISSUED_STATES:
-            context["holder"] = next(
-                (
-                    event["object"].contact
-                    for event in context["timeline"]
-                    if event["kind"] == "status" and event["object"].new_status
-                ),
-                None,
-            )
+        context["holder"] = Contact.objects.filter(pk=asset.holder_id).first()
         return context
 
     def post(self, request, *args, **kwargs):

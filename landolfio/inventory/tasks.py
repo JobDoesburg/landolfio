@@ -13,6 +13,7 @@ from inventory.services import (
     MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK,
     find_unique_unlinked_asset_for_moneybird_name,
 )
+from inventory.subscriptions import link_subscriptions
 from inventory.thumbnails import create_thumbnail
 from moneybird.administration import Administration
 
@@ -24,6 +25,13 @@ def create_attachment_thumbnail(attachment_id):
     attachment = Attachment.objects.filter(pk=attachment_id).first()
     if attachment is not None:
         create_thumbnail(attachment)
+
+
+@cron_task(cron_schedule="30 3 * * *")
+@task
+def link_subscriptions_to_assets(**kwargs):
+    """Find assets that were added or renumbered after their subscription was saved."""
+    link_subscriptions()
 
 
 @cron_task(cron_schedule="0 3 * * *")  # 3 AM every day

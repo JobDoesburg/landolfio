@@ -3338,3 +3338,12 @@ msgstr "Eigenaar"
 #: inventory_frontend/search.py
 msgid "Previously"
 msgstr "Eerder"
+
+#: inventory_frontend/search.py
+msgid "Subscription"
+msgstr "Abonnement"
+
+#: inventory_frontend/templates/partials/financial_panel.html
+#, python-format
+msgid "from %(date)s"
+msgstr "vanaf %(date)s"

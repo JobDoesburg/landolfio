@@ -47,7 +47,7 @@
     }
 
     function renderSuggestion(suggestion, showPhoto, isLink) {
-        const row = element(isLink ? 'a' : 'div', 'suggestion');
+        const row = element(isLink ? 'a' : 'div', `suggestion ${suggestion.tint || ''}`);
         row.setAttribute('role', 'option');
         if (isLink) {
             row.href = suggestion.url;
@@ -56,10 +56,12 @@
         if (showPhoto) row.append(renderSuggestionPhoto(suggestion));
         const text = element('div', 'suggestion-text');
         const name = element('div', 'suggestion-name', suggestion.name);
-        if (suggestion.ownership) {
-            const label = element('span', `ownership-label is-${suggestion.ownership.kind} ms-2`);
-            label.append(element('i', `fas ${suggestion.ownership.icon}`), suggestion.ownership.label);
-            name.append(label);
+        for (const { icon, kind, label } of suggestion.markers || []) {
+            const marker = element('i', `${icon} marker-icon is-${kind} ms-2`);
+            marker.title = label;
+            marker.setAttribute('role', 'img');
+            marker.setAttribute('aria-label', label);
+            name.append(marker);
         }
         text.append(name);
         if (suggestion.description) text.append(element('div', '', suggestion.description));

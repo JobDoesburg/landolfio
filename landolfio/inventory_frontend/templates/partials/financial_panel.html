@@ -20,6 +20,13 @@
         {% endif %}
         <dt>{% translate "Moneybird" %}</dt>
         <dd>{% if asset.moneybird_asset_id %}<a href="{{ asset.moneybird_asset_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt small me-1"></i>{{ asset.moneybird_asset_name }}</a>{% elif asset.collection.commerce %}{% translate "Not linked" %}{% else %}{% translate "Not applicable" %}{% endif %}</dd>
+        {% with subscription=asset.latest_subscription %}{% if subscription %}
+            <dt>{% translate "Subscription" %}</dt>
+            <dd>
+                {% with url=subscription.moneybird_url %}{% if url %}<a href="{{ url }}" target="_blank" rel="noopener">{% endif %}<i class="fas fa-file-contract small me-1"></i>{{ subscription.contact|default:subscription.reference }}{% if url %}</a>{% endif %}{% endwith %}
+                {% if subscription.start_date %}<span class="d-block small text-secondary">{% if subscription.end_date %}{{ subscription.start_date|date:"d-m-Y" }} – {{ subscription.end_date|date:"d-m-Y" }}{% else %}{% blocktranslate with date=subscription.start_date|date:"d-m-Y" %}from {{ date }}{% endblocktranslate %}{% endif %}</span>{% endif %}
+            </dd>
+        {% endif %}{% endwith %}
         {% for item in asset.purchase_items.all %}{% if not item.earlier_period_id and not item.purchase.is_trial %}<dt>{% translate "Purchase" %}</dt><dd><a href="{{ item.purchase.get_absolute_url }}"><i class="fas fa-cart-shopping small me-1"></i>{{ item.purchase }}</a></dd>{% endif %}{% endfor %}
     </dl>
 

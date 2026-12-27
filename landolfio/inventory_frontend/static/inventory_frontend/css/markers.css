@@ -1,0 +1,40 @@
+.marker-icon {
+    font-size: 0.8rem;
+}
+
+.marker-icon.is-private {
+    color: var(--app-private);
+}
+
+.marker-icon.is-others {
+    color: var(--app-others);
+}
+
+.marker-icon.is-sold {
+    color: var(--app-sold);
+}
+
+.asset-name:has(+ .marker-icon) {
+    margin-right: 0.25rem;
+}
+
+.tint-private {
+    --tint: var(--app-private-tint);
+}
+
+.tint-others {
+    --tint: var(--app-others-tint);
+}
+
+.tint-sold {
+    --tint: var(--app-sold-tint);
+}
+
+.tint-amortized {
+    --tint: var(--app-amortized-tint);
+}
+
+.tint,
+tr.tint > td {
+    background: var(--tint);
+}

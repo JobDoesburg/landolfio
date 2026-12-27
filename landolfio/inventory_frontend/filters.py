@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 from functools import cached_property
 
@@ -31,6 +31,7 @@ from inventory.models.asset import (
     Asset,
     AssetStates,
 )
+from inventory.models.asset_on_document_line import AssetSubscription
 from inventory.models.asset_property import (
     AssetProperty,
     AssetPropertyType,
@@ -91,6 +92,8 @@ RESERVED_PARAMETERS = {
     "list",
 }
 
+MAX_DAYS_SUBSCRIPTION_STARTS_EARLY = 31
+
 NUMBER_REGEX = r"^-?[0-9]{1,11}(\.[0-9]+)?$"
 
 
@@ -106,6 +109,34 @@ def with_current_status(queryset):
     )
     return queryset.annotate(
         effective_status=Coalesce("latest_status_from_changes", "local_status")
+    )
+
+
+def with_holder(queryset):
+    """
+    Annotate assets that are handed out with the customer who has them now.
+
+    That is the customer of the last status change, or else of the subscription on
+    Moneybird. Subscriptions often have no end date, so one that started long before the
+    asset was handed out is of somebody who had it earlier.
+    """
+    handed_out_on = Coalesce(OuterRef("status_since"), Value(date(2000, 1, 1)))
+    subscriptions = AssetSubscription.objects.filter(
+        Q(subscription__end_date=None) | Q(subscription__end_date__gte=date.today()),
+        asset=OuterRef("pk"),
+        subscription__start_date__gte=handed_out_on
+        - timedelta(days=MAX_DAYS_SUBSCRIPTION_STARTS_EARLY),
+    ).order_by("-subscription__start_date", "-pk")
+    return with_current_status(queryset).annotate(
+        holder_id=Case(
+            When(
+                effective_status__in=ISSUED_STATES,
+                then=Coalesce(
+                    "latest_contact_id",
+                    Subquery(subscriptions.values("subscription__contact")[:1]),
+                ),
+            )
+        )
     )
 
 
@@ -402,9 +433,7 @@ class AssetFilter:
                 condition |= Q(warning_condition(warning))
             yield "warning", condition
         if self.holder:
-            yield "holder", Q(
-                latest_contact_id=self.holder.pk, effective_status__in=ISSUED_STATES
-            )
+            yield "holder", Q(holder_id=self.holder.pk)
         if self.status_since_from:
             yield "since", Q(status_since__gte=self.status_since_from)
         if self.status_since_to:
@@ -417,7 +446,7 @@ class AssetFilter:
 
     def filter(self, without=None):
         """Return the matching assets, optionally ignoring the filters of one facet."""
-        assets = with_current_status(Asset.objects.all())
+        assets = with_holder(Asset.objects.all())
         if self.query:
             assets = assets.filter(pk__in=self.search_results)
         for facet, condition in self._conditions():

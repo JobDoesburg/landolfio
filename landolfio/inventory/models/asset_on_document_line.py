@@ -18,7 +18,11 @@ class AssetSubscription(models.Model):
         verbose_name=_("subscription"),
     )
     value = models.DecimalField(
-        max_digits=10, decimal_places=2, verbose_name=_("value")
+        max_digits=10,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        verbose_name=_("value"),
     )
 
     class Meta:
@@ -29,4 +33,4 @@ class AssetSubscription(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.asset} {_('on')} {self.subscription} [{self.value}]"
+        return f"{self.asset} {_('on')} {self.subscription}"

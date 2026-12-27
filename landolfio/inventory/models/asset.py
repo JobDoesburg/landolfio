@@ -235,6 +235,16 @@ class Asset(models.Model):
         return [a for a in self.attachments.all() if a.is_image]
 
     @property
+    def latest_subscription(self):
+        """The subscription on Moneybird that started last, whatever the status is."""
+        link = (
+            self.asset_subscriptions.select_related("subscription__contact")
+            .order_by("-subscription__start_date", "-pk")
+            .first()
+        )
+        return link and link.subscription
+
+    @property
     def current_status(self):
         """Get the current status from the latest StatusChange with a non-null new_status."""
         if not hasattr(self, "_current_status_cache") and hasattr(

@@ -70,23 +70,25 @@ class OthersTest(FrontendTestCase):
         for view in ("cards", "table"):
             self.client.post(self.url("list_preferences"), {"view": view})
             page = self.client.get(self.url("list"))
-            for label in ("ownership-label is-private", "ownership-label is-others"):
-                self.assertContains(page, label, count=1)
-        for name, params in (("dashboard", {}), ("in_house", {"q": "V2"})):
-            page = self.client.get(self.url(name), params)
-            self.assertContains(page, "ownership-label is-private", count=1)
+            for icon in ("marker-icon is-private", "marker-icon is-others"):
+                self.assertContains(page, icon, count=2)
+        page = self.client.get(self.url("in_house"), {"q": "V2"})
+        self.assertContains(page, "marker-icon is-private", count=1)
+        self.assertContains(page, 'title="Privé"', count=1)
+        page = self.client.get(self.url("dashboard"))
+        self.assertContains(page, "marker-icon is-private")
         page = self.client.get(self.url("others"))
-        self.assertNotContains(page, "ownership-label")
+        self.assertNotContains(page, "marker-icon")
         page = self.client.get(self.url("detail", Asset.objects.get(name="V3").pk))
         self.assertContains(page, "Van &lt;b&gt;Owner")
         suggestions = self.client.get(self.url("autocomplete"), {"q": "V2"})
-        self.assertEqual(suggestions.json()[0]["ownership"]["kind"], "private")
+        self.assertEqual(suggestions.json()[0]["markers"][0]["kind"], "private")
 
         self.client.post(self.url("customer_mode"))
         page = self.client.get(self.url("list"))
-        self.assertNotContains(page, "ownership-")
+        self.assertNotContains(page, "marker-icon")
         suggestions = self.client.get(self.url("autocomplete"), {"q": "V2"})
-        self.assertIsNone(suggestions.json()[0]["ownership"])
+        self.assertEqual(suggestions.json()[0]["markers"], [])
 
     def test_not_for_purchases(self):
         page = self.client.get(self.url("purchase_create"))

@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 
 from accounting.models.contact import Contact
 from inventory.models.asset import ISSUED_STATES, Asset
+from inventory.models.asset_on_document_line import AssetSubscription
 from inventory.models.asset_property import AssetPropertyValue
 from inventory.models.category import Category, Size
 from inventory.models.remarks import Remark
@@ -26,6 +27,9 @@ PUBLIC_FIELDS = ("name", "category__name", "category__name_singular", "size__nam
 INTERNAL_FIELDS = ("location__name", "owner_name", "description")
 CONTACT_FIELDS = ("first_name", "last_name", "company_name")
 CONTACT_OF_RELATED_FIELDS = tuple(f"contact__{field}" for field in CONTACT_FIELDS)
+CONTACT_OF_SUBSCRIPTION_FIELDS = tuple(
+    f"subscription__contact__{field}" for field in CONTACT_FIELDS
+)
 SNIPPET_LENGTH = 60
 
 
@@ -60,6 +64,7 @@ def search_assets(query, public=False):
             (Remark, "asset", ("remark",)),
             (StatusChange, "asset", ("comments", *CONTACT_OF_RELATED_FIELDS)),
             (Ticket, "assets", ("description", *CONTACT_OF_RELATED_FIELDS)),
+            (AssetSubscription, "asset", CONTACT_OF_SUBSCRIPTION_FIELDS),
         ]
     every_word = Q()
     for word in query.split():
@@ -86,7 +91,7 @@ def order_by_best_match(query, archived_statuses, public=False):
     First the number that was typed, then the numbers that start with it.
 
     After that the assets that a customer with this name has now, and those that the
-    customer had before. This needs assets with their current status.
+    customer had before. This needs assets with their holder.
     """
 
     def name_matches(lookup):
@@ -102,12 +107,13 @@ def order_by_best_match(query, archived_statuses, public=False):
         for word in customer_words:
             contacts = contacts.filter(_contains(CONTACT_FIELDS, word))
         contacts = contacts.values("pk")
-        has_now = Q(effective_status__in=ISSUED_STATES, latest_contact_id__in=contacts)
-        had_before = Q(
-            pk__in=StatusChange.objects.filter(contact__in=contacts)
-            .order_by()
-            .values("asset")
+        changes = StatusChange.objects.filter(contact__in=contacts)
+        subscriptions = AssetSubscription.objects.filter(
+            subscription__contact__in=contacts
         )
+        has_now = Q(holder_id__in=contacts)
+        had_before = Q(pk__in=changes.order_by().values("asset"))
+        had_before |= Q(pk__in=subscriptions.values("asset"))
         order.append(_rank(has_now, had_before))
     return [
         *order,
@@ -138,21 +144,22 @@ def _snippet(text, words):
 def _get_match_texts(asset):
     """Yield everything internal that can match: an icon, a label and the text."""
     changes = asset.status_changes.all()
-    holder = None
-    if asset.current_status in ISSUED_STATES:
-        holder = next(
-            (c.contact for c in changes if c.contact_id == asset.latest_contact_id),
-            None,
-        )
-    if holder:
-        yield "fa-user", "", _contact_text(holder)
+    renters = [link.subscription.contact for link in asset.asset_subscriptions.all()]
+    contacts = [change.contact for change in reversed(changes)] + renters
+    for contact in contacts:
+        if contact and contact.pk == asset.holder_id:
+            yield "fa-user", "", _contact_text(contact)
     if asset.location:
         yield "fa-location-dot", "", str(asset.location)
     if asset.owner_name:
         yield "fa-user", _("Owner"), asset.owner_name
-    for change in reversed(changes):
-        if change.contact and change.contact != holder:
-            yield "fa-clock-rotate-left", _("Previously"), _contact_text(change.contact)
+    is_unsure = asset.current_status in ISSUED_STATES and not asset.holder_id
+    for contact in contacts:
+        if contact and contact.pk != asset.holder_id:
+            if is_unsure and contact in renters:
+                yield "fa-file-contract", _("Subscription"), _contact_text(contact)
+            else:
+                yield "fa-clock-rotate-left", _("Previously"), _contact_text(contact)
     for ticket in asset.tickets.all():
         if ticket.contact:
             yield "fa-ticket", "", _contact_text(ticket.contact)
@@ -175,7 +182,7 @@ def _contact_text(contact):
 def explain_matches(assets, query):
     """
     Why assets were found, by primary key, if you cannot see that in their number,
-    category or size. This needs assets with their current status.
+    category or size. This needs assets with their holder.
     """
     unseen_words = {}
     for asset in assets:
@@ -196,6 +203,7 @@ def explain_matches(assets, query):
         list(unseen_words),
         "location",
         "status_changes__contact",
+        "asset_subscriptions__subscription__contact",
         "tickets__contact",
         "property_values__property",
         "remarks",

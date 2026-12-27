@@ -36,7 +36,7 @@
                         <div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">
                             {% include "partials/photo.html" with photo_class="thumb flex-shrink-0" %}
                             <div class="flex-grow-1" style="min-width: 0">
-                                <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a> {% ownership_label asset.collection %}
+                                <a class="asset-name fs-6" href="{% asset_url asset %}">{{ asset.name }}</a> {% asset_markers asset %}
                                 <span class="small text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span>
                                 <div class="small text-secondary text-truncate">{% if item.contact %}<i class="fas fa-user me-1"></i>{{ item.contact }}{% if item.comments %} · {% endif %}{% endif %}{{ item.comments|truncatechars:80 }}</div>
                             </div>

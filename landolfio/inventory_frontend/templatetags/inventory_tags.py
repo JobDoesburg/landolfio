@@ -3,8 +3,9 @@ from decimal import Decimal
 from django import template
 from django.template.defaultfilters import floatformat
 from django.urls import reverse
-from django.utils.html import format_html
+from django.utils.html import format_html, format_html_join
 from django.utils.http import urlencode
+from django.utils.text import capfirst
 
 from inventory.models.asset import AssetStates
 from inventory.models.collection import Ownership
@@ -12,7 +13,11 @@ from inventory.models.status_type import StatusType
 
 register = template.Library()
 
-OWNERSHIP_ICONS = {Ownership.PRIVATE: "fa-lock", Ownership.OTHERS: "fa-user-tag"}
+STATUS_TINTS = {AssetStates.SOLD: "sold", AssetStates.AMORTIZED: "amortized"}
+OWNERSHIP_ICONS = {
+    Ownership.PRIVATE: "far fa-star",
+    Ownership.OTHERS: "fas fa-user-tag",
+}
 
 
 def get_status_types(request):
@@ -56,7 +61,7 @@ def status_name(context, slug):
     )
 
 
-def get_ownership_label(collection):
+def get_ownership_marker(collection):
     """How to mark instruments that are not of the business, or None if they are."""
     ownership = collection.ownership
     if ownership not in OWNERSHIP_ICONS:
@@ -68,28 +73,42 @@ def get_ownership_label(collection):
     }
 
 
-@register.simple_tag
-def ownership_label(collection, text=""):
-    """A subtle label for instruments that are private or of somebody else."""
-    label = get_ownership_label(collection)
-    if label is None:
-        return ""
-    return format_html(
-        '<span class="ownership-label is-{}"><i class="fas {}"></i>{}</span>',
-        label["kind"],
-        label["icon"],
-        text or label["label"],
+def get_asset_markers(asset):
+    """The small icons after the number of an asset that is not a regular one."""
+    markers = [get_ownership_marker(asset.collection)]
+    if asset.current_status == AssetStates.SOLD:
+        label = capfirst(AssetStates.SOLD.label)
+        markers.append({"kind": "sold", "label": label, "icon": "fas fa-tag"})
+    return [marker for marker in markers if marker]
+
+
+def render_markers(markers):
+    return format_html_join(
+        " ",
+        '<i class="{0} marker-icon is-{1}" role="img" title="{2}" aria-label="{2}"></i>',
+        ((marker["icon"], marker["kind"], marker["label"]) for marker in markers),
     )
+
+
+@register.simple_tag
+def asset_markers(asset):
+    return render_markers(get_asset_markers(asset))
 
 
 @register.simple_tag
 def ownership_icon(collection):
-    label = get_ownership_label(collection)
-    if label is None:
-        return ""
-    return format_html(
-        '<i class="fas {} ownership-icon is-{}"></i>', label["icon"], label["kind"]
+    marker = get_ownership_marker(collection)
+    return render_markers([marker] if marker else [])
+
+
+@register.simple_tag
+def asset_tint(asset):
+    """The classes that give an asset a slightly different background, if it needs one."""
+    ownership = asset.collection.ownership
+    tint = STATUS_TINTS.get(asset.current_status) or (
+        ownership.value if ownership in OWNERSHIP_ICONS else ""
     )
+    return f"tint tint-{tint}" if tint else ""
 
 
 @register.simple_tag

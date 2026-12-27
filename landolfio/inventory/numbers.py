@@ -25,10 +25,11 @@ def normalize_asset_name(name: str) -> str:
     return re.sub(r"[\W_]+", "", name).lower()
 
 
-def get_asset_numbers() -> dict[str, list]:
+def get_asset_numbers(assets=None) -> dict[str, list]:
     """The assets by number, where R92 is enough to find the registration R92-VJ09."""
+    assets = Asset.objects if assets is None else assets
     numbers = {}
-    for pk, name in Asset.objects.order_by("name").values_list("pk", "name"):
+    for pk, name in assets.order_by("name").values_list("pk", "name"):
         numbers.setdefault(normalize_asset_name(name), []).append(pk)
         registration = REGISTRATION.fullmatch(name)
         if registration and registration[2]:
@@ -48,6 +49,13 @@ def find_assets_by_number(text: str, numbers=None) -> tuple[list[Asset], list[st
         return [], []
 
     numbers = get_asset_numbers() if numbers is None else numbers
+    found, unknown = match_numbers(text, numbers)
+    assets = Asset.objects.select_related("category", "size").in_bulk(set(found))
+    return [assets[pk] for pk in dict.fromkeys(found)], list(dict.fromkeys(unknown))
+
+
+def match_numbers(text: str, numbers) -> tuple[list, list[str]]:
+    """The keys of the assets in a text, and the words that only look like a number."""
     found, unknown = [], []
     for part in re.split(r"[,;:\r\n]+", shorten_registration(text)):
         whole = part.strip()
@@ -62,9 +70,7 @@ def find_assets_by_number(text: str, numbers=None) -> tuple[list[Asset], list[st
             elif re.search(r"\d", words[0]) and not re.fullmatch(r"\d/\d", words[0]):
                 unknown.append(words[0])
             del words[: size or 1]
-
-    assets = Asset.objects.select_related("category", "size").in_bulk(set(found))
-    return [assets[pk] for pk in dict.fromkeys(found)], list(dict.fromkeys(unknown))
+    return found, unknown
 
 
 def _count_words_of_number(words, numbers):
