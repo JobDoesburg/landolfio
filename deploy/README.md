@@ -109,8 +109,11 @@ Runs directly on the VM via the self-hosted runner:
 1. Checks out the commit that produced the freshly pushed image.
 2. Copies `docker-compose.yml` from the repo into `$DEPLOY_DIR/`.
 3. Writes `$DEPLOY_DIR/.env` (mode 600) from the Environment's secrets and vars.
-4. Runs `docker compose pull && docker compose up -d --remove-orphans`.
-5. Polls `docker inspect` until the `web` container reports `healthy`; fails
+4. Saves the logs of the old containers in `$DEPLOY_DIR/logs/`, as Docker
+   deletes them with the containers. Keeps at most 100 files and 30 days.
+   Search them with `zgrep -h ERROR /opt/landolfio/logs/*.log.gz`.
+5. Runs `docker compose pull && docker compose up -d --remove-orphans`.
+6. Polls `docker inspect` until the `web` container reports `healthy`; fails
    the job if it doesn't within ~5 minutes.
 
 ## Image tags

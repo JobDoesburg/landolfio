@@ -101,6 +101,20 @@ jobs:
           EOF
           chgrp deploy-landolfio "$DEPLOY_DIR/.env"
 
+      - name: "Keep the logs of the old containers"
+        continue-on-error: true
+        env:
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+        run: |
+          set -euo pipefail
+          umask 027
+          cd "$DEPLOY_DIR"
+          mkdir -p logs
+          docker compose logs --no-color --timestamps web task-worker task-scheduler \
+            | gzip > "logs/$(date +%Y-%m-%dT%H%M%S).log.gz"
+          find logs -name "*.log.gz" -mtime +30 -delete
+          find logs -name "*.log.gz" | sort -r | tail -n +101 | xargs -r rm --
+
       - name: "Pull image and restart stack"
         env:
           DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}

@@ -21,6 +21,7 @@ exec uwsgi --http :80 \
       --add-header "Connection: close" \
       --wsgi-file /app/website/wsgi.py \
       --master \
+      --hook-master-start "unix_signal:15 gracefully_kill_them_all" \
       --processes 4 \
       --threads 2 \
       --enable-threads \
