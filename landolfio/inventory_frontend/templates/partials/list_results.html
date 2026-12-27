@@ -1,20 +1,9 @@
 {% load i18n l10n inventory_tags %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-    <button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filters" aria-controls="filters">
-        <i class="fas fa-filter me-2"></i>{% translate "Filters" %}{% if filter.chips %} <span class="badge text-bg-secondary">{{ filter.chips|length }}</span>{% endif %}
-    </button>
+    {% include "partials/filter_button.html" %}
     <h1 class="h5 mb-0 me-auto">{% blocktranslate count count=paginator.count %}{{ count }} asset{% plural %}{{ count }} assets{% endblocktranslate %}</h1>
 
-    <div class="dropdown">
-        <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
-            <i class="fas fa-arrow-down-wide-short me-2"></i><span class="d-md-none">{% translate "Sort" %}</span><span class="d-none d-md-inline">{% for key, label in sort_options.items %}{% if key == filter.sort %}{{ label }}{% endif %}{% endfor %}{% if not filter.sort %}{% if filter.query %}{% translate "Best match" %}{% else %}{% translate "Newest first" %}{% endif %}{% endif %}</span>
-        </button>
-        <div class="dropdown-menu dropdown-menu-end">
-            {% for key, label in sort_options.items %}
-                <a class="dropdown-item {% if key == filter.sort %}fw-bold{% endif %}" href="{% querystring sort=key page=None %}">{{ label }}</a>
-            {% endfor %}
-        </div>
-    </div>
+    {% include "partials/sort_menu.html" %}
 
     <form method="post" action="{% url 'inventory_frontend:list_preferences' %}" class="btn-group">
         {% csrf_token %}
@@ -42,10 +31,7 @@
 
 {% if filter.chips %}
     <div class="d-flex flex-wrap gap-2 mb-3">
-        {% for chip in filter.chips %}
-            <a class="chip" href="?{{ chip.querystring }}" data-name="{{ chip.name }}" data-value="{{ chip.value }}" title="{% translate 'Remove filter' %}"><span class="first-upper d-inline-block">{{ chip.label }}</span><i class="fas fa-times small"></i></a>
-        {% endfor %}
-        <a class="btn btn-sm btn-link" href="{% url 'inventory_frontend:list' %}"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a>
+        {% include "partials/filter_chips.html" %}
         <div class="dropdown">
             <button class="btn btn-sm btn-link" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside"><i class="fas fa-bookmark me-2"></i>{% translate "Save these filters" %}</button>
             <form method="post" action="{% url 'inventory_frontend:saved_view_create' %}" class="dropdown-menu p-3" style="min-width: 16rem">

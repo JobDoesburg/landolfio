@@ -10,6 +10,7 @@ from inventory.models.asset_property import (
 )
 from inventory.models.remarks import Remark
 from inventory.services import change_status
+from inventory_frontend.filters import PUBLIC_PARAMETERS, RESERVED_PARAMETERS
 from inventory_frontend.forms import StatusChangeForm
 from inventory_frontend.models import SavedView
 from inventory_frontend.status_actions import get_all_options
@@ -461,3 +462,79 @@ class BulkUpdateTest(FrontendTestCase):
         self.assertContains(response, "data:image/svg+xml")
         self.client.post(self.url("labels"), {"asset_ids": f'["{self.first.pk}"]'})
         self.assertEqual(self.first.scantags.count(), 1)
+
+
+class CustomerFilterTest(FrontendTestCase):
+    def setUp(self):
+        super().setUp()
+        self.weight = self.create_property("Weight", AssetPropertyType.NUMBER)
+        for name, price, grams in (("V1", 1000, "58"), ("V2", 3000, "63")):
+            asset = self.create_asset(
+                name,
+                size=self.size,
+                listing_price=price,
+                location=self.cupboard if name == "V1" else self.attic,
+            )
+            AssetPropertyValue.objects.create(
+                asset=asset, property=self.weight, value=grams
+            )
+        self.create_asset("V3", status="issued_rent", listing_price=2000)
+        SavedView.objects.create(name="Secret view", querystring="status=sold")
+        self.client.post(self.url("customer_mode"))
+
+    def create_property(self, name, property_type):
+        prop = AssetProperty.objects.create(name=name, property_type=property_type)
+        prop.categories.add(self.violins)
+        return prop
+
+    def test_filters(self):
+        for params, names in (
+            ({"category": [self.violins.pk, self.cellos.pk]}, {"V1", "V2"}),
+            ({"category": self.cellos.pk}, set()),
+            ({"size": self.size.pk, "min_value": "2000"}, {"V2"}),
+            ({"max_value": "2000"}, {"V1"}),
+            ({"location": self.shop.pk}, {"V1"}),
+            ({"location": self.attic.pk}, {"V2"}),
+            ({"weight_min": "60"}, {"V2"}),
+            ({"weight_max": "60"}, {"V1"}),
+        ):
+            self.assertEqual(set(self.get_names(params)), names)
+        self.assertEqual(self.get_names({"sort": "-price"}), ["V2", "V1"])
+
+    def test_no_internal_filters(self):
+        page = self.client.get(self.url("list"))
+        for name in ("category", "size", "location", "min_value", "weight_min"):
+            self.assertContains(page, f'name="{name}"')
+        for text in (
+            'name="status"',
+            'name="collection"',
+            'name="holder"',
+            'name="warning"',
+            'name="min_months"',
+            "sort=location",
+            "Secret view",
+            "select-asset",
+        ):
+            self.assertNotContains(page, text)
+
+    def test_internal_parameters_are_ignored(self):
+        self.create_property("Status", AssetPropertyType.STRING)
+        self.create_property("Holder", AssetPropertyType.STRING)
+        for name in RESERVED_PARAMETERS - PUBLIC_PARAMETERS:
+            response = self.client.get(self.url("list"), {name: "1"})
+            self.assertEqual(response.context["filter"].params, {})
+        response = self.client.get(self.url("list"), {"sort": "location"})
+        self.assertEqual(response.context["filter"].sort, "")
+
+    def test_only_the_results_are_updated(self):
+        response = self.client.get(
+            self.url("list"),
+            {"max_value": "2000"},
+            headers={"HX-Request": "true", "HX-Target": "list-results"},
+        )
+        self.assertTemplateNotUsed(response, "app_base.html")
+        self.assertContains(response, 'class="customer-card"', count=1)
+        self.assertContains(response, "hx-swap-oob")
+        self.assertContains(response, "1 instrument")
+        self.assertNotContains(response, "eigendom")
+        self.assertNotContains(response, "Deze filters bewaren")

@@ -1,0 +1,4 @@
+{% load i18n %}
+<button class="btn btn-light d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#filters" aria-controls="filters">
+    <i class="fas fa-filter me-2"></i>{% translate "Filters" %}{% if filter.chips %} <span class="badge text-bg-secondary">{{ filter.chips|length }}</span>{% endif %}
+</button>

@@ -1,0 +1,25 @@
+{% load i18n %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    {% include "partials/filter_button.html" %}
+    <h1 class="h5 mb-0 me-auto col-12 col-sm-auto order-last order-sm-0">{% blocktranslate count count=paginator.count %}{{ count }} instrument{% plural %}{{ count }} instruments{% endblocktranslate %}</h1>
+    {% include "partials/sort_menu.html" %}
+</div>
+
+{% if filter.chips %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {% include "partials/filter_chips.html" %}
+    </div>
+{% endif %}
+
+{% if assets %}
+    <div class="customer-grid">
+        {% include "partials/list_items.html" %}
+    </div>
+    {% include "partials/to_top.html" %}
+{% else %}
+    <div class="panel text-center py-5">
+        <i class="fas fa-search fa-3x text-secondary mb-3"></i>
+        <p class="h5">{% translate "No instruments found" %}</p>
+        <a href="{% url 'inventory_frontend:list' %}" class="btn btn-light"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a>
+    </div>
+{% endif %}

@@ -1,0 +1,11 @@
+{% load i18n %}
+<div class="dropdown">
+    <button class="btn btn-light dropdown-toggle" type="button" data-bs-toggle="dropdown">
+        <i class="fas fa-arrow-down-wide-short me-2"></i><span class="d-md-none">{% translate "Sort" %}</span><span class="d-none d-md-inline">{% for key, label in filter.sort_options.items %}{% if key == filter.sort %}{{ label }}{% endif %}{% endfor %}{% if not filter.sort %}{% if filter.query %}{% translate "Best match" %}{% else %}{% translate "Newest first" %}{% endif %}{% endif %}</span>
+    </button>
+    <div class="dropdown-menu dropdown-menu-end">
+        {% for key, label in filter.sort_options.items %}
+            <a class="dropdown-item {% if key == filter.sort %}fw-bold{% endif %}" href="{% querystring sort=key page=None %}">{{ label }}</a>
+        {% endfor %}
+    </div>
+</div>

@@ -194,8 +194,13 @@
     margin-left: auto;
 }
 
-.filter-option.is-empty:not(:has(:checked)) {
+.filter-option:has(.is-empty):not(:has(:checked)) {
     opacity: 0.5;
+}
+
+[data-mode="customer"] .filter-option:has(.is-empty):not(:has(:checked)),
+[data-mode="customer"] .filter-group:has(.is-empty):not(:has(.filter-count:not(.is-empty), :checked)) {
+    display: none;
 }
 
 .chip {

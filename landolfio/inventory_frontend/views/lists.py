@@ -18,7 +18,7 @@ from inventory_frontend.context_processors import (
     CUSTOMER_MODE_COOKIE,
     is_customer_mode,
 )
-from inventory_frontend.filters import SORT_OPTIONS, AssetFilter
+from inventory_frontend.filters import AssetFilter
 from inventory_frontend.models import SavedView
 from inventory_frontend.queries import WARNINGS
 from inventory_frontend.search import explain_matches
@@ -36,16 +36,6 @@ LIST_VIEWS = ("grid", "table")
 PREFERENCES_KEY = "list_preferences"
 CLEAR_SELECTION_KEY = "clear_selection"
 
-CUSTOMER_PARAMETERS = (
-    "q",
-    "category",
-    "size",
-    "min_value",
-    "max_value",
-    "sort",
-    "page",
-)
-
 
 def get_preferences(request):
     stored = request.session.get(PREFERENCES_KEY, {})
@@ -58,13 +48,7 @@ def get_preferences(request):
 def get_asset_filter(request, params=None):
     """The filter for a list URL, limited to what customers may see and use."""
     params = request.GET if params is None else params
-    if not is_customer_mode(request):
-        return AssetFilter(params)
-    allowed = QueryDict(mutable=True)
-    for name in CUSTOMER_PARAMETERS:
-        if name in params:
-            allowed.setlist(name, params.getlist(name))
-    return AssetFilter(allowed, public=True)
+    return AssetFilter(params, public=is_customer_mode(request))
 
 
 def get_list_url(querystring=""):
@@ -125,10 +109,10 @@ class AssetListView(EndlessListMixin, LoginRequiredMixin, ListView):
     def get_template_names(self):
         if self.list_part:
             return ["partials/list_items.html"]
-        if is_customer_mode(self.request):
-            return ["customer_list.html"]
         if self.request.htmx and not self.request.htmx.history_restore_request:
             return ["partials/list_update.html"]
+        if is_customer_mode(self.request):
+            return ["customer_list.html"]
         return ["list.html"]
 
     def get_queryset(self):
@@ -159,7 +143,11 @@ class AssetListView(EndlessListMixin, LoginRequiredMixin, ListView):
 
         context["filter"] = asset_filter
         context["preferences"] = preferences
-        context["sort_options"] = SORT_OPTIONS
+        context["results_template"] = (
+            "partials/customer_results.html"
+            if asset_filter.public
+            else "partials/list_results.html"
+        )
         context["warning_options"] = WARNINGS
         context["visible_properties"] = [
             prop
@@ -167,9 +155,7 @@ class AssetListView(EndlessListMixin, LoginRequiredMixin, ListView):
             if prop.slug in preferences["columns"]
         ]
         context["saved_views"] = SavedView.objects.all()
-        context["as_table"] = preferences["view"] == "table" and not is_customer_mode(
-            self.request
-        )
+        context["as_table"] = preferences["view"] == "table" and not asset_filter.public
         if self.get_template_names() == ["list.html"]:
             context["bulk_action"] = get_bulk_action()
             context["locations"] = asset_filter.location_tree

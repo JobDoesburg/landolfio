@@ -1,0 +1,2 @@
+{% load l10n %}
+<span class="filter-count {% if not option.count %}is-empty{% endif %}" id="count-{{ facet.name }}-{{ option.value|unlocalize }}" {% if is_update %}hx-swap-oob="true"{% endif %}>{{ option.count }}</span>

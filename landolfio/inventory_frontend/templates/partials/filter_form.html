@@ -1,5 +1,5 @@
 {% load i18n l10n inventory_tags %}
-{% if saved_views %}
+{% if saved_views and not customer_mode %}
     <div class="pb-2">
         <div class="fw-semibold mb-1">{% translate "Saved views" %}</div>
         {% for view in saved_views %}
@@ -21,23 +21,23 @@
     <input type="hidden" name="sort" value="{{ filter.sort }}">
 
     {% for facet in filter.facets %}
-        <details class="filter-group" {% if facet.selected or facet.name == "category" or facet.name == "status" %}open{% endif %}>
+        <details class="filter-group" {% if facet.selected or facet.name == "category" or facet.name == "status" or customer_mode and facet.name == "size" %}open{% endif %}>
             <summary><span>{{ facet.label }}</span></summary>
             <div class="filter-options">
                 {% for option in facet.options %}
-                    <label class="filter-option {% if not option.count %}is-empty{% endif %}" {% if option.depth %}style="padding-left: {{ option.depth|add:option.depth }}rem"{% endif %}>
+                    <label class="filter-option" {% if option.depth %}style="padding-left: {{ option.depth|add:option.depth }}rem"{% endif %}>
                         <input class="form-check-input" type="checkbox" name="{{ facet.name }}" value="{{ option.value|unlocalize }}" {% if option.checked %}checked{% endif %}{% if option.is_group %} data-is-group{% elif option.group %} data-group="{{ option.group }}"{% endif %}>
                         {% if option.color %}<span class="status-dot" style="background-color: {{ option.color }}"></span>{% endif %}
                         <span class="first-upper d-inline-block">{{ option.label }}</span>
                         {% if option.collection %}{% ownership_icon option.collection %}{% endif %}
-                        <span class="filter-count" id="count-{{ facet.name }}-{{ option.value|unlocalize }}">{{ option.count }}</span>
+                        {% include "partials/filter_count.html" %}
                     </label>
                 {% endfor %}
             </div>
         </details>
     {% endfor %}
 
-    <details class="filter-group" {% if filter.min_value is not None or filter.max_value is not None %}open{% endif %}>
+    <details class="filter-group" {% if filter.min_value is not None or filter.max_value is not None or customer_mode %}open{% endif %}>
         <summary><span>{% translate "Price" %}</span></summary>
         <div class="input-group input-group-sm mt-2">
             <span class="input-group-text">€</span>
@@ -72,6 +72,7 @@
         </details>
     {% endfor %}
 
+    {% if not customer_mode %}
     <details class="filter-group" {% if filter.holder or filter.status_since_from or filter.status_since_to or filter.min_months %}open{% endif %}>
         <summary><span>{% translate "Renter and period" %}</span></summary>
         <div class="mt-2">
@@ -108,6 +109,7 @@
             {% endfor %}
         </div>
     </details>
+    {% endif %}
     <noscript><button type="submit" class="btn btn-primary w-100 mt-2"><i class="fas fa-filter me-2"></i>{% translate "Filter" %}</button></noscript>
 </form>
 <button type="button" class="btn btn-primary w-100 mt-2 d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#filters"><i class="fas fa-check me-2"></i>{% translate "Show results" %}</button>

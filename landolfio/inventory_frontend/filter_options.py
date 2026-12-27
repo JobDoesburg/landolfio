@@ -1,6 +1,6 @@
 """What can be chosen in the filters of the list, and what was chosen."""
 
-from django.utils.formats import date_format
+from django.utils.formats import date_format, number_format
 from django.utils.translation import gettext as _
 
 from inventory.models.asset_property import AssetPropertyType
@@ -10,21 +10,22 @@ from inventory_frontend.queries import WARNINGS, get_families
 
 
 def get_facets(asset_filter):
-    """All filter options, with how many assets each of them would give."""
+    """The filter options, with how many assets each of them would give."""
     categories = [category for family in get_families().values() for category in family]
+    category = _get_facet(
+        asset_filter, "category", _("Category"), categories, asset_filter.categories
+    )
+    size = _get_facet(
+        asset_filter, "size", _("Size"), Size.objects.all(), asset_filter.sizes
+    )
+    location = _get_location_facet(asset_filter)
+    if asset_filter.public:
+        return [category, size, location]
     return [
-        _get_facet(
-            asset_filter,
-            "category",
-            _("Category"),
-            categories,
-            asset_filter.categories,
-        ),
-        _get_facet(
-            asset_filter, "size", _("Size"), Size.objects.all(), asset_filter.sizes
-        ),
+        category,
+        size,
         _get_status_facet(asset_filter),
-        _get_location_facet(asset_filter),
+        location,
         _get_facet(
             asset_filter,
             "collection",
@@ -142,9 +143,11 @@ def _get_active(asset_filter):
 def _get_active_limits(asset_filter):
     """Yield the name and the label of the active filters that have only one value."""
     if asset_filter.min_value is not None:
-        yield "min_value", _("From €%(price)s") % {"price": asset_filter.min_value}
+        price = number_format(asset_filter.min_value, force_grouping=True)
+        yield "min_value", _("From €%(price)s") % {"price": price}
     if asset_filter.max_value is not None:
-        yield "max_value", _("Up to €%(price)s") % {"price": asset_filter.max_value}
+        price = number_format(asset_filter.max_value, force_grouping=True)
+        yield "max_value", _("Up to €%(price)s") % {"price": price}
     if asset_filter.holder:
         yield "holder", str(asset_filter.holder)
     if asset_filter.status_since_from:

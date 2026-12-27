@@ -410,16 +410,19 @@ msgstr "Alle"
 msgid "Maximum price"
 msgstr "Maximumprijs"
 
-#: inventory_frontend/templates/customer_list.html:25
-msgid "Sort by"
-msgstr "Sorteren op"
-
 #: inventory_frontend/templates/customer_list.html:34
 #: inventory_frontend/templates/partials/filter_form.html:111
 msgid "Filter"
 msgstr "Filteren"
 
-#: inventory_frontend/templates/customer_list.html:50
+#: inventory_frontend/templates/partials/customer_results.html
+#, python-format
+msgid "%(count)s instrument"
+msgid_plural "%(count)s instruments"
+msgstr[0] "%(count)s instrument"
+msgstr[1] "%(count)s instrumenten"
+
+#: inventory_frontend/templates/partials/customer_results.html
 msgid "No instruments found"
 msgstr "Geen instrumenten gevonden"
 

@@ -17,10 +17,10 @@
             </div>
         </aside>
         <div id="list-results" class="list-results" data-list data-request-error="{% translate 'Something went wrong, please try again.' %}">
-            {% include "partials/list_results.html" %}
+            {% include results_template %}
         </div>
     </div>
-    {% include "partials/selection_bar.html" %}
+    {% block selection_bar %}{% include "partials/selection_bar.html" %}{% endblock %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'inventory_frontend/filters.js' %}"></script>{% endblock %}

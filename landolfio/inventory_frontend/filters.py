@@ -21,6 +21,7 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import Cast, Length, Substr, Upper
+from django.http import QueryDict
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext_lazy
 
@@ -79,6 +80,19 @@ RESERVED_PARAMETERS = {
     "list",
 }
 
+PUBLIC_PARAMETERS = {
+    "q",
+    "category",
+    "size",
+    "location",
+    "min_value",
+    "max_value",
+    "sort",
+    "page",
+}
+
+PUBLIC_SORT_OPTIONS = ("-created", "price", "-price")
+
 NUMBER_REGEX = r"^-?[0-9]{1,11}(\.[0-9]+)?$"
 
 
@@ -91,11 +105,25 @@ def parse_decimal(value):
 
 
 class AssetFilter:
-    """Filters, sorts and counts assets based on the parameters of a list URL."""
+    """
+    Filters, sorts and counts assets based on the parameters of a list URL.
+
+    A public filter only finds what customers may see, and ignores internal filters.
+    """
 
     def __init__(self, params, public=False):
-        self.params = params
         self.public = public
+        self.params = self._get_public_params(params) if public else params
+
+    def _get_public_params(self, params):
+        names = set(PUBLIC_PARAMETERS)
+        for prop in self._properties:
+            names |= {prop.slug, f"{prop.slug}_min", f"{prop.slug}_max"}
+        allowed = QueryDict(mutable=True)
+        for name in params:
+            if name in names:
+                allowed.setlist(name, params.getlist(name))
+        return allowed
 
     def _values(self, name):
         return [value for value in self.params.getlist(name) if value.strip()]
@@ -175,10 +203,16 @@ class AssetFilter:
     def status_since_to(self):
         return self._date("status_since_to")
 
+    @property
+    def sort_options(self):
+        if self.public:
+            return {key: SORT_OPTIONS[key] for key in PUBLIC_SORT_OPTIONS}
+        return SORT_OPTIONS
+
     @cached_property
     def sort(self):
         sort = self.params.get("sort", "")
-        return sort if sort in SORT_OPTIONS else ""
+        return sort if sort in self.sort_options else ""
 
     @cached_property
     def location_tree(self):
@@ -206,16 +240,18 @@ class AssetFilter:
         return [status.slug for status in self.status_types if status.is_archived]
 
     @cached_property
+    def _properties(self):
+        properties = AssetProperty.objects.order_by("order", "name")
+        return [prop for prop in properties if prop.slug not in RESERVED_PARAMETERS]
+
+    @cached_property
     def properties(self):
-        properties = []
-        for prop in AssetProperty.objects.order_by("order", "name"):
-            if prop.slug in RESERVED_PARAMETERS:
-                continue
+        """The properties to filter on, with the values that were chosen."""
+        for prop in self._properties:
             prop.current_values = self._values(prop.slug)
             prop.current_min = parse_decimal(self.params.get(f"{prop.slug}_min"))
             prop.current_max = parse_decimal(self.params.get(f"{prop.slug}_max"))
-            properties.append(prop)
-        return properties
+        return self._properties
 
     def _property_conditions(self):
         for prop in self.properties:

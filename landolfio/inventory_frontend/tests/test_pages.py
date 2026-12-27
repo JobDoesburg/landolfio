@@ -469,8 +469,10 @@ class CustomerModeTest(FrontendTestCase):
         ):
             response = self.client.get(url)
             self.assertContains(response, "V1")
-            for text in ("1111", "1.111", "Cupboard", "Secret remark", "Moneybird"):
+            for text in ("1111", "1.111", "Secret remark", "Moneybird"):
                 self.assertNotContains(response, text)
+            if url != self.url("list"):
+                self.assertNotContains(response, "Cupboard")
 
     def test_only_available_assets(self):
         self.assertEqual(self.get_names(), ["V1"])
