@@ -1,5 +1,5 @@
 from django.contrib import admin, messages
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
@@ -19,7 +19,7 @@ def push_to_moneybird(admin_obj, request, queryset):
     errors = 0
     for obj in qs:
         try:
-            admin_obj.push_to_moneybird()
+            obj.push_to_moneybird()
         except Exception as e:
             admin_obj.message_user(
                 request,
@@ -77,7 +77,7 @@ class MoneybirdResourceModelAdminMixin:
         resource_type = self.moneybird_resource_type
         if resource_type and not resource_type.can_write:
             return False
-        return super().has_delete_permission(*args, **kwargs)
+        return super().has_add_permission(*args, **kwargs)
 
     def has_change_permission(self, *args, **kwargs):
         resource_type = self.moneybird_resource_type
@@ -94,8 +94,9 @@ class MoneybirdResourceModelAdminMixin:
         url = obj.moneybird_url
         if url is None:
             return None
-        return mark_safe(
-            f'<a class="button small" href="{url}" target="_blank" style="white-space: nowrap;">View on Moneybird</a>'
+        return format_html(
+            '<a class="button small" href="{}" target="_blank" style="white-space: nowrap;">View on Moneybird</a>',
+            url,
         )
 
     def save_related(self, request, form, formsets, change):

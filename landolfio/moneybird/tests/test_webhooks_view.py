@@ -49,3 +49,21 @@ class MoneybirdWebhooksViewsTest(TestCase):
             request = self._create_request("get", "/")
             webhook_receive(request)
             process_webhook_payload.assert_not_called()
+
+    @mock.patch("moneybird.webhooks.views.process_webhook_payload")
+    def test_moneybird_tries_again_after_an_error(self, process_webhook_payload):
+        request = self._create_request(
+            "post", "/", data={}, additional_headers={"Idempotency-Key": "failing"}
+        )
+        process_webhook_payload.side_effect = ValueError
+        with self.assertLogs("moneybird.webhooks.views", level="ERROR"):
+            self.assertEqual(webhook_receive(request).status_code, 500)
+        process_webhook_payload.side_effect = None
+        self.assertEqual(webhook_receive(request).status_code, 200)
+        self.assertEqual(process_webhook_payload.call_count, 2)
+
+    @mock.patch("moneybird.webhooks.views.process_webhook_payload")
+    def test_messages_without_a_key_are_all_processed(self, process_webhook_payload):
+        for _ in range(2):
+            webhook_receive(self._create_request("post", "/", data={}))
+        self.assertEqual(process_webhook_payload.call_count, 2)

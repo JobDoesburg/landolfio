@@ -4,6 +4,7 @@ from unittest import mock
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from accounting.models import Contact
 from inventory.models.asset import Asset
@@ -163,6 +164,35 @@ class HandOutTest(RentalTestCase):
         self.hand_out(numbers="V1")
         self.hand_out(numbers="V1")
         self.assertEqual(self.violin.status_changes.count(), 2)
+
+    def test_adding_a_note_can_be_undone(self):
+        self.hand_out(numbers="V1")
+        self.hand_out(numbers="V1", comments="Robert")
+        self.assertEqual(self.violin.status_changes.count(), 2)
+        self.assertEqual(self.violin.status_changes.last().comments, "Robert")
+        self.client.post(
+            self.url("hand_out"), {"action": "undo", "assets": [self.violin.pk]}
+        )
+        violin = Asset.objects.get(pk=self.violin.pk)
+        self.assertEqual(violin.current_status, "available")
+        self.assertEqual((violin.location, violin.location_nr), (self.shop, 3))
+
+    def test_undo_when_it_was_handed_out_before(self):
+        self.hand_out(numbers="V1")
+        self.violin.status_changes.update(created_at=timezone.now() - timedelta(days=1))
+        self.hand_out(numbers="V1", comments="Robert")
+        self.assertEqual(self.violin.status_changes.count(), 3)
+        response = self.client.post(
+            self.url("hand_out"),
+            {"action": "undo", "assets": [self.violin.pk]},
+            follow=True,
+        )
+        text = _("Undone. This was already handed out before: %(names)s")
+        self.assertEqual(
+            [str(message) for message in response.context["messages"]],
+            [text % {"names": "V1"}],
+        )
+        self.assertEqual(self.get_status(self.violin), "issued_unprocessed")
 
     def test_later_status_stays(self):
         self.violin.create_status_change(

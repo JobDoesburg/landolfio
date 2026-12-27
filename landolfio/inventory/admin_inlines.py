@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from inventory.models.attachment import Attachment
@@ -20,7 +20,7 @@ class AttachmentInlineAdmin(admin.StackedInline):
         # pylint: disable=no-self-use
         """Show a file as an image if it is one."""
         if is_an_image_path(obj.attachment.name):
-            return mark_safe(f'<img src="{obj.attachment.url}" height="600px"/>')
+            return format_html('<img src="{}" height="600px"/>', obj.attachment.url)
         return _("Not an image")
 
     show_image.short_description = _("Image")

@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth.mixins import PermissionRequiredMixin
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
@@ -141,7 +142,9 @@ class AssetUnlinkMoneybirdView(MoneybirdActionView):
         )
 
 
-class AssetDeleteMoneybirdView(MoneybirdActionView):
+class AssetDeleteMoneybirdView(PermissionRequiredMixin, MoneybirdActionView):
+    permission_required = "inventory.delete_asset"
+
     def perform(self, request, asset):
         try:
             asset.delete_from_moneybird()

@@ -1,4 +1,4 @@
-from django.db import IntegrityError, models
+from django.db import IntegrityError, models, transaction
 from django.db.models.utils import resolve_callables
 from django.utils.translation import gettext_lazy as _
 
@@ -103,24 +103,31 @@ class MoneybirdResourceModel(models.Model):
                 self.push_diff_to_moneybird()
 
         try:
-            return super().save(*args, **kwargs)
+            with transaction.atomic():
+                return super().save(*args, **kwargs)
         except IntegrityError:
-            try:
-                existing_obj = self.__class__.objects.get(
-                    moneybird_id=self.moneybird_id
-                )
-                existing_obj.delete(received_from_moneybird=True)
-                return super().save(*args, **kwargs)
-            except self.__class__.DoesNotExist:
-                try:
-                    existing_obj = self.__class__.__base__.objects.get(
-                        moneybird_id=self.moneybird_id
-                    )
-                    existing_obj.delete(received_from_moneybird=True)
-                except AttributeError:
-                    return
+            duplicate = self.get_duplicate()
+            if duplicate is None:
+                raise
+        with transaction.atomic():
+            if self._state.adding and isinstance(duplicate, self.__class__):
+                self.pk = duplicate.pk
+                kwargs["force_insert"] = False
+            else:
+                duplicate.delete(received_from_moneybird=True)
+            return super().save(*args, **kwargs)
 
-                return super().save(*args, **kwargs)
+    def get_duplicate(self):
+        """Another object for the same resource, maybe as another type of document."""
+        if self.moneybird_id is None:
+            return None
+        for model in (self.__class__, self.__class__.__base__):
+            if issubclass(model, MoneybirdResourceModel) and not model._meta.abstract:
+                duplicates = model.objects.filter(moneybird_id=self.moneybird_id)
+                duplicate = duplicates.exclude(pk=self.pk).first()
+                if duplicate is not None:
+                    return duplicate
+        return None
 
     def delete(
         self, delete_on_moneybird=False, received_from_moneybird=False, *args, **kwargs

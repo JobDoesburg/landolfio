@@ -1,12 +1,15 @@
 import collections
 import json
+import logging
 
-from django.db.transaction import non_atomic_requests
+from django.db.transaction import atomic, non_atomic_requests
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from moneybird.webhooks.processing import process_webhook_payload
+
+logger = logging.getLogger(__name__)
 
 WEBHOOK_CACHE_CAPACITY = 100
 
@@ -29,21 +32,27 @@ webhook_cache = WebhookCache()
 @require_POST
 @non_atomic_requests
 def webhook_receive(request):
-    import logging
+    """
+    Process a change that Moneybird tells us about.
 
-    logger = logging.getLogger(__name__)
-
+    Moneybird tries again later if we answer that something went wrong.
+    """
     idempotency_key = request.headers.get("Idempotency-Key")
-    if idempotency_key in webhook_cache:
+    if idempotency_key and idempotency_key in webhook_cache:
         return HttpResponse("Webhook already processed.", content_type="text/plain")
 
     payload = json.loads(request.body)
 
     try:
-        process_webhook_payload(payload)
-    except Exception as e:
-        logger.error(f"Error processing webhook: {e}", exc_info=True)
+        with atomic():
+            process_webhook_payload(payload)
+    except Exception:
+        logger.exception("Error processing webhook")
+        return HttpResponse(
+            "Webhook not processed.", content_type="text/plain", status=500
+        )
 
-    webhook_cache.add(idempotency_key)
+    if idempotency_key:
+        webhook_cache.add(idempotency_key)
 
     return HttpResponse("Webhook processed.", content_type="text/plain")

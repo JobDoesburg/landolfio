@@ -2239,6 +2239,11 @@ msgstr "Alles is verwerkt."
 msgid "Undone. This is no longer handed out: %(names)s"
 msgstr "Ongedaan gemaakt. Dit is niet meer meegegeven: %(names)s"
 
+#: inventory_frontend/views/rentals.py
+#, python-format
+msgid "Undone. This was already handed out before: %(names)s"
+msgstr "Ongedaan gemaakt. Dit was daarvoor al meegegeven: %(names)s"
+
 msgid "Date of the order"
 msgstr "Datum van de bestelling"
 

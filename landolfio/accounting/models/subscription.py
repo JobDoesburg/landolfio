@@ -5,7 +5,6 @@ from django.utils.translation import gettext_lazy as _
 from accounting.models.contact import Contact, ContactResourceType
 from moneybird import resources
 from moneybird.models import MoneybirdResourceModel
-from moneybird.resource_types import MoneybirdResourceId
 
 
 class Subscription(MoneybirdResourceModel):
@@ -34,11 +33,12 @@ class Subscription(MoneybirdResourceModel):
 
 class SubscriptionResourceType(resources.SubscriptionResourceType):
     model = Subscription
+    can_write = False
 
     @classmethod
     def get_model_kwargs(cls, resource_data):
         kwargs = super().get_model_kwargs(resource_data)
-        kwargs["reference"] = resource_data["reference"]
+        kwargs["reference"] = resource_data["reference"] or ""
         kwargs["start_date"] = (
             parse_date(resource_data["start_date"])
             if resource_data.get("start_date")
@@ -58,12 +58,3 @@ class SubscriptionResourceType(resources.SubscriptionResourceType):
             resource_data["contact_id"]
         )
         return kwargs
-
-    @classmethod
-    def serialize_for_moneybird(cls, instance):
-        data = super().serialize_for_moneybird(instance)
-        data["start_date"] = instance.start_date.isoformat()
-        data["contact"] = MoneybirdResourceId(instance.contact.moneybird_id)
-        if data.end_date:
-            data["start_date"] = instance.end_date.isoformat()
-        data["reference"] = instance.reference

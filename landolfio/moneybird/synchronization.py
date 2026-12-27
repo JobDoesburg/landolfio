@@ -123,8 +123,6 @@ class MoneybirdSync:
             logging.info(f"{resource_type.__name__} cannot be fully synchronized")
             return None
 
-        resource_type.get_queryset().filter(moneybird_id__isnull=True).delete()
-
         logging.info(f"Start fetching {resource_type.__name__} from Moneybird")
 
         if issubclass(resource_type, SynchronizableMoneybirdResourceType):
@@ -135,24 +133,24 @@ class MoneybirdSync:
         logging.info(f"Finished synchronizing {resource_type.__name__}")
 
     def push_unsynced(self, resource_type: MoneybirdResourceType):
-        """Push all unsynced moneybird resources."""
-        for resource in resource_type.get_queryset().filter(
-            _synced_with_moneybird=False
+        """
+        Push all unsynced moneybird resources.
+
+        What cannot be sent now stays unsynced, so it is sent the next time.
+        """
+        if not resource_type.can_write:
+            return
+        for resource in (
+            resource_type.get_queryset()
+            .filter(_synced_with_moneybird=False)
+            .exclude(moneybird_id=None, _delete_from_moneybird=True)
         ):
             try:
                 resource.push_to_moneybird()
-            except Exception as e:
-                logging.error(f"Failed to push {resource_type.__name__} {resource.id}")
-                logging.error(e)
-                try:
-                    resource.refresh_from_moneybird()
-                except Exception as e:
-                    logging.error(
-                        f"Failed to refresh {resource_type.__name__} {resource.id}"
-                    )
-                    logging.error(e)
-                    resource.delete(received_from_moneybird=True)
-                    continue
+            except Exception:
+                logging.exception(
+                    f"Failed to push {resource_type.__name__} {resource.pk}"
+                )
 
     def perform_sync(self, resource_types: list[MoneybirdResourceType]):
         """Perform a full sync of a list of resources."""

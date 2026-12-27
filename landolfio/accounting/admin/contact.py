@@ -1,5 +1,5 @@
 from django.contrib.admin import register
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact
@@ -121,10 +121,10 @@ class ContactAdmin(MoneybirdResourceModelAdmin):
 
     @staticmethod
     def _email(instance):
-        return mark_safe(f"<a href='mailto:{instance.email}'>{instance.email}</a>")
+        return format_html('<a href="mailto:{0}">{0}</a>', instance.email or "")
 
     @staticmethod
     def _sales_invoice_url(instance):
-        return mark_safe(
-            f"<a href='{instance.sales_invoices_url}' target='_blank'>{instance.sales_invoices_url}</a>"
+        return format_html(
+            '<a href="{0}" target="_blank">{0}</a>', instance.sales_invoices_url
         )

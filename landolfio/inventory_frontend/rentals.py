@@ -20,7 +20,7 @@ from inventory.models.asset import (
 from inventory.models.location import Location
 from inventory.models.status_change import StatusChange
 from inventory.numbers import find_assets_by_number, get_asset_numbers
-from inventory.services import change_status
+from inventory.services import change_status, lock_assets
 from inventory_frontend.filters import with_current_status
 from inventory_frontend.status_actions import ARCHIVED_STATES
 from new_rental_customers.models import NewRentalCustomer
@@ -91,9 +91,17 @@ def hand_out(assets, status_date, comments="", earlier=()):
     """
     locations = {}
     with transaction.atomic():
-        changes = list(get_undoable_changes([*earlier, *assets]).values())
+        lock_assets(assets)
+        undoable = get_undoable_changes([*earlier, *assets])
+        changes = list(undoable.values())
         for asset in assets:
-            if asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments:
+            if asset.pk in undoable and comments:
+                StatusChange.objects.filter(pk=undoable[asset.pk].pk).update(
+                    comments=comments
+                )
+            if asset.pk in undoable or (
+                asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments
+            ):
                 continue
             if asset.location_id:
                 locations[str(asset.pk)] = [asset.location_id, asset.location_nr]
@@ -155,7 +163,11 @@ def get_undoable_changes(assets):
 
 
 def undo_hand_out(assets, locations):
-    """Forget that these assets were handed out, and put them back where they were."""
+    """
+    Forget that these assets were handed out, and put them back where they were.
+
+    An asset that was already handed out to somebody before that, still is.
+    """
     undone = []
     with transaction.atomic():
         for pk, change in get_undoable_changes(assets).items():

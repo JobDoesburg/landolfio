@@ -41,7 +41,6 @@ urlpatterns = [
         name="passkey_login_complete",
     ),
     path("moneybird/", include("moneybird.webhooks.urls")),
-    path("api/accounting/", include("accounting.api.urls")),
     path(
         "fp/",
         include([p for p in filepond_urls.urlpatterns if p.name != "fetch"]),

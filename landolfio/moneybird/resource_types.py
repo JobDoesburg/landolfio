@@ -2,7 +2,6 @@ import logging
 from dataclasses import dataclass, field
 
 from django.core.exceptions import ObjectDoesNotExist
-from django.db import IntegrityError
 from django.utils.module_loading import import_string
 
 from moneybird.administration import Administration, get_moneybird_administration
@@ -91,7 +90,9 @@ class MoneybirdResourceType:
         return list(
             map(
                 MoneybirdResourceId,
-                cls.get_queryset().values_list("moneybird_id", flat=True),
+                cls.get_queryset()
+                .exclude(moneybird_id=None)
+                .values_list("moneybird_id", flat=True),
             )
         )
 
@@ -105,20 +106,7 @@ class MoneybirdResourceType:
 
     @classmethod
     def perform_save(cls, obj):
-        try:
-            obj.save(received_from_moneybird=True)
-        except IntegrityError as e:
-            try:
-                existing_obj = obj.__class__.objects.get(moneybird_id=obj.moneybird_id)
-                existing_obj.delete(received_from_moneybird=True)
-                obj.save(received_from_moneybird=True)
-            except cls.model.DoesNotExist:
-                # Apparently, the object exists with the wrong subtype
-                existing_obj = obj.__class__.__base__.objects.get(
-                    moneybird_id=obj.moneybird_id
-                )
-                existing_obj.delete(received_from_moneybird=True)
-                obj.save(received_from_moneybird=True)
+        obj.save(received_from_moneybird=True)
 
     @classmethod
     def update_resources(cls, diff: ResourceDiff):
@@ -212,7 +200,7 @@ class MoneybirdResourceType:
 
     @classmethod
     def queryset_delete(cls, queryset):
-        return queryset.update({"_delete_from_moneybird": True})
+        return queryset.update(_delete_from_moneybird=True)
 
     @classmethod
     def process_webhook_event(
@@ -371,7 +359,9 @@ class SynchronizableMoneybirdResourceType(MoneybirdResourceType):
                     MoneybirdResourceId(x[0]),
                     MoneybirdResourceVersion(x[1] or 0),
                 ),
-                cls.get_queryset().values_list("moneybird_id", "moneybird_version"),
+                cls.get_queryset()
+                .exclude(moneybird_id=None)
+                .values_list("moneybird_id", "moneybird_version"),
             )
         )
 

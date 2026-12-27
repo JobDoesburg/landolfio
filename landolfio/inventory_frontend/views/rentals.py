@@ -185,12 +185,18 @@ class HandOutView(StaffViewMixin, FormView):
     def undo(self, request):
         assets = get_assets(request.POST.getlist("assets"))
         undone = undo_hand_out(assets, request.session.get(LOCATIONS_KEY, {}))
-        if undone:
-            messages.success(
-                request,
-                _("Undone. This is no longer handed out: %(names)s")
-                % {"names": ", ".join(asset.name for asset in undone)},
-            )
+        for text, still_issued in (
+            (_("Undone. This is no longer handed out: %(names)s"), False),
+            (_("Undone. This was already handed out before: %(names)s"), True),
+        ):
+            names = [
+                asset.name
+                for asset in undone
+                if (asset.current_status == AssetStates.ISSUED_UNPROCESSED)
+                == still_issued
+            ]
+            if names:
+                messages.success(request, text % {"names": ", ".join(names)})
         return redirect("inventory_frontend:hand_out")
 
 

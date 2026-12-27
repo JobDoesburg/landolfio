@@ -215,6 +215,17 @@ def mark_as_changed(asset):
     Asset.objects.filter(pk=asset.pk).update(updated_at=timezone.now())
 
 
+def lock_assets(assets):
+    """Let others wait with these assets until the current transaction is done."""
+    pks = [asset.pk for asset in assets]
+    list(
+        Asset.objects.select_for_update()
+        .filter(pk__in=pks)
+        .order_by("pk")
+        .values_list("pk")
+    )
+
+
 def change_status(
     asset,
     new_status,

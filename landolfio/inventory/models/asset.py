@@ -4,7 +4,7 @@ from datetime import datetime
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import PROTECT, Count
 from django.urls import reverse
 from django.utils.html import format_html
@@ -565,8 +565,19 @@ class Asset(models.Model):
         return moneybird_data
 
     def create_on_moneybird(self):
-        """Create a new asset on Moneybird and store the returned asset ID."""
+        """
+        Create a new asset on Moneybird and store the returned asset ID.
 
+        Others have to wait, because it may only be created once.
+        """
+        with transaction.atomic():
+            linked = Asset.objects.select_for_update().filter(pk=self.pk)
+            self.moneybird_asset_id = linked.values_list(
+                "moneybird_asset_id", flat=True
+            ).get()
+            return self._create_on_moneybird()
+
+    def _create_on_moneybird(self):
         if not self.collection.commerce:
             raise ValueError(
                 gettext("Only assets in a commerce collection can be on Moneybird.")
