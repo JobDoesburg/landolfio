@@ -6,6 +6,7 @@ from django.views.generic import FormView, TemplateView
 
 from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.collection import Collection
+from inventory.models.location import get_location_tree
 from inventory.numbers import get_next_registration_number
 from inventory_frontend.forms import RegistrationForm
 from inventory_frontend.queries import with_current_status
@@ -25,12 +26,15 @@ class OthersView(StaffViewMixin, TemplateView):
         assets = (
             with_current_status(Asset.objects.defer("moneybird_data", "raw_data"))
             .filter(collection__in=collections)
-            .select_related("category", "collection", "size", "location")
+            .select_related("category", "collection", "size")
             .prefetch_related("attachments")
             .order_by("-created_at")
         )
+        locations = {location.pk: location for location in get_location_tree()}
         groups = {collection.pk: ([], []) for collection in collections}
         for asset in assets:
+            if asset.location_id:
+                asset.location = locations[asset.location_id]
             if asset.effective_status not in ARCHIVED_STATES:
                 is_here = asset.effective_status in STATES_WITH_LOCATION
                 groups[asset.collection_id][0 if is_here else 1].append(asset)

@@ -6,12 +6,13 @@
 {% block content %}
     <div class="mx-auto order-page">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <h1 class="h4 mb-0 me-auto">{% translate "Purchases" %}</h1>
-            <a class="btn btn-light" href="{% url 'inventory_frontend:purchase_delivery' %}"><i class="fas fa-box-open me-2"></i>{% translate "Something was delivered" %}</a>
-            <a class="btn btn-primary" href="{% url 'inventory_frontend:purchase_create' %}"><i class="fas fa-cart-plus me-2"></i>{% translate "New purchase" %}</a>
+            <h1 class="h4 mb-0 me-auto page-heading">{% translate "Purchases" %}</h1>
+            <a class="btn btn-light flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:purchase_delivery' %}"><i class="fas fa-box-open me-2"></i>{% translate "Something was delivered" %}</a>
+            <a class="btn btn-primary flex-fill flex-lg-grow-0" href="{% url 'inventory_frontend:purchase_create' %}"><i class="fas fa-cart-plus me-2"></i>{% translate "New purchase" %}</a>
         </div>
         {% include "partials/trial_banner.html" with feature="purchase" %}
-        {% translate "Search by supplier, number or description" as placeholder %}
+        {% translate "Search by supplier, number or description" as search_label %}
+        {% translate "Supplier or number" as placeholder %}
         {% include "partials/order_states.html" %}
         {% if purchases %}
             <div data-list>{% include "partials/purchase_items.html" %}</div>

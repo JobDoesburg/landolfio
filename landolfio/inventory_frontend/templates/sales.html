@@ -10,7 +10,8 @@
             <a class="btn btn-primary" href="{% url 'inventory_frontend:sale_create' %}"><i class="fas fa-tag me-2"></i>{% translate "New sale" %}</a>
         </div>
         {% include "partials/trial_banner.html" with feature="sale" %}
-        {% translate "Search by customer, number or description" as placeholder %}
+        {% translate "Search by customer, number or description" as search_label %}
+        {% translate "Customer or number" as placeholder %}
         {% include "partials/order_states.html" %}
         {% if sales %}
             <div data-list>{% include "partials/sale_items.html" %}</div>

@@ -62,13 +62,13 @@
                 </div>
             {% elif property.property_type == 'number' %}
                 <div class="input-group input-group-sm mt-2">
-                    <input type="number" class="form-control" name="{{ property.slug }}_min" step="any" value="{{ property.current_min|default_if_none:''|unlocalize }}" placeholder="{% translate 'Min' %}">
+                    <input type="number" class="form-control" name="{{ property.slug }}_min" aria-label="{{ property.name }}: {% translate 'Min' %}" step="any" value="{{ property.current_min|default_if_none:''|unlocalize }}" placeholder="{% translate 'Min' %}">
                     <span class="input-group-text">–</span>
-                    <input type="number" class="form-control" name="{{ property.slug }}_max" step="any" value="{{ property.current_max|default_if_none:''|unlocalize }}" placeholder="{% translate 'Max' %}">
+                    <input type="number" class="form-control" name="{{ property.slug }}_max" aria-label="{{ property.name }}: {% translate 'Max' %}" step="any" value="{{ property.current_max|default_if_none:''|unlocalize }}" placeholder="{% translate 'Max' %}">
                     {% if property.unit %}<span class="input-group-text">{{ property.unit }}</span>{% endif %}
                 </div>
             {% else %}
-                <input type="text" class="form-control form-control-sm mt-2" name="{{ property.slug }}" value="{{ property.current_values.0|default:'' }}" placeholder="{% translate 'Contains text...' %}">
+                <input type="text" class="form-control form-control-sm mt-2" name="{{ property.slug }}" aria-label="{{ property.name }}" value="{{ property.current_values.0|default:'' }}" placeholder="{% translate 'Contains text...' %}">
             {% endif %}
         </details>
     {% endfor %}
@@ -86,7 +86,7 @@
             <label class="form-label small mb-1" for="filter-since-from">{% translate "In current status since" %}</label>
             <div class="d-flex flex-column gap-1">
                 <div class="input-group input-group-sm"><span class="input-group-text">{% translate "From" %}</span><input type="date" class="form-control" id="filter-since-from" name="status_since_from" value="{{ filter.status_since_from|date:'Y-m-d' }}"></div>
-                <div class="input-group input-group-sm"><span class="input-group-text">{% translate "Until" %}</span><input type="date" class="form-control" name="status_since_to" value="{{ filter.status_since_to|date:'Y-m-d' }}"></div>
+                <div class="input-group input-group-sm"><span class="input-group-text">{% translate "Until" %}</span><input type="date" class="form-control" name="status_since_to" aria-label="{% translate 'In current status since' %}: {% translate 'Until' %}" value="{{ filter.status_since_to|date:'Y-m-d' }}"></div>
             </div>
         </div>
         <div class="mt-2">

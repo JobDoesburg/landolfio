@@ -77,11 +77,14 @@
     grid-column: 1 / span 7;
 }
 
-.order-line-price select {
+.order-line .form-select {
     background-position: right 0.5rem center;
-    flex: 0 0 6.25rem;
-    padding-left: 0.5rem;
+    padding-left: 0.6rem;
     padding-right: 1.6rem;
+}
+
+.order-line-price select {
+    flex: 0 0 6.25rem;
 }
 
 .order-line [hidden] {

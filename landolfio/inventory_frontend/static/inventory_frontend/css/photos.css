@@ -272,3 +272,10 @@
         display: none;
     }
 }
+
+@media (max-width: 575.98px) {
+    .photo-body .input-group-lg > .form-control {
+        padding-left: 0.75rem;
+        padding-right: 0.75rem;
+    }
+}

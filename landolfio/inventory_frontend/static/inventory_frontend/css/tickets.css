@@ -3,12 +3,6 @@
     max-width: 64rem;
 }
 
-@media (max-width: 991.98px) {
-    .ticket-heading {
-        flex: 1 0 100%;
-    }
-}
-
 .ticket-states {
     display: grid;
     gap: 0.5rem;

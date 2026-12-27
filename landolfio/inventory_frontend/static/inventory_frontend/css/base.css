@@ -252,3 +252,16 @@ body.app {
     display: flex;
     justify-content: center;
 }
+
+@media (max-width: 991.98px) {
+    .page-heading {
+        flex: 1 0 100%;
+    }
+
+    summary:where(:not(.btn)) {
+        margin-bottom: -0.6rem;
+        margin-top: -0.6rem;
+        padding-bottom: 0.6rem;
+        padding-top: 0.6rem;
+    }
+}

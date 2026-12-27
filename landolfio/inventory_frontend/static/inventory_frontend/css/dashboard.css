@@ -102,6 +102,12 @@
     margin-bottom: 0;
 }
 
+@media (max-width: 991.98px) {
+    .location-group:not([open]) > summary {
+        margin-bottom: -0.6rem;
+    }
+}
+
 .more-rows[open] > summary {
     display: none;
 }

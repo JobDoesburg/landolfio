@@ -4,6 +4,7 @@ from django.shortcuts import redirect
 from django.utils.translation import gettext as _
 
 from inventory_frontend.context_processors import is_customer_mode
+from inventory_frontend.names import join_names
 
 
 class StaffViewMixin(LoginRequiredMixin):
@@ -27,5 +28,5 @@ def warn_about_later_status(request, assets):
             "Added to the history, but the current status stays the same because there "
             "is a status change with a later date: %(names)s"
         )
-        % {"names": ", ".join(asset.name for asset in assets)},
+        % {"names": join_names([asset.name for asset in assets])},
     )

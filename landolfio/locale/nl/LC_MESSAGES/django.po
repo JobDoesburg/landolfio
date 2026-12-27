@@ -3416,3 +3416,21 @@ msgstr "De kosten van de douane staan op een eigen factuur en horen bij dezelfde
 
 msgid "The costs of the customs are part of these amounts."
 msgstr "De kosten van de douane zitten in deze bedragen."
+
+msgid "Supplier or number"
+msgstr "Leverancier of nummer"
+
+msgid "Customer or number"
+msgstr "Klant of nummer"
+
+msgid "Name or instrument"
+msgstr "Naam of instrument"
+
+msgid "Number, owner or description"
+msgstr "Nummer, eigenaar of omschrijving"
+
+#, python-format
+msgid "%(names)s and %(count)s other"
+msgid_plural "%(names)s and %(count)s others"
+msgstr[0] "%(names)s en nog %(count)s andere"
+msgstr[1] "%(names)s en nog %(count)s andere"

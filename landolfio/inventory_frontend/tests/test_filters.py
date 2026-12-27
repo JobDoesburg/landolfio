@@ -318,6 +318,16 @@ class BulkUpdateTest(FrontendTestCase):
             self.assertEqual(asset.current_status, "maintenance_in_house")
             self.assertEqual(asset.location, self.cupboard)
 
+    def test_many_skipped_assets_are_not_all_named(self):
+        rented = [
+            self.create_asset(f"R{number}", status="issued_rent")
+            for number in range(12)
+        ]
+        response = self.post(rented, action="location", location=self.attic.pk)
+        message = str(list(response.context["messages"])[0])
+        self.assertEqual(message.count("R"), 10)
+        self.assertTrue(message.endswith("en nog 2 andere"), message)
+
     def test_location_skips_assets_that_cannot_have_one(self):
         response = self.post(
             [self.first, self.rented], action="location", location=self.attic.pk

@@ -67,7 +67,7 @@
         <a href="{% url 'inventory_frontend:list' %}" class="btn btn-light"><i class="fas fa-times me-2"></i>{% translate "Clear all filters" %}</a>
     </div>
 {% else %}
-    <button type="button" class="btn btn-link btn-sm p-0 mb-2" data-select-all="{% url 'inventory_frontend:list_selection' %}?{{ list_query }}"><i class="fas fa-check-square me-1"></i>{% blocktranslate with count=paginator.count %}Select all {{ count }}{% endblocktranslate %}</button>
+    <button type="button" class="btn btn-link btn-sm px-0 py-2" data-select-all="{% url 'inventory_frontend:list_selection' %}?{{ list_query }}"><i class="fas fa-check-square me-1"></i>{% blocktranslate with count=paginator.count %}Select all {{ count }}{% endblocktranslate %}</button>
     {% if as_table %}
         {% include "partials/asset_table.html" %}
     {% else %}

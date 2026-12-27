@@ -16,6 +16,7 @@ from inventory.numbers import (
 )
 from inventory.services import change_status, review_photos
 from inventory_frontend.forms.fields import HTML5DateInput, LocationChoiceField
+from inventory_frontend.names import join_names
 
 
 class UniqueNumberMixin:
@@ -242,7 +243,7 @@ class StatusChangeForm(forms.Form):
                 self.add_error(
                     "location",
                     _("The current status does not allow a location: %(names)s")
-                    % {"names": ", ".join(names)},
+                    % {"names": join_names(names)},
                 )
 
     def apply(self, asset):

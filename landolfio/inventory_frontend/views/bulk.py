@@ -15,6 +15,7 @@ from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.location import Location
 from inventory_frontend.filters import parse_decimal
 from inventory_frontend.forms import StatusChangeForm
+from inventory_frontend.names import join_names
 from inventory_frontend.views.lists import (
     CLEAR_SELECTION_KEY,
     get_list_url,
@@ -122,7 +123,7 @@ class BulkUpdateView(StaffViewMixin, View):
             messages.warning(
                 request,
                 _("Skipped because their status does not allow a location: %(names)s")
-                % {"names": ", ".join(skipped)},
+                % {"names": join_names(skipped)},
             )
         return len(assets) - len(skipped)
 
@@ -151,7 +152,7 @@ class BulkUpdateView(StaffViewMixin, View):
             messages.warning(
                 request,
                 _("Skipped because they have no price: %(names)s")
-                % {"names": ", ".join(skipped)},
+                % {"names": join_names(skipped)},
             )
         return len(assets) - len(skipped)
 
