@@ -1,4 +1,6 @@
-from datetime import date, timedelta
+"""The filters of the list, read from the parameters of its URL."""
+
+from datetime import date
 from decimal import Decimal, InvalidOperation
 from functools import cached_property
 
@@ -18,44 +20,28 @@ from django.db.models import (
     Value,
     When,
 )
-from django.db.models.functions import Cast, Coalesce, Length, Substr, Upper
+from django.db.models.functions import Cast, Length, Substr, Upper
 from django.utils.dateparse import parse_date
-from django.utils.formats import date_format
-from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from accounting.models.contact import Contact
-from inventory.models.asset import (
-    DISPOSAL_BY_STATUS,
-    ISSUED_STATES,
-    STATES_WITH_LOCATION,
-    Asset,
-    AssetStates,
-)
-from inventory.models.asset_on_document_line import AssetSubscription
+from inventory.models.asset import Asset, AssetStates
 from inventory.models.asset_property import (
     AssetProperty,
     AssetPropertyType,
     AssetPropertyValue,
 )
-from inventory.models.attachment import IMAGE_EXTENSIONS, Attachment
-from inventory.models.category import Category, Size
-from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
-from inventory.models.status_change import StatusChange
 from inventory.models.status_type import StatusType
 from inventory.numbers import shorten_registration
+from inventory_frontend.filter_options import get_chips, get_facets
+from inventory_frontend.queries import (
+    WARNINGS,
+    warning_condition,
+    with_current_status,
+    with_holder,
+)
 from inventory_frontend.search import order_by_best_match, search_assets
-
-WARNINGS = {
-    "status_mismatch": gettext_lazy("Status mismatch"),
-    "non_commerce_linked": gettext_lazy("Non-commerce in Moneybird"),
-    "missing_sources": gettext_lazy("Missing sources"),
-    "no_photos": gettext_lazy("No photos"),
-    "new_photos": gettext_lazy("New photos needed"),
-    "no_price": gettext_lazy("No price"),
-    "no_location": gettext_lazy("No location"),
-}
 
 SORT_OPTIONS = {
     "-created": gettext_lazy("Newest first"),
@@ -93,147 +79,7 @@ RESERVED_PARAMETERS = {
     "list",
 }
 
-MAX_DAYS_SUBSCRIPTION_STARTS_EARLY = 31
-
 NUMBER_REGEX = r"^-?[0-9]{1,11}(\.[0-9]+)?$"
-
-
-def with_current_status(queryset):
-    """Annotate assets with their current status, its date and its contact."""
-    latest = StatusChange.objects.filter(
-        asset=OuterRef("pk"), new_status__isnull=False
-    ).order_by("-status_date", "-created_at")
-    queryset = queryset.annotate(
-        latest_status_from_changes=Subquery(latest.values("new_status")[:1]),
-        status_since=Subquery(latest.values("status_date")[:1]),
-        latest_contact_id=Subquery(latest.values("contact")[:1]),
-    )
-    return queryset.annotate(
-        effective_status=Coalesce("latest_status_from_changes", "local_status")
-    )
-
-
-def with_holder(queryset):
-    """
-    Annotate assets that are handed out with the customer who has them now.
-
-    That is the customer of the last status change, or else of the subscription on
-    Moneybird. Subscriptions often have no end date, so one that started long before the
-    asset was handed out is of somebody who had it earlier.
-    """
-    handed_out_on = Coalesce(OuterRef("status_since"), Value(date(2000, 1, 1)))
-    subscriptions = AssetSubscription.objects.filter(
-        Q(subscription__end_date=None) | Q(subscription__end_date__gte=date.today()),
-        asset=OuterRef("pk"),
-        subscription__start_date__gte=handed_out_on
-        - timedelta(days=MAX_DAYS_SUBSCRIPTION_STARTS_EARLY),
-    ).order_by("-subscription__start_date", "-pk")
-    return with_current_status(queryset).annotate(
-        holder_id=Case(
-            When(
-                effective_status__in=ISSUED_STATES,
-                then=Coalesce(
-                    "latest_contact_id",
-                    Subquery(subscriptions.values("subscription__contact")[:1]),
-                ),
-            )
-        )
-    )
-
-
-def get_families():
-    """
-    The categories, with the bows directly after the instruments they belong to.
-
-    The name of an instrument is also the name of the family, such as cello for the
-    categories cello and cellostok.
-    """
-    families = {}
-    for category in Category.objects.all():
-        family = category.name_singular.lower().removesuffix(BOW_SUFFIX)
-        families.setdefault(family, []).append(category)
-    for family, categories in families.items():
-        categories.sort(key=lambda category: category.name_singular.lower() != family)
-    return families
-
-
-def count_by_category(assets):
-    """
-    The categories and sizes of these assets, with how many there are of each.
-
-    Categories of the same family follow each other.
-    """
-    counts = {}
-    for category, size, count in (
-        assets.order_by()
-        .values("category", "size")
-        .annotate(asset_count=Count("pk"))
-        .values_list("category", "size", "asset_count")
-    ):
-        counts.setdefault(category, {})[size] = count
-    sizes = list(Size.objects.all())
-    return [
-        {
-            "category": category,
-            "family": family,
-            "count": sum(counts[category.pk].values()),
-            "sizes": [
-                {"size": size, "count": counts[category.pk][size.pk]}
-                for size in sizes
-                if size.pk in counts[category.pk]
-            ],
-        }
-        for family, categories in get_families().items()
-        for category in categories
-        if category.pk in counts
-    ]
-
-
-BOW_SUFFIX = "stok"
-
-
-def get_photos(**kwargs):
-    """The attachments that are images, instead of for example a PDF."""
-    condition = Q()
-    for extension in IMAGE_EXTENSIONS:
-        condition |= Q(attachment__iendswith=extension)
-    return Attachment.objects.filter(condition, **kwargs)
-
-
-def warning_condition(warning):
-    """Return the condition for a warning, for assets with their current status."""
-    if warning == "status_mismatch":
-        is_active = Q(disposal__isnull=True) | Q(disposal="")
-        agrees = is_active & ~Q(effective_status__in=list(DISPOSAL_BY_STATUS))
-        for status, reason in DISPOSAL_BY_STATUS.items():
-            agrees |= Q(effective_status=status, disposal=reason)
-        return Q(moneybird_asset_id__isnull=False) & ~agrees
-    if warning == "non_commerce_linked":
-        return Q(
-            collection__commerce=False,
-            moneybird_asset_id__isnull=False,
-            disposal__isnull=True,
-        )
-    if warning == "missing_sources":
-        return Q(moneybird_asset_id__isnull=False) & (
-            Q(moneybird_data__isnull=True)
-            | ~Q(moneybird_data__has_key="sources")
-            | Q(moneybird_data__sources=[])
-            | Q(moneybird_data__sources=None)
-        )
-    if warning == "no_photos":
-        return ~Q(pk__in=get_photos().values("asset"))
-    if warning == "new_photos":
-        return Q(new_photos_needed_since__isnull=False) & ~Exists(
-            get_photos(
-                asset=OuterRef("pk"), created_at__gt=OuterRef("new_photos_needed_since")
-            )
-        )
-    if warning == "no_price":
-        return Q(listing_price__isnull=True) | Q(listing_price=0)
-    if warning == "no_location":
-        return Q(location__isnull=True, effective_status__in=STATES_WITH_LOCATION)
-    return Q()
 
 
 def parse_decimal(value):
@@ -500,7 +346,8 @@ class AssetFilter:
     def pks(self):
         return list(self.assets().values_list("pk", flat=True))
 
-    def _counts(self, facet, field):
+    def count(self, facet, field):
+        """How many assets there are for every value, ignoring the filters of a facet."""
         matching = self.filter(without=facet).order_by().values("pk")
         assets = with_current_status(Asset.objects.filter(pk__in=matching))
         return dict(
@@ -511,180 +358,15 @@ class AssetFilter:
         )
 
     @cached_property
-    def facets(self):
-        """All filter options, with how many assets each of them would give."""
-        options = []
-
-        def simple(name, label, objects, selected):
-            counts = self._counts(name, name)
-            options.append(
-                {
-                    "name": name,
-                    "label": label,
-                    "selected": len(selected),
-                    "options": [
-                        {
-                            "value": obj.pk,
-                            "label": str(obj),
-                            "count": counts.get(obj.pk, 0),
-                            "checked": obj.pk in selected,
-                            "collection": obj if name == "collection" else None,
-                        }
-                        for obj in objects
-                    ],
-                }
-            )
-
-        simple(
-            "category",
-            _("Category"),
-            [category for family in get_families().values() for category in family],
-            self.categories,
-        )
-        simple("size", _("Size"), Size.objects.all(), self.sizes)
-
-        status_counts = self._counts("status", "effective_status")
-        options.append(
-            {
-                "name": "status",
-                "label": _("Status"),
-                "selected": len(self.statuses),
-                "options": [
-                    {
-                        "value": status.slug,
-                        "label": status.label,
-                        "count": status_counts.get(status.slug, 0),
-                        "checked": status.slug in self.statuses,
-                        "color": status.background_color,
-                        "archived": status.is_archived,
-                    }
-                    for status in self.status_types
-                ],
-            }
-        )
-
-        location_counts = self._counts("location", "location")
-        options.append(
-            {
-                "name": "location",
-                "label": _("Location"),
-                "selected": len(self.locations),
-                "options": [
-                    {
-                        "value": location.pk,
-                        "label": location.name,
-                        "count": sum(
-                            location_counts.get(pk, 0) for pk in location.descendant_ids
-                        ),
-                        "checked": location.pk in self.locations,
-                        "depth": location.depth,
-                    }
-                    for location in self.location_tree
-                ],
-            }
-        )
-
-        simple(
-            "collection", _("Collection"), Collection.objects.all(), self.collections
-        )
-        return options
-
-    @cached_property
     def price_range(self):
         return self.filter(without="price").aggregate(
             min=Min("listing_price"), max=Max("listing_price")
         )
 
     @cached_property
+    def facets(self):
+        return get_facets(self)
+
+    @cached_property
     def chips(self):
-        """The active filters, as labels that can be removed one by one."""
-        chips = []
-
-        def add(name, value, label):
-            params = self.params.copy()
-            params.pop("page", None)
-            values = [v for v in params.getlist(name) if v != str(value)]
-            params.setlist(name, values)
-            if not values:
-                del params[name]
-            chips.append(
-                {
-                    "name": name,
-                    "value": str(value),
-                    "label": label,
-                    "querystring": params.urlencode(),
-                }
-            )
-
-        if self.query:
-            add("q", self.params.get("q"), f"“{self.query}”")
-        for facet in self.facets:
-            for option in facet["options"]:
-                if option["checked"]:
-                    add(facet["name"], option["value"], option["label"])
-        for warning in self.warnings:
-            add("warning", warning, str(WARNINGS[warning]))
-        if self.min_value is not None:
-            add(
-                "min_value",
-                self.params["min_value"],
-                _("From €%(price)s") % {"price": self.min_value},
-            )
-        if self.max_value is not None:
-            add(
-                "max_value",
-                self.params["max_value"],
-                _("Up to €%(price)s") % {"price": self.max_value},
-            )
-        if self.holder:
-            add("holder", self.params["holder"], str(self.holder))
-        if self.status_since_from:
-            add(
-                "status_since_from",
-                self.params["status_since_from"],
-                _("Status since %(date)s or later")
-                % {"date": date_format(self.status_since_from, "d-m-Y")},
-            )
-        if self.status_since_to:
-            add(
-                "status_since_to",
-                self.params["status_since_to"],
-                _("Status since %(date)s or earlier")
-                % {"date": date_format(self.status_since_to, "d-m-Y")},
-            )
-        if self.min_months:
-            add(
-                "min_months",
-                self.params["min_months"],
-                _("Owned for %(months)s months or longer")
-                % {"months": self.min_months},
-            )
-        for prop in self.properties:
-            unit = f" {prop.unit}" if prop.unit else ""
-            if prop.property_type == AssetPropertyType.NUMBER:
-                if prop.current_min is not None:
-                    name = f"{prop.slug}_min"
-                    label = f"{prop.name} ≥ {prop.current_min}{unit}"
-                    add(name, self.params[name], label)
-                if prop.current_max is not None:
-                    name = f"{prop.slug}_max"
-                    label = f"{prop.name} ≤ {prop.current_max}{unit}"
-                    add(name, self.params[name], label)
-            else:
-                for value in prop.current_values:
-                    add(prop.slug, value, f"{prop.name}: {value}")
-        return chips
-
-
-def count_warnings():
-    """Count how many assets have each of the warnings."""
-    archived = StatusType.objects.filter(is_archived=True).values("slug")
-    assets = with_current_status(Asset.objects.all())
-    active = assets.exclude(effective_status__in=archived)
-    counts = []
-    for slug, label in WARNINGS.items():
-        candidates = assets if slug == "status_mismatch" else active
-        count = candidates.filter(warning_condition(slug)).count()
-        if count:
-            counts.append({"slug": slug, "label": label, "count": count})
-    return counts
+        return get_chips(self)

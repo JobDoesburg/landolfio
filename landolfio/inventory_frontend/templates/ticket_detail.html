@@ -53,7 +53,7 @@
                     {% if mandate_url %}
                         <div class="alert alert-success mt-3 mb-0">
                             <label class="form-label" for="mandate-url">{% translate "Send this link to the customer. They approve the direct debit through their own bank." %}</label>
-                            <input type="text" class="form-control mb-2" id="mandate-url" value="{{ mandate_url }}" readonly data-select-all>
+                            <input type="text" class="form-control mb-2" id="mandate-url" value="{{ mandate_url }}" readonly data-select-text>
                             <a class="btn btn-light" href="{{ mandate_url }}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-2"></i>{% translate "Open the link" %}</a>
                         </div>
                     {% elif ticket.wants_sepa_mandate and ticket.contact.moneybird_id and not ticket.contact.sepa_active and not ticket.closed %}

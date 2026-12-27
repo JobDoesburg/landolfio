@@ -8,7 +8,7 @@ from inventory.models.asset import Asset, AssetStates
 from inventory.models.purchase import Purchase, PurchaseItem
 from inventory.models.status_change import StatusChange
 from inventory.purchasing import update_purchase_values
-from inventory_frontend.filters import with_current_status
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.status_actions import ARCHIVED_STATES
 
 EXPECTED_STATES = (

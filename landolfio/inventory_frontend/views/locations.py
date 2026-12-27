@@ -15,7 +15,7 @@ from inventory.models.location import get_location_tree
 from inventory.models.location_check import LocationCheck
 from inventory.models.status_type import get_status_labels
 from inventory.numbers import find_asset_by_number
-from inventory_frontend.filters import with_current_status
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.mixins import StaffViewMixin
 from scantags.models import ScanTag

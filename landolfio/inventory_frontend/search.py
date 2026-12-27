@@ -143,35 +143,47 @@ def _snippet(text, words):
 
 def _get_match_texts(asset):
     """Yield everything internal that can match: an icon, a label and the text."""
-    changes = asset.status_changes.all()
-    renters = [link.subscription.contact for link in asset.asset_subscriptions.all()]
-    contacts = [change.contact for change in reversed(changes)] + renters
-    for contact in contacts:
-        if contact and contact.pk == asset.holder_id:
-            yield "fa-user", "", _contact_text(contact)
+    holder, others = _split_contacts(asset)
+    if holder:
+        yield "fa-user", "", _contact_text(holder)
     if asset.location:
         yield "fa-location-dot", "", str(asset.location)
     if asset.owner_name:
         yield "fa-user", _("Owner"), asset.owner_name
-    is_unsure = asset.current_status in ISSUED_STATES and not asset.holder_id
-    for contact in contacts:
-        if contact and contact.pk != asset.holder_id:
-            if is_unsure and contact in renters:
-                yield "fa-file-contract", _("Subscription"), _contact_text(contact)
-            else:
-                yield "fa-clock-rotate-left", _("Previously"), _contact_text(contact)
-    for ticket in asset.tickets.all():
+    for contact, icon, label in others:
+        yield icon, label, _contact_text(contact)
+    tickets = asset.tickets.all()
+    for ticket in tickets:
         if ticket.contact:
             yield "fa-ticket", "", _contact_text(ticket.contact)
     for item in asset.property_values.all():
         yield "fa-tag", item.property.name, item.value
-    yield "fa-comment", "", asset.description or ""
-    for remark in asset.remarks.all():
-        yield "fa-comment", "", remark.remark
-    for change in changes:
-        yield "fa-comment", "", change.comments
-    for ticket in asset.tickets.all():
+    comments = [
+        asset.description,
+        *(remark.remark for remark in asset.remarks.all()),
+        *(change.comments for change in asset.status_changes.all()),
+    ]
+    for comment in comments:
+        yield "fa-comment", "", comment or ""
+    for ticket in tickets:
         yield "fa-ticket", "", ticket.description or ""
+
+
+def _split_contacts(asset):
+    """The customer who has the asset now, and the others with an icon and a label."""
+    renters = [link.subscription.contact for link in asset.asset_subscriptions.all()]
+    changes = reversed(asset.status_changes.all())
+    contacts = [c for c in [change.contact for change in changes] + renters if c]
+    is_unsure = asset.current_status in ISSUED_STATES and not asset.holder_id
+    subscription = ("fa-file-contract", _("Subscription"))
+    earlier = ("fa-clock-rotate-left", _("Previously"))
+    holder = next((c for c in contacts if c.pk == asset.holder_id), None)
+    others = [
+        (contact, *(subscription if is_unsure and contact in renters else earlier))
+        for contact in contacts
+        if contact.pk != asset.holder_id
+    ]
+    return holder, others
 
 
 def _contact_text(contact):

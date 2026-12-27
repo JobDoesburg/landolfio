@@ -57,6 +57,10 @@ jobs:
           POSTGRES_PASSWORD: postgres
         run: uv run python manage.py test --parallel
 
+      - name: "Run tests of the scripts"
+        working-directory: landolfio
+        run: node --test inventory_frontend/tests/js/*.test.js
+
       - name: "Check for missing migrations"
         working-directory: landolfio
         env:

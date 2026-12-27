@@ -6,7 +6,7 @@ from inventory.models.category import Category, Size
 from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_labels
 from inventory.numbers import shorten_registration
-from inventory_frontend.filters import count_by_category, with_current_status
+from inventory_frontend.queries import count_by_category, with_current_status
 from inventory_frontend.search import join_number
 from inventory_frontend.views.mixins import StaffViewMixin, is_partial
 

@@ -7,17 +7,13 @@ from django.db import models
 from django.db.models import Max, Min
 from django.db.models.fields import DecimalField, FloatField
 from django.forms import CheckboxSelectMultiple
-from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django_admin_multi_select_filter.filters import (
     MultiSelectFieldListFilter,
     MultiSelectRelatedFieldListFilter,
 )
-from queryable_properties.admin import (
-    QueryablePropertiesAdmin,
-    QueryablePropertiesAdminMixin,
-)
+from queryable_properties.admin import QueryablePropertiesAdminMixin
 
 from inventory.admin_inlines import (
     AttachmentInlineAdmin,

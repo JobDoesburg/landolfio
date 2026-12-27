@@ -1,5 +1,5 @@
 {% extends "app_base.html" %}
-{% load i18n l10n inventory_tags %}
+{% load i18n l10n static inventory_tags %}
 
 {% block title %}{{ asset.name }} · {% endblock %}
 
@@ -177,4 +177,5 @@
 {% block scripts %}
     <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0.36/dist/fancybox/fancybox.umd.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+    <script src="{% static 'inventory_frontend/gallery.js' %}"></script>
 {% endblock %}

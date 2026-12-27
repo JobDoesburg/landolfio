@@ -18,7 +18,7 @@
     {% block extrahead %}{% endblock %}
 </head>
 {% url 'inventory_frontend:list' as list_url %}
-<body class="app"
+<body class="app" data-mode="{% if customer_mode %}customer{% else %}staff{% endif %}"
       hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
       data-asset-autocomplete-url="{% url 'inventory_frontend:autocomplete' %}"
       data-contact-autocomplete-url="{% url 'inventory_frontend:contact_autocomplete' %}"
@@ -104,6 +104,9 @@
         <script src="{% static 'inventory_frontend/upload-queue.js' %}"></script>
         <script src="{% static 'inventory_frontend/uploads.js' %}"></script>
     {% endif %}
+    <script src="{% static 'inventory_frontend/common.js' %}"></script>
+    <script src="{% static 'inventory_frontend/autocomplete.js' %}"></script>
+    <script src="{% static 'inventory_frontend/list.js' %}"></script>
     {% block scripts %}{% endblock %}
     <script src="{% static 'inventory_frontend/app.js' %}"></script>
 </body>

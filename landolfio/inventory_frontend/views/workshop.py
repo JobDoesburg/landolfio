@@ -13,7 +13,7 @@ from inventory.models.location import get_location_tree
 from inventory.models.status_change import StatusChange
 from inventory.models.status_type import get_status_labels
 from inventory.services import change_status
-from inventory_frontend.filters import with_current_status
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.status_actions import MAINTENANCE_STATES
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
 

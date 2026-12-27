@@ -25,12 +25,9 @@ from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
 from inventory_frontend.context_processors import is_customer_mode
-from inventory_frontend.filters import (
-    parse_decimal,
-    warning_condition,
-    with_holder,
-)
+from inventory_frontend.filters import parse_decimal
 from inventory_frontend.forms import AssetForm, StatusChangeForm
+from inventory_frontend.queries import warning_condition, with_holder
 from inventory_frontend.status_actions import ARCHIVED_STATES, get_quick_actions
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.lists import (

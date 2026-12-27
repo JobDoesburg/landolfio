@@ -14,12 +14,12 @@ from django.views.generic import DetailView, FormView, ListView
 
 from inventory.models.asset import Asset, AssetStates
 from inventory.numbers import shorten_registration
-from inventory_frontend.filters import with_current_status
 from inventory_frontend.forms import (
     NewCustomerTicketForm,
     NewRentalCustomerTicketForm,
     TicketForm,
 )
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.lists import EndlessListMixin
 from inventory_frontend.views.mixins import StaffViewMixin

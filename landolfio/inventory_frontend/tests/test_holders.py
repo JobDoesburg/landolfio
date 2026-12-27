@@ -3,7 +3,7 @@ from datetime import date, timedelta
 from accounting.models import Subscription
 from accounting.models.contact import Contact
 from inventory.models.status_change import StatusChange
-from inventory_frontend.filters import with_holder
+from inventory_frontend.queries import with_holder
 from inventory_frontend.tests.base import FrontendTestCase
 
 

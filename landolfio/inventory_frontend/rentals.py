@@ -21,7 +21,7 @@ from inventory.models.location import Location
 from inventory.models.status_change import StatusChange
 from inventory.numbers import find_assets_by_number, get_asset_numbers
 from inventory.services import change_status, lock_assets
-from inventory_frontend.filters import with_current_status
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.status_actions import ARCHIVED_STATES
 from new_rental_customers.models import NewRentalCustomer
 

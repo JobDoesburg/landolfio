@@ -1,5 +1,5 @@
 {% extends "app_base.html" %}
-{% load i18n l10n inventory_tags %}
+{% load i18n l10n static inventory_tags %}
 
 {% block title %}{% translate "Inventory" %} · {% endblock %}
 
@@ -22,3 +22,5 @@
     </div>
     {% include "partials/selection_bar.html" %}
 {% endblock %}
+
+{% block scripts %}<script src="{% static 'inventory_frontend/filters.js' %}"></script>{% endblock %}

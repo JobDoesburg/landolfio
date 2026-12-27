@@ -10,13 +10,13 @@ from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.status_change import StatusChange
 from inventory.models.status_type import StatusType
-from inventory_frontend.filters import (
+from inventory_frontend.models import SavedView
+from inventory_frontend.purchases import count_open_purchases
+from inventory_frontend.queries import (
     count_by_category,
     count_warnings,
     with_current_status,
 )
-from inventory_frontend.models import SavedView
-from inventory_frontend.purchases import count_open_purchases
 from inventory_frontend.rentals import get_handed_out_assets, get_open_renters
 from inventory_frontend.views.locations import get_assets_with_location
 from inventory_frontend.views.tickets import get_open_tickets

@@ -18,8 +18,9 @@ from inventory_frontend.context_processors import (
     CUSTOMER_MODE_COOKIE,
     is_customer_mode,
 )
-from inventory_frontend.filters import SORT_OPTIONS, WARNINGS, AssetFilter
+from inventory_frontend.filters import SORT_OPTIONS, AssetFilter
 from inventory_frontend.models import SavedView
+from inventory_frontend.queries import WARNINGS
 from inventory_frontend.search import explain_matches
 from inventory_frontend.status_actions import get_bulk_action
 from inventory_frontend.templatetags.inventory_tags import (

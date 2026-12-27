@@ -16,8 +16,8 @@ from inventory.models.asset import ISSUED_STATES, Asset
 from inventory.models.attachment import Attachment
 from inventory.models.status_change import StatusChange
 from inventory.services import add_attachment, review_photos, store_file
-from inventory_frontend.filters import get_photos, warning_condition
 from inventory_frontend.forms import UploadForm
+from inventory_frontend.queries import get_photos, warning_condition
 from inventory_frontend.views.in_house import get_assets_in_house
 from inventory_frontend.views.lists import redirect_back
 from inventory_frontend.views.locations import find_scanned_asset

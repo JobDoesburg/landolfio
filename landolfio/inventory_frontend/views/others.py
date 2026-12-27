@@ -7,8 +7,8 @@ from django.views.generic import FormView, TemplateView
 from inventory.models.asset import STATES_WITH_LOCATION, Asset
 from inventory.models.collection import Collection
 from inventory.numbers import get_next_registration_number
-from inventory_frontend.filters import with_current_status
 from inventory_frontend.forms import RegistrationForm
+from inventory_frontend.queries import with_current_status
 from inventory_frontend.status_actions import ARCHIVED_STATES
 from inventory_frontend.views.mixins import StaffViewMixin
 from inventory_frontend.views.orders import get_size_categories
