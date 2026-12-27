@@ -135,6 +135,7 @@ class RegistrationTest(RegistrationTestCase):
             self.assertIn(MANDATE_URL, body)
             self.assertIn("C12", body)
             self.assertIn("01-12-2026", body)
+            self.assertNotIn("Landolfio", body)
         self.assertIn("John O'Doe", message.body)
 
     def test_without_direct_debit(self):

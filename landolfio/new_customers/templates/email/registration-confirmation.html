@@ -1,16 +1,16 @@
-{% extends "email/email.html" %}{% load i18n %}
+{% extends "email/customer-email.html" %}{% load i18n %}
 
 {% block content %}
     <p>{% blocktranslate with name=details.first_name %}Dear {{ name }},{% endblocktranslate %}</p>
     <p>{% translate "Thank you for your registration. This is what we received from you:" %}</p>
-    <table style="font-size:15px; border-spacing:0;">
-        {% if assets %}<tr><td style="padding:3px 20px 3px 0; color:#6f665e; vertical-align:top;">{% translate "Instrument" %}</td><td>{% for asset in assets %}{{ asset.category.name_singular|default:""|capfirst }} {{ asset.name }}{% if asset.size %} ({{ asset.size }}){% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
-        {% if obj.date_received %}<tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Received on" %}</td><td>{{ obj.date_received|date:"d-m-Y" }}</td></tr>{% endif %}
-        <tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Name" %}</td><td>{{ details.first_name }} {{ details.last_name }}</td></tr>
-        <tr><td style="padding:3px 20px 3px 0; color:#6f665e; vertical-align:top;">{% translate "Address" %}</td><td>{{ details.address_1 }}{% if details.address_2 %}<br>{{ details.address_2 }}{% endif %}<br>{{ details.zip_code }} {{ details.city }}</td></tr>
-        <tr><td style="padding:3px 20px 3px 0; color:#6f665e;">{% translate "Phone" %}</td><td>{{ details.phone }}</td></tr>
+    <table style="border-spacing:0; font-size:16px; line-height:1.6;">
+        {% if assets %}<tr><td style="padding:3px 20px 3px 0; color:#5c5c5c; vertical-align:baseline;">{% translate "Instrument" %}</td><td style="font-family:Arial,sans-serif; font-size:15px; vertical-align:baseline;">{% for asset in assets %}{{ asset.category.name_singular|default:""|capfirst }} {{ asset.name }}{% if asset.size %} ({{ asset.size }}){% endif %}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endif %}
+        {% if obj.date_received %}<tr><td style="padding:3px 20px 3px 0; color:#5c5c5c; vertical-align:baseline;">{% translate "Received on" %}</td><td style="font-family:Arial,sans-serif; font-size:15px; vertical-align:baseline;">{{ obj.date_received|date:"d-m-Y" }}</td></tr>{% endif %}
+        <tr><td style="padding:3px 20px 3px 0; color:#5c5c5c; vertical-align:baseline;">{% translate "Name" %}</td><td style="font-family:Arial,sans-serif; font-size:15px; vertical-align:baseline;">{{ details.first_name }} {{ details.last_name }}</td></tr>
+        <tr><td style="padding:3px 20px 3px 0; color:#5c5c5c; vertical-align:baseline;">{% translate "Address" %}</td><td style="font-family:Arial,sans-serif; font-size:15px; vertical-align:baseline;">{{ details.address_1 }}{% if details.address_2 %}<br>{{ details.address_2 }}{% endif %}<br>{{ details.zip_code }} {{ details.city }}</td></tr>
+        <tr><td style="padding:3px 20px 3px 0; color:#5c5c5c; vertical-align:baseline;">{% translate "Phone" %}</td><td style="font-family:Arial,sans-serif; font-size:15px; vertical-align:baseline;">{{ details.phone }}</td></tr>
     </table>
-    <p>{% translate "Is something not right? Please let us know at" %} <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a>.</p>
+    <p>{% translate "Is something not right? Please let us know at" %} <a href="mailto:contact@vofdoesburg.nl" style="color:#111111;">contact@vofdoesburg.nl</a>.</p>
     {% if mandate_url %}
         <p><strong>{% translate "Approve the direct debit" %}</strong><br>{% translate "You want to pay by direct debit. You approve this through your own bank, by paying €0.15 once. If you already did this, you do not have to do anything." %}</p>
         {% include "email/mandate-button.html" %}

@@ -35,6 +35,13 @@ class AccountPagesTest(TestCase):
         )
         self.assertRedirects(response, page, fetch_redirect_response=False)
 
+    def test_only_public_pages_have_the_public_style(self):
+        for page in ("login", "new_customers:new-customer"):
+            self.assertContains(self.client.get(reverse(page)), "css/public.css")
+        self.client.force_login(self.user)
+        response = self.client.get(self.dashboard)
+        self.assertNotContains(response, "css/public.css")
+
     def test_wrong_password(self):
         response = self.client.post(
             reverse("login"), {"username": "viola", "password": "fout"}

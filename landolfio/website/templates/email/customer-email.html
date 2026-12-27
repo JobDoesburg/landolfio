@@ -1,0 +1,19 @@
+{% load baseurl static %}
+<html style="background-color:#ffffff;">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="background-color:#ffffff; color:#111111; font-family:Georgia,serif; font-size:16px; line-height:1.6; margin:0; padding:20px 12px;">
+<div style="margin:0 auto; max-width:600px;">
+ <div style="padding:0 0 20px; text-align:center;">
+     <a href="https://vofdoesburg.nl/" style="color:#111111; text-decoration:none;"><img src="{% baseurl %}{% static 'img/logo.png' %}" alt="" width="80" height="80" style="border:0;"><br>
+     <strong style="font-family:Didot,'Bodoni MT',Georgia,serif; font-size:28px; line-height:1.3;">VOF Doesburg</strong></a><br>
+     <em style="color:#5c5c5c; font-size:14px;">Voor een eerlijk advies…</em>
+ </div>
+ <div style="border:1px solid #111111; padding:12px 24px;">
+     {% block content %}{% endblock %}
+ </div>
+ <p style="color:#5c5c5c; font-size:14px; margin:20px 0; text-align:center;">
+     <a href="https://vofdoesburg.nl/" style="color:#5c5c5c;">vofdoesburg.nl</a> &nbsp;·&nbsp; <a href="mailto:contact@vofdoesburg.nl" style="color:#5c5c5c;">contact@vofdoesburg.nl</a>
+ </p>
+</div>
+</body>
+</html>

@@ -1,16 +1,20 @@
 {% extends "base.html" %}
 {% load i18n django_bootstrap5 static %}
 
-{% block extrastyle %}{% include "partials/styles.html" %}{% endblock %}
+{% block extrastyle %}{% include "partials/styles.html" %}<link href="{% static 'css/public.css' %}" rel="stylesheet">{% endblock %}
 
 {% block bodyclass %}app{% endblock %}
 
 {% block main %}
+    <div class="watermark"></div>
+    <header class="brand-header">
+        <a href="https://vofdoesburg.nl/" class="brand" target="_blank" rel="noopener">
+            <img src="{% static 'img/logo.png' %}" alt="" width="64" height="64">
+            <span><strong>VOF Doesburg</strong><em>Voor een eerlijk advies…</em></span>
+        </a>
+    </header>
     <div class="customer-page">
-        <header class="customer-header">
-            <img src="{% static 'img/logo.svg' %}" alt="" width="72" height="72">
-            {% block header %}{% endblock %}
-        </header>
+        <div class="customer-header">{% block header %}{% endblock %}</div>
         {% bootstrap_messages %}
         {% block content %}{% endblock %}
         <p class="customer-contact"><i class="fas fa-envelope me-2"></i>{% translate "Any questions?" %} <a href="mailto:contact@vofdoesburg.nl">contact@vofdoesburg.nl</a></p>

@@ -118,17 +118,21 @@ msgstr "Contactgegevens"
 msgid "Submit"
 msgstr "Verstuur"
 
+msgid "Numbers of the instruments and bows"
+msgstr "Nummers van de instrumenten en strijkstokken"
+
+#: new_rental_customers/forms.py:34
 msgid ""
-"The number is on the instrument or on its label. Did you also get a bow or "
-"another instrument? Then put a comma in between."
+"Put a comma in between, for example C123, CS45. You find the numbers on the "
+"instruments and bows, or on their labels."
 msgstr ""
-"Het nummer staat op het instrument of op het label. Heeft u ook een "
-"strijkstok of nog een instrument meegekregen? Zet er dan een komma tussen."
+"Zet er een komma tussen, bijvoorbeeld C123, CS45. De nummers staan op de "
+"instrumenten en strijkstokken, of op de labels."
 
 msgid ""
-"Only if you got the instrument from your teacher or another contact person."
+"Only if you got the instruments from your teacher or another contact person."
 msgstr ""
-"Alleen invullen als u het instrument via uw docent of een andere "
+"Alleen invullen als u de instrumenten via uw docent of een andere "
 "contactpersoon kreeg."
 
 msgid "Did you get an instrument from us?"
@@ -140,8 +144,8 @@ msgid ""
 msgstr ""
 "Vul uw gegevens in, dan regelen wij de rest. Het kost ongeveer twee minuten."
 
-msgid "Your instrument"
-msgstr "Uw instrument"
+msgid "Your instruments"
+msgstr "Uw instrumenten"
 
 msgid ""
 "We do not know this number. Is it right? You can also just submit the form."

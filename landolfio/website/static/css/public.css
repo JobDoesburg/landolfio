@@ -1,0 +1,156 @@
+/* Pages for customers and logging in, in the style of vofdoesburg.nl */
+@font-face {
+    font-display: swap;
+    font-family: "Didot Web";
+    font-style: normal;
+    font-weight: 400;
+    src: url("../fonts/didot-regular.woff2") format("woff2");
+}
+
+body.app {
+    --app-accent: #111;
+    --app-accent-dark: #000;
+    --app-accent-soft: #f2f2f2;
+    --app-bg: #fff;
+    --app-border: #111;
+    --app-ink: #111;
+    --app-muted: #5c5c5c;
+    --bs-body-color: var(--app-ink);
+    --bs-border-color: var(--app-border);
+    --bs-border-radius: 0;
+    --bs-border-radius-sm: 0;
+    --bs-border-radius-lg: 0;
+    --bs-link-color-rgb: 17, 17, 17;
+    --bs-link-hover-color-rgb: 92, 92, 92;
+    --bs-secondary-color: var(--app-muted);
+    --bs-secondary-rgb: 92, 92, 92;
+    --font-body: Georgia, serif;
+    --font-title: Didot, "Didot Web", Georgia, serif;
+    font-family: var(--font-body);
+    font-variant-numeric: lining-nums;
+    padding-bottom: 0;
+}
+
+.watermark {
+    aspect-ratio: 1;
+    background: url("../img/logo.png") center / contain no-repeat;
+    bottom: max(-25vw, -22rem);
+    left: max(-25vw, -22rem);
+    opacity: 0.05;
+    pointer-events: none;
+    position: fixed;
+    width: min(70vw, 60rem);
+    z-index: -1;
+}
+
+.app h1,
+.app h2 {
+    font-family: var(--font-title);
+    font-weight: 700;
+    text-wrap: balance;
+}
+
+.app .panel,
+.app .passkey,
+.app .form-check-input[type="checkbox"] {
+    border-radius: 0;
+}
+
+.app .form-control,
+.app .form-select,
+.app .instrument-check strong {
+    font-family: var(--bs-font-sans-serif);
+}
+
+.app .form-control:focus,
+.app .form-select:focus,
+.app .form-check-input:focus {
+    box-shadow: 0 0 0 1px var(--app-accent);
+}
+
+.app .form-control.is-invalid:focus,
+.app .form-select.is-invalid:focus {
+    border-color: var(--bs-form-invalid-border-color);
+    box-shadow: 0 0 0 1px var(--bs-form-invalid-border-color);
+}
+
+.app .btn-lg {
+    --bs-btn-font-size: 0.95rem;
+    --bs-btn-padding-y: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+.app .btn-light {
+    --bs-btn-hover-border-color: var(--app-border);
+}
+
+.brand-header {
+    background: #fff;
+    border-bottom: 1px solid var(--app-border);
+    padding: 1rem;
+    text-align: center;
+}
+
+.brand {
+    align-items: center;
+    color: var(--app-ink);
+    display: inline-flex;
+    gap: 1rem;
+    text-decoration: none;
+}
+
+.brand strong {
+    display: block;
+    font-family: var(--font-title);
+    font-size: clamp(1.7rem, 5vw, 2.2rem);
+    line-height: 1.1;
+}
+
+.brand em {
+    color: var(--app-muted);
+    font-size: 0.95rem;
+}
+
+.app .customer-page {
+    max-width: 46rem;
+    padding-top: 1.75rem;
+}
+
+.app .customer-page .panel {
+    padding: 1.1rem 1.15rem 1.25rem;
+}
+
+.app .customer-page .panel-title {
+    font-size: 1.4rem;
+}
+
+.app .customer-page .panel-title i {
+    font-size: 1.1rem;
+}
+
+.app .customer-header h1 {
+    font-size: clamp(1.75rem, 5vw, 2.4rem);
+    line-height: 1.15;
+    margin-top: 0;
+}
+
+.app .auth-title {
+    font-size: 2rem;
+}
+
+.app .auth .btn-lg {
+    --bs-btn-font-size: 0.85rem;
+    letter-spacing: 0.06em;
+}
+
+@media (min-width: 768px) {
+    .app .customer-page .panel {
+        padding: 1.75rem 2rem 2rem;
+    }
+
+    .app .customer-page .panel-title {
+        font-size: 1.6rem;
+        margin-bottom: 1rem;
+    }
+}

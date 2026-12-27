@@ -1,13 +1,14 @@
 {% extends "base.html" %}
 {% load i18n django_bootstrap5 static %}
 
-{% block extrastyle %}{% include "partials/styles.html" %}{% endblock %}
+{% block extrastyle %}{% include "partials/styles.html" %}<link href="{% static 'css/public.css' %}" rel="stylesheet">{% endblock %}
 
 {% block bodyclass %}app auth-page{% endblock %}
 
 {% block main %}
+    <div class="watermark"></div>
     <div class="auth">
-        <a href="{% url 'inventory_frontend:public_index' %}" class="auth-logo"><img src="{% static 'img/logo.svg' %}" alt="Landolfio" width="96" height="96"></a>
+        <a href="{% url 'inventory_frontend:public_index' %}" class="auth-logo"><img src="{% static 'img/logo.png' %}" alt="Landolfio" width="96" height="96"></a>
         <h1 class="auth-title">{% block heading %}{% endblock %}</h1>
         {% bootstrap_messages %}
         <div class="panel auth-panel">{% block content %}{% endblock %}</div>

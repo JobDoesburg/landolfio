@@ -28,15 +28,17 @@ class NewRentalCustomerForm(NewCustomerForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["instrument_numbers"].label = _("Number of the instrument")
+        self.fields["instrument_numbers"].label = _(
+            "Numbers of the instruments and bows"
+        )
         self.fields["instrument_numbers"].help_text = _(
-            "The number is on the instrument or on its label. Did you also get a bow "
-            "or another instrument? Then put a comma in between."
+            "Put a comma in between, for example C123, CS45. You find the numbers on "
+            "the instruments and bows, or on their labels."
         )
         self.fields["date_received"].label = _("Date received")
         self.fields["affiliate_name"].label = _("Received from")
         self.fields["affiliate_name"].help_text = _(
-            "Only if you got the instrument from your teacher or another contact "
+            "Only if you got the instruments from your teacher or another contact "
             "person."
         )
         self.fields["wants_reduced_liability"].initial = False

@@ -1,4 +1,4 @@
-{% extends "email/email.html" %}{% load i18n %}
+{% extends "email/customer-email.html" %}{% load i18n %}
 
 {% block content %}
     <p>{% blocktranslate with name=contact %}Dear {{ name }},{% endblocktranslate %}</p>
