@@ -1,4 +1,5 @@
 import uuid
+from decimal import Decimal
 
 from django import forms
 from django.utils.translation import gettext_lazy as _
@@ -50,6 +51,16 @@ class PriceField(forms.DecimalField):
             }
             | kwargs
         )
+
+
+class CostsField(PriceField):
+    """An amount that is 0 if it is left empty."""
+
+    def prepare_value(self, value):
+        return value or None
+
+    def clean(self, value):
+        return super().clean(value) or Decimal(0)
 
 
 class SentOnceMixin:

@@ -12,5 +12,7 @@
     {% empty %}
         <p class="text-secondary mb-0">{% translate "The lines appear here as soon as all prices are known." %}</p>
     {% endfor %}
-    {% if purchase.is_foreign %}<div class="small text-secondary border-top pt-2">{% if purchase.paid_amount is not None %}{% blocktranslate with amount=purchase.paid_amount|floatformat:"2g" %}Paid according to the bank: €{{ amount }}{% endblocktranslate %}{% else %}{% translate "The amount in euros comes from the bank statement on Moneybird." %}{% endif %}</div>{% endif %}
+    {% if moneybird_invoice.details and purchase.has_vat %}<div class="small text-secondary border-top py-2">{{ purchase.get_vat_display }}</div>{% endif %}
+    {% if purchase.customs_costs or purchase.import_vat %}<div class="small text-secondary border-top py-2">{% translate "The costs of the customs are on their own invoice, and belong to the same instruments." %}</div>{% endif %}
+    {% if purchase.is_foreign %}<div class="small text-secondary border-top py-2">{% if purchase.paid_amount is not None %}{% blocktranslate with amount=purchase.paid_amount|floatformat:"2g" %}Paid according to the bank: €{{ amount }}{% endblocktranslate %}{% else %}{% translate "The amount in euros comes from the bank statement on Moneybird." %}{% endif %}</div>{% endif %}
 </details>

@@ -12,7 +12,7 @@ from django.views import View
 
 from inventory.models.asset import AssetStates
 from inventory.models.location import get_location_tree
-from inventory.models.purchase import Purchase, PurchaseDocument
+from inventory.models.purchase import PriceVat, Purchase, PurchaseDocument
 from inventory.moneybird_sync import build_purchase_invoice
 from inventory.purchasing import update_purchase_values
 from inventory_frontend.deliveries import (
@@ -118,6 +118,18 @@ class PurchaseDetailView(StaffViewMixin, View):
                     invoice_form[name]
                     for name in ("paid_on", "invoice_date", "invoice_number")
                 ],
+                "customs_fields": [
+                    invoice_form[name] for name in ("customs_costs", "import_vat")
+                ],
+                "has_customs": any(
+                    (
+                        purchase.customs_costs,
+                        purchase.import_vat,
+                        purchase.is_foreign,
+                        purchase.price_vat == PriceVat.NONE,
+                        invoice_form.errors,
+                    )
+                ),
                 "extra_line": PurchaseLineForm(choices=choices),
                 "size_categories": get_size_categories(),
                 "received": get_assets(self.request.GET.getlist("received")),

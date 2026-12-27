@@ -9,6 +9,7 @@ from inventory.models.collection import Collection
 from inventory.models.purchase import Purchase, divide
 from inventory.numbers import format_asset_name
 from inventory_frontend.forms.fields import (
+    CostsField,
     HTML5DateInput,
     PriceField,
     SentOnceMixin,
@@ -40,7 +41,7 @@ class PurchaseForm(SentOnceMixin, forms.ModelForm):
         required=True, label=_("Date of the order"), initial=date.today
     )
     paid_on = OptionalDateField(label=_("Paid on"))
-    extra_costs = PriceField(label=_("Shipping and other costs"))
+    extra_costs = CostsField(label=_("Shipping and other costs"))
     paid_amount = PriceField(label=_("Paid from the bank account, in euros"))
 
     class Meta:
@@ -53,6 +54,7 @@ class PurchaseForm(SentOnceMixin, forms.ModelForm):
             "url",
             "notes",
             "currency",
+            "vat",
             "extra_costs",
             "paid_on",
             "paid_amount",
@@ -74,6 +76,7 @@ class PurchaseForm(SentOnceMixin, forms.ModelForm):
             "currency": forms.Select(
                 attrs={"class": "form-select", "data-currency": ""}
             ),
+            "vat": forms.RadioSelect,
         }
         labels = {
             "supplier": _("Who did you buy it from?"),
@@ -102,15 +105,10 @@ class PurchaseForm(SentOnceMixin, forms.ModelForm):
             for name in ("extra_costs", "paid_on", "paid_amount"):
                 del self.fields[name]
 
-    def clean_extra_costs(self):
-        return self.cleaned_data["extra_costs"] or 0
-
     def save(self, commit=True):
         self.instance.contact = Contact.objects.filter(
             pk=self.cleaned_data["contact_id"]
         ).first()
-        if "currency" in self.changed_data:
-            self.instance.prices_include_vat = not self.instance.is_foreign
         return super().save(commit)
 
 
@@ -257,15 +255,19 @@ class PurchaseInvoiceForm(forms.ModelForm):
     invoice_date = OptionalDateField(label=_("Date on the invoice or receipt"))
     paid_on = OptionalDateField(label=_("Paid on"))
     paid_amount = PriceField(label=_("Paid from the bank account, in euros"))
-    extra_costs = PriceField(label=_("Shipping and other costs"))
+    extra_costs = CostsField(label=_("Shipping and other costs"))
+    customs_costs = CostsField(label=_("Import duties and customs clearance"))
+    import_vat = CostsField(label=_("VAT on the import"))
 
     class Meta:
         model = Purchase
         fields = [
             "invoice_number",
             "invoice_date",
+            "vat",
             "extra_costs",
-            "prices_include_vat",
+            "customs_costs",
+            "import_vat",
             "paid_on",
             "paid_amount",
         ]
@@ -273,12 +275,7 @@ class PurchaseInvoiceForm(forms.ModelForm):
             "invoice_number": forms.TextInput(
                 attrs={"class": "form-control", "autocomplete": "off"}
             ),
-            "prices_include_vat": forms.CheckboxInput(
-                attrs={"class": "form-check-input"}
-            ),
-        }
-        labels = {
-            "prices_include_vat": _("These are prices including 21% VAT"),
+            "vat": forms.RadioSelect,
         }
 
     def __init__(self, *args, **kwargs):
@@ -292,14 +289,12 @@ class PurchaseInvoiceForm(forms.ModelForm):
             self.fields[f"price-{item.pk}"] = PriceField(
                 initial=item.price, label=str(item)
             )
-        del self.fields["paid_amount"].widget.attrs["data-price"]
+        for name in ("paid_amount", "customs_costs", "import_vat"):
+            del self.fields[name].widget.attrs["data-price"]
         if not self.instance.is_foreign:
             del self.fields["paid_amount"]
-        if not self.instance.can_get_vat_back:
-            del self.fields["prices_include_vat"]
-
-    def clean_extra_costs(self):
-        return self.cleaned_data["extra_costs"] or 0
+        if self.instance.is_margin:
+            del self.fields["vat"]
 
     def save(self, commit=True):
         purchase = super().save(commit)

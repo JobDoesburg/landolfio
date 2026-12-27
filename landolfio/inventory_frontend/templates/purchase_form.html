@@ -53,16 +53,18 @@
             </section>
 
             <section class="panel mb-3">
-                <h2 class="panel-title"><i class="fas fa-credit-card fa-fw text-secondary me-2"></i>{% translate "Payment" %}</h2>
+                <h2 class="panel-title"><i class="fas fa-credit-card fa-fw text-secondary me-2"></i>{% translate "Prices and payment" %}</h2>
                 <div class="row g-3">
                     <div class="col-sm-4">
                         <label class="form-label first-upper d-inline-block" for="{{ form.currency.id_for_label }}">{{ form.currency.label }}</label>
                         {{ form.currency }}
                     </div>
+                    <div class="col-12 order-first">{% include "partials/vat_choice.html" with field=form.vat %}</div>
                     {% if form.extra_costs %}
                         <div class="col-sm-4">
                             <label class="form-label" for="{{ form.extra_costs.id_for_label }}">{{ form.extra_costs.label }}</label>
                             <div class="input-group"><span class="input-group-text" data-symbol>€</span>{{ form.extra_costs }}</div>
+                            <div class="form-text" data-for-vat="none">{% translate "Costs of the customs can be added later, when that invoice is there." %}</div>
                             {% for error in form.extra_costs.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                         </div>
                         <div class="col-sm-4">
@@ -79,7 +81,7 @@
                         </div>
                     {% endif %}
                 </div>
-                {% if not purchase %}<div class="d-flex justify-content-end gap-4 border-top pt-3 mt-3"><span>{% translate "Quantity" %} <strong data-count>0</strong></span><span>{% translate "Together" %} <strong class="fs-5" data-total>€0,00</strong></span></div>{% endif %}
+                {% if not purchase %}<div class="d-flex justify-content-end gap-4 border-top pt-3 mt-3"><span>{% translate "Quantity" %} <strong data-count>0</strong></span><div class="text-end">{% translate "Together" %} <strong class="fs-5" data-total>€0,00</strong> {% include "partials/vat_suffix.html" %}<div data-for-vat="excluded" hidden>{% translate "To be paid with 21% VAT" %} <strong data-total-with-vat>€0,00</strong></div></div></div>{% endif %}
             </section>
 
             <section class="panel mb-3">

@@ -21,6 +21,7 @@ class PurchaseSyncTest(TestCase):
             supplier="Shop",
             collection=Collection.objects.create(name="Main"),
             currency="USD",
+            vat="none",
             ordered_on=date(2026, 5, 1),
             extra_costs=Decimal("40"),
         )
@@ -39,6 +40,15 @@ class PurchaseSyncTest(TestCase):
         self.assertEqual(prices, ["330.00", "110.00"])
         self.assertEqual(invoice["currency"], "USD")
         self.assertEqual(invoice["date"], "2026-05-01")
+
+    def test_vat_is_the_same_as_on_the_invoice(self):
+        cases = (("included", True, "21%"), ("excluded", False, "21%"))
+        for vat, is_included, tax in (*cases, ("none", False, "")):
+            with self.subTest(vat):
+                self.purchase.vat = vat
+                invoice = build_purchase_invoice(self.purchase)
+                self.assertEqual(invoice["prices_are_incl_tax"], is_included)
+                self.assertEqual(invoice["details"][0]["tax"], tax)
 
     def test_change_on_one_side_goes_to_the_other(self):
         agreed = self.get_summary()

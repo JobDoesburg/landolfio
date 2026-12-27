@@ -93,6 +93,7 @@ class PurchaseTestCase(FrontendTestCase):
             "collection": self.collection.pk,
             "ordered_on": "2026-05-01",
             "currency": "EUR",
+            "vat": "included",
             **values,
             **data,
         }
@@ -133,8 +134,9 @@ class CostTest(PurchaseTestCase):
         )
 
     def test_costs_are_exactly_the_total(self):
-        purchase = self.create_purchase(["10"] * 3, extra_costs=Decimal("0.01"))
-        purchase.prices_include_vat = False
+        purchase = self.create_purchase(
+            ["10"] * 3, extra_costs=Decimal("0.01"), vat="none"
+        )
         costs = self.get_costs(purchase)
         self.assertEqual(sum(costs), Decimal("30.01"))
         self.assertLessEqual(max(costs) - min(costs), Decimal("0.01"))
@@ -144,6 +146,40 @@ class CostTest(PurchaseTestCase):
         self.assertEqual(sum(self.get_costs(purchase)), Decimal("330.00"))
         purchase.kind = "private"
         self.assertEqual(sum(self.get_costs(purchase)), Decimal("399.30"))
+
+    def test_with_or_without_vat(self):
+        private = Collection.objects.create(name="Private", commerce=False)
+        cases = (
+            ("included", "121.00", "100.00", "121.00"),
+            ("excluded", "146.41", "121.00", "146.41"),
+            ("none", "121.00", "121.00", "121.00"),
+        )
+        for vat, to_pay, cost, private_cost in cases:
+            with self.subTest(vat):
+                purchase = self.create_purchase(["121"], vat=vat)
+                self.assertEqual(purchase.invoice_total, Decimal(to_pay))
+                self.assertEqual(self.get_costs(purchase), [Decimal(cost)])
+                purchase.collection = private
+                self.assertEqual(self.get_costs(purchase), [Decimal(private_cost)])
+
+    def test_adding_vat_does_not_change_the_costs(self):
+        for price in ("0.01", "0.07", "9.99", "100.01", "333.33"):
+            with self.subTest(price):
+                purchase = self.create_purchase([price], vat="excluded")
+                self.assertEqual(self.get_costs(purchase), [Decimal(price)])
+
+    def test_customs(self):
+        purchase = self.create_purchase(
+            ["300", "100", None],
+            vat="none",
+            customs_costs=Decimal("40"),
+            import_vat=Decimal("92.40"),
+        )
+        self.assertEqual(self.get_costs(purchase), [])
+        purchase.items.filter(price=None).update(is_cancelled=True)
+        self.assertEqual(self.get_costs(purchase), [Decimal("330"), Decimal("110")])
+        purchase.collection = Collection.objects.create(name="Private", commerce=False)
+        self.assertEqual(sum(self.get_costs(purchase)), Decimal("532.40"))
 
     def test_missing_prices(self):
         purchase = self.create_purchase(["50", None], kind="private")
@@ -255,16 +291,18 @@ class PurchaseFormTest(PurchaseTestCase):
 
     def test_foreign_currency_by_mistake(self):
         line = (1, self.violins.pk, "", "", "121")
-        self.create(line, currency="USD")
+        self.create(line, currency="USD", vat="none")
         purchase = Purchase.objects.get()
-        self.assertFalse(purchase.prices_include_vat)
+        self.assertEqual(purchase.vat, "none")
         url = self.url("purchase_update", purchase.pk)
         self.client.post(url, self.get_lines(currency="EUR"))
         purchase.refresh_from_db()
         self.assertEqual(self.get_costs(purchase), [Decimal("100.00")])
-        Purchase.objects.update(prices_include_vat=False)
-        self.client.post(url, self.get_lines(currency="EUR", notes="Nice"))
-        self.assertFalse(Purchase.objects.get().prices_include_vat)
+
+    def test_vat_has_to_be_chosen(self):
+        response = self.create((1, self.violins.pk, "", "", "121"), vat="")
+        self.assertIn("vat", response.context["form"].errors)
+        self.assertFalse(Purchase.objects.exists())
 
     def test_add_to_an_existing_purchase(self):
         purchase = self.create_purchase(["10"])
@@ -295,7 +333,7 @@ class PurchaseFormTest(PurchaseTestCase):
 
 class ReceiveTest(PurchaseTestCase):
     def test_part_of_the_purchase(self):
-        purchase = self.create_purchase(["121", "121", "242"], prices_include_vat=True)
+        purchase = self.create_purchase(["121", "121", "242"])
         first, second, third = purchase.items.all()
         response = self.receive(
             purchase,
@@ -507,7 +545,7 @@ class PurchaseDetailTest(PurchaseTestCase):
                 f"price-{first.pk}": "121",
                 f"price-{second.pk}": "242",
                 "extra_costs": "36.30",
-                "prices_include_vat": "on",
+                "vat": "included",
                 "invoice_date": "2026-05-03",
                 "invoice_number": "F1",
             },
@@ -534,7 +572,7 @@ class PurchaseDetailTest(PurchaseTestCase):
         first, second = purchase.items.all()
         self.client.post(
             purchase.get_absolute_url(),
-            {"action": "invoice", f"price-{first.pk}": "11"},
+            {"action": "invoice", "vat": "included", f"price-{first.pk}": "11"},
         )
         first.refresh_from_db()
         second.refresh_from_db()
@@ -619,18 +657,58 @@ class PurchaseDetailTest(PurchaseTestCase):
         page = self.client.get(purchase.get_absolute_url())
         self.assertNotContains(page, "Nog te doen in Moneybird")
 
-    def test_vat_is_part_of_the_price_for_a_private_collection(self):
+    def test_private_collection_does_not_get_vat_back(self):
         private = Collection.objects.create(name="Private", commerce=False)
-        cases = ((private, Decimal("121.00")), (self.collection, Decimal("100.00")))
-        for number, (collection, value) in enumerate(cases, start=1):
+        cases = (
+            (private, "121.00", "krijgen we voor een"),
+            (self.collection, "100.00", "die we terugkrijgen"),
+        )
+        for number, (collection, value, text) in enumerate(cases, start=1):
             with self.subTest(collection):
                 purchase = self.create_purchase(["121"], collection=collection)
                 page = self.client.get(purchase.get_absolute_url())
-                has_choice = "prices_include_vat" in page.context["invoice_form"].fields
-                self.assertEqual(has_choice, collection.commerce)
+                self.assertContains(page, text)
                 self.receive(purchase, {purchase.items.get(): f"V{number}"})
                 asset = Asset.objects.get(name=f"V{number}")
-                self.assertEqual(asset.purchase_value_asset, value)
+                self.assertEqual(asset.purchase_value_asset, Decimal(value))
+
+    def test_vat_is_only_a_question_for_a_supplier(self):
+        for kind, is_question in (("vat", True), ("margin", False), ("private", False)):
+            with self.subTest(kind):
+                purchase = self.create_purchase(["10"], kind=kind)
+                page = self.client.get(purchase.get_absolute_url())
+                self.assertEqual(
+                    "vat" in page.context["invoice_form"].fields, is_question
+                )
+
+    def test_invoice_of_the_customs(self):
+        purchase = self.create_purchase(
+            ["300", "100"], vat="none", currency="USD", paid_amount=Decimal("360")
+        )
+        items = list(purchase.items.all())
+        self.receive(purchase, {items[0]: "V1", items[1]: "V2"})
+        url = purchase.get_absolute_url()
+        data = {
+            "action": "invoice",
+            "vat": "none",
+            "paid_amount": "360",
+            "customs_costs": "40",
+            "import_vat": "84",
+            **{f"price-{item.pk}": item.price for item in items},
+        }
+        self.assertRedirects(self.client.post(url, data), url)
+        values = Asset.objects.order_by("name").values_list("purchase_value_asset")
+        self.assertEqual(
+            [value for (value,) in values], [Decimal("300"), Decimal("100")]
+        )
+        page = self.client.get(url)
+        self.assertContains(page, "€400,00")
+        self.assertContains(page, "staan op een eigen factuur")
+        data |= {"customs_costs": "", "import_vat": ""}
+        self.client.post(url, data)
+        purchase = Purchase.objects.get()
+        self.assertEqual((purchase.customs_costs, purchase.import_vat), (0, 0))
+        self.assertEqual(sum(self.get_costs(purchase)), Decimal("360"))
 
 
 class PurchaseListTest(PurchaseTestCase):

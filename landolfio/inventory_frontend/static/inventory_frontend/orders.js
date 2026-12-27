@@ -1,6 +1,8 @@
 (function () {
     'use strict';
 
+    const VAT_PERCENTAGE = 21;
+
     const readJSON = id => JSON.parse(document.getElementById(id).textContent);
     const toCents = value => Math.round((Number(value) || 0) * 100);
 
@@ -40,6 +42,30 @@
         return cents;
     }
 
+    function getVat(form) {
+        const kind = form.querySelector('[name="kind"]:checked');
+        const vat = form.querySelector('[name="vat"]:checked');
+        if (!vat) return form.dataset.vat || '';
+        return !kind || kind.value === 'vat' ? vat.value : '';
+    }
+
+    function updateVat(form, symbol) {
+        const vat = getVat(form);
+        const total = sumPrices(form);
+        const added = Math.round(total * VAT_PERCENTAGE / 100);
+        form.querySelectorAll('[data-for-vat]').forEach(node => {
+            node.hidden = !node.dataset.forVat.split(' ').includes(vat);
+        });
+        form.querySelectorAll('[data-total-vat]').forEach(node => { node.textContent = formatAmount(added, symbol); });
+        form.querySelectorAll('[data-total-with-vat]').forEach(node => { node.textContent = formatAmount(total + added, symbol); });
+    }
+
+    function chooseVatForCurrency(form) {
+        const vat = getSymbol(form) === '€' ? 'included' : 'none';
+        const input = form.querySelector(`[name="vat"][value="${vat}"]`);
+        if (input) input.checked = true;
+    }
+
     function updateTotals(form) {
         const symbol = getSymbol(form);
         const lines = Array.from(form.querySelectorAll('[data-line]')).filter(isFilledIn);
@@ -50,6 +76,7 @@
         });
         form.querySelectorAll('[data-symbol]').forEach(node => { node.textContent = symbol; });
         form.querySelectorAll('[data-foreign]').forEach(node => { node.hidden = symbol === '€'; });
+        updateVat(form, symbol);
     }
 
     function updateSizes(line) {
@@ -99,6 +126,10 @@
         });
     }
 
+    function hideSavedCosts(form) {
+        form.querySelectorAll('[data-saved-cost]').forEach(node => { node.hidden = true; });
+    }
+
     function initOrder(form) {
         form.querySelectorAll('[data-line]').forEach(updateLine);
         form.addEventListener('click', event => {
@@ -111,11 +142,14 @@
                 inputs.forEach(input => { input.value = inputs[0].value; });
             }
             if ('dividePrice' in button.dataset) dividePrice(getSamePrices(button));
+            if ('samePrice' in button.dataset || 'dividePrice' in button.dataset) hideSavedCosts(form);
             updateTotals(form);
         });
         form.addEventListener('input', event => {
             const line = event.target.closest('[data-line]');
             if (line && event.target.matches('[data-category], [data-quantity]')) updateLine(line);
+            if (event.target.matches('[data-currency]')) chooseVatForCurrency(form);
+            hideSavedCosts(form);
             updateTotals(form);
         });
         form.addEventListener('picked', () => updateTotals(form));

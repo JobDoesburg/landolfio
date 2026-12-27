@@ -1,5 +1,5 @@
 {% load i18n l10n inventory_tags %}
-<form method="post" class="panel" id="receive" data-numbers="{% url 'inventory_frontend:next_numbers' %}" data-order data-symbol="{{ purchase.currency_symbol }}">
+<form method="post" class="panel" id="receive" data-vat="{{ purchase.price_vat }}" data-numbers="{% url 'inventory_frontend:next_numbers' %}" data-order data-symbol="{{ purchase.currency_symbol }}">
     {% csrf_token %}
     <button type="submit" class="visually-hidden" name="action" value="save_draft" tabindex="-1" aria-hidden="true">{% translate "Save" %}</button>
     <h2 class="panel-title"><i class="fas fa-box-open fa-fw text-secondary me-2"></i>{% translate "What is delivered?" %}</h2>
@@ -43,7 +43,7 @@
     <details class="border-top pt-3" {% if extra_line.errors %}open{% endif %}>
         <summary><i class="fas fa-plus fa-fw text-secondary me-1"></i>{% translate "Is there anything else in the box?" %}</summary>
         <p class="small text-secondary mt-2">{% translate "Fill in what was delivered without being ordered. Then it is added above, so it can get a number too. Free of charge? Fill in 0 as the price." %}</p>
-        {% include "partials/order_line.html" with line=extra_line hide_remove=True symbol=purchase.currency_symbol %}
+        {% include "partials/order_line.html" with line=extra_line hide_remove=True symbol=purchase.currency_symbol vat=purchase.price_vat %}
         <button type="submit" class="btn btn-light" name="action" value="add_item" formnovalidate><i class="fas fa-plus me-2"></i>{% translate "Add to this purchase" %}</button>
     </details>
     {% if buy_backs %}<div class="alert alert-light border small mt-3 mb-0"><i class="fas fa-rotate-left me-2"></i>{% blocktranslate with names=buy_backs|join:", " %}{{ names }} was ours before. The number, photos and history stay. The old purchase price and the old connection to Moneybird are kept under “Earlier periods”.{% endblocktranslate %}</div>{% endif %}

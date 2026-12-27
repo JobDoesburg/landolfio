@@ -723,12 +723,6 @@ msgstr "nieuwe foto's nodig sinds"
 msgid "Photos added after this moment replace the older photos"
 msgstr "Foto's die na dit moment zijn toegevoegd vervangen de oudere foto's"
 
-msgid "Shop or supplier, VAT on the invoice"
-msgstr "Winkel of leverancier, met btw"
-
-msgid "Margin scheme, no VAT on the invoice"
-msgstr "Margeregeling, zonder btw"
-
 msgid "Private person"
 msgstr "Particulier"
 
@@ -776,9 +770,6 @@ msgstr "factuurdatum"
 
 msgid "shipping and other costs"
 msgstr "verzendkosten en andere kosten"
-
-msgid "the prices include 21% VAT"
-msgstr "de prijzen zijn inclusief 21% btw"
 
 msgid "finished on"
 msgstr "afgerond op"
@@ -1354,3 +1345,27 @@ msgstr "upload-id"
 
 msgid "Starts with the time, to recognize a file that is sent again"
 msgstr "Begint met de tijd, om een bestand te herkennen dat opnieuw wordt verstuurd"
+
+msgid "Shop or supplier"
+msgstr "Winkel of leverancier"
+
+msgid "Margin scheme (used goods)"
+msgstr "Margeregeling (tweedehands)"
+
+msgid "Including 21% VAT"
+msgstr "Inclusief 21% btw"
+
+msgid "Excluding 21% VAT"
+msgstr "Exclusief 21% btw"
+
+msgid "No Dutch VAT"
+msgstr "Geen Nederlandse btw"
+
+msgid "VAT in the prices"
+msgstr "btw in de prijzen"
+
+msgid "import duties and customs clearance, in euros"
+msgstr "invoerrechten en inklaring, in euro's"
+
+msgid "VAT on the import, in euros"
+msgstr "btw bij de invoer, in euro's"

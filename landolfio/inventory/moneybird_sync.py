@@ -8,7 +8,7 @@ not made yet.
 
 from decimal import Decimal
 
-from inventory.models.purchase import PurchaseKinds
+from inventory.models.purchase import PriceVat, PurchaseKinds
 
 MARGIN_TEXT = "Bijzondere regeling: gebruikte goederen"
 OWNER_TEXT = "Verkocht voor de eigenaar"
@@ -28,7 +28,7 @@ def build_purchase_invoice(purchase):
 
     It has a line for every instrument, because every asset is linked to its own line.
     """
-    with_vat = purchase.has_vat_to_get_back
+    with_vat = purchase.has_vat and purchase.gets_vat_back
     prices = purchase.divide_over_items(purchase.total)
     items = {item.pk: item for item in purchase.items.all()}
     lines = []
@@ -47,7 +47,7 @@ def build_purchase_invoice(purchase):
         "reference": purchase.invoice_number,
         "date": format_date(purchase.invoice_date or purchase.ordered_on),
         "currency": purchase.currency,
-        "prices_are_incl_tax": with_vat,
+        "prices_are_incl_tax": with_vat and purchase.price_vat == PriceVat.INCLUDED,
         "is_margin": purchase.kind != PurchaseKinds.VAT,
         "details": lines,
     }

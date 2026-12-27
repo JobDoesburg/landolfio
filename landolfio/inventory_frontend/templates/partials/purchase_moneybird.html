@@ -1,7 +1,7 @@
 {% load i18n %}
 <section class="panel">
     <h2 class="panel-title"><i class="fas fa-building-columns fa-fw text-secondary me-2"></i>{% translate "To do on Moneybird" %}</h2>
-    <p class="small text-secondary">{% translate "Book the invoice on Moneybird, with a line and an asset for every instrument. With this name Landolfio finds the asset by itself." %}</p>
+    <p class="small text-secondary">{% translate "Book the invoice on Moneybird, with a line and an asset for every instrument. With this name Landolfio finds the asset by itself." %}{% if purchase.customs_costs %} {% translate "The costs of the customs are part of these amounts." %}{% endif %}</p>
     {% for item in purchase.to_book %}
         {% if item.asset %}
             <div class="order-row">

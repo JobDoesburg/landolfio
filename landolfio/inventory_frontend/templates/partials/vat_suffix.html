@@ -1,0 +1,1 @@
+{% load i18n %}<span class="text-secondary"><span data-for-vat="included" {% if vat != "included" %}hidden{% endif %}>{% translate "incl. VAT" %}</span><span data-for-vat="excluded" {% if vat != "excluded" %}hidden{% endif %}>{% translate "excl. VAT" %}</span><span data-for-vat="none" {% if vat != "none" %}hidden{% endif %}>{% translate "without Dutch VAT" %}</span></span>

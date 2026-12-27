@@ -5,7 +5,7 @@
         <div class="d-flex flex-wrap align-items-baseline gap-2">
             <h2 class="h6 mb-0"><a class="stretched-link" href="{{ purchase.get_absolute_url }}">{{ purchase.title }}</a></h2>
             <span class="small text-secondary me-auto">{{ purchase.ordered_on|date:"d-m-Y" }}</span>
-            {% if purchase.total %}<strong>{{ purchase.currency_symbol }}{{ purchase.total|floatformat:"2g" }}</strong>{% endif %}
+            {% if purchase.invoice_total %}<strong>{{ purchase.currency_symbol }}{{ purchase.invoice_total|floatformat:"2g" }}</strong>{% endif %}
         </div>
         <div>{% for group in purchase.groups %}{{ group.count }} × {{ group.name }}{% if not forloop.last %} · {% endif %}{% endfor %}</div>
         {% include "partials/order_steps.html" with steps=purchase.steps %}

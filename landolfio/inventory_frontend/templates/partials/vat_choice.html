@@ -1,0 +1,12 @@
+{% load i18n %}<div data-for-vat="included excluded none">
+    <div class="form-label" id="vat-label">{% translate "Are the prices with or without VAT?" %}</div>
+    <div class="photo-choice" role="radiogroup" aria-labelledby="vat-label">
+        {% for option in field %}<input type="radio" class="btn-check" name="vat" value="{{ option.data.value }}" id="{{ option.id_for_label }}" autocomplete="off" {% if option.data.selected %}checked{% endif %}><label class="btn btn-light" for="{{ option.id_for_label }}"><i class="fas {% if option.data.value == 'included' %}fa-square-check{% elif option.data.value == 'excluded' %}fa-square-plus{% else %}fa-globe{% endif %} me-2"></i>{{ option.choice_label }}</label>{% endfor %}
+    </div>
+    <div class="form-text">
+        <span data-for-vat="included" {% if field.value != "included" %}hidden{% endif %}>{% translate "The VAT is already in the prices." %}</span>
+        <span data-for-vat="excluded" {% if field.value != "excluded" %}hidden{% endif %}>{% translate "The supplier adds the VAT to the prices." %}</span>
+        <span data-for-vat="none" {% if field.value != "none" %}hidden{% endif %}>{% translate "Usually from abroad. Is there foreign VAT on the invoice? Then fill in the prices with that VAT." %}</span>
+    </div>
+    {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</div>

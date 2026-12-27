@@ -2266,9 +2266,6 @@ msgstr "Prijs per stuk"
 msgid "Date on the invoice or receipt"
 msgstr "Datum op de factuur of bon"
 
-msgid "These are prices including 21% VAT"
-msgstr "Dit zijn prijzen inclusief 21% btw"
-
 msgid "Purchases"
 msgstr "Inkopen"
 
@@ -2353,9 +2350,6 @@ msgstr "Samen"
 
 msgid "Compare this with the total on the invoice."
 msgstr "Vergelijk dit met het totaal op de factuur."
-
-msgid "The VAT is then taken off the purchase value."
-msgstr "De btw gaat dan van de aankoopwaarde af."
 
 #, python-format
 msgid "purchase value €%(cost)s"
@@ -2736,13 +2730,6 @@ msgstr "binnen"
 
 msgid "Is coming after all"
 msgstr "Komt toch nog"
-
-msgid ""
-"As on the bank statement. If shipping or import duties were paid separately, "
-"add them up."
-msgstr ""
-"Zoals op het bankafschrift. Zijn verzending of invoerrechten apart betaald? "
-"Tel ze dan bij elkaar op."
 
 #, python-format
 msgid "Divide over all %(count)s"
@@ -3356,3 +3343,76 @@ msgstr "Abonnement"
 #, python-format
 msgid "from %(date)s"
 msgstr "vanaf %(date)s"
+
+msgid "Are the prices with or without VAT?"
+msgstr "Zijn de prijzen met of zonder btw?"
+
+msgid "The VAT is already in the prices."
+msgstr "De btw zit al in de prijzen."
+
+msgid "The supplier adds the VAT to the prices."
+msgstr "De btw komt er op de factuur nog bij."
+
+msgid "Usually from abroad. Is there foreign VAT on the invoice? Then fill in the prices with that VAT."
+msgstr "Meestal uit het buitenland. Staat er buitenlandse btw op de factuur? Vul de prijzen dan met die btw in."
+
+msgid "incl. VAT"
+msgstr "incl. btw"
+
+msgid "excl. VAT"
+msgstr "excl. btw"
+
+msgid "without Dutch VAT"
+msgstr "zonder NL btw"
+
+#, python-format
+msgid "To be paid with 21%% VAT"
+msgstr "Te betalen met 21%% btw"
+
+msgid "VAT:"
+msgstr "Btw:"
+
+msgid "Costs of the customs can be added later, when that invoice is there."
+msgstr "Kosten van de douane kun je later toevoegen, als die rekening er is."
+
+msgid "As on the bank statement. If shipping was paid separately, add it up. Costs of the customs go below."
+msgstr "Zoals op het bankafschrift. Is de verzending apart betaald? Tel die dan mee. Kosten van de douane vul je hieronder in."
+
+msgid "Import duties and customs clearance"
+msgstr "Invoerrechten en inklaring"
+
+msgid "VAT on the import"
+msgstr "Btw bij de invoer"
+
+msgid "Costs of the customs"
+msgstr "Kosten van de douane"
+
+msgid "For what comes from outside the EU. Usually this is a separate invoice of the carrier, in euros. Add it at “Invoice or receipt” too."
+msgstr "Voor wat van buiten de EU komt. Meestal is dit een aparte rekening van de bezorger, in euro's. Voeg die ook toe bij ‘Factuur of bon’."
+
+msgid "Without VAT. Divided over the instruments, in proportion to their price."
+msgstr "Zonder btw. Wordt naar verhouding van de prijs over de instrumenten verdeeld."
+
+msgid "We get this back, so it is not part of what the instruments cost."
+msgstr "Die krijgen we terug. Daarom telt die niet mee in wat de instrumenten kostten."
+
+msgid "We do not get this back for a private collection, so it is part of what the instruments cost."
+msgstr "Die krijgen we voor een privécollectie niet terug. Daarom telt die mee in wat de instrumenten kostten."
+
+msgid "What the instruments cost together"
+msgstr "Wat de instrumenten samen kostten"
+
+msgid "This is the purchase value, with all costs."
+msgstr "Dit is de aankoopwaarde, met alle kosten."
+
+msgid "This is the purchase value, with all costs and without the VAT that we get back."
+msgstr "Dit is de aankoopwaarde, met alle kosten en zonder de btw die we terugkrijgen."
+
+msgid "This is the purchase value, with all costs. The VAT is part of it, because we do not get that back for a private collection."
+msgstr "Dit is de aankoopwaarde, met alle kosten. De btw telt mee, want die krijgen we voor een privécollectie niet terug."
+
+msgid "The costs of the customs are on their own invoice, and belong to the same instruments."
+msgstr "De kosten van de douane staan op een eigen factuur en horen bij dezelfde instrumenten."
+
+msgid "The costs of the customs are part of these amounts."
+msgstr "De kosten van de douane zitten in deze bedragen."

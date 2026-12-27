@@ -186,6 +186,8 @@ def describe_purchase(purchase):
         item.moneybird = describe_moneybird(purchase, item, item.cost)
         item.is_buy_back = is_buy_back(item)
     items = [item for item in rows if not item.is_cancelled]
+    is_complete = items and len(costs) == len(items)
+    purchase.cost_total = sum(costs.values()) if is_complete else None
     mark_same_items(items)
     purchase.rows = rows
     purchase.groups = group_items(items)

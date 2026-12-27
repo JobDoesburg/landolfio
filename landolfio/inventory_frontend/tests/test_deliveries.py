@@ -12,7 +12,7 @@ from inventory_frontend.tests.test_purchases import PurchaseTestCase
 class PaymentTest(PurchaseTestCase):
     def test_foreign_price_is_only_known_after_payment(self):
         purchase = self.create_purchase(
-            ["300", "100"], currency="USD", extra_costs=Decimal("40"), paid_on=None
+            ["300", "100"], currency="USD", vat="none", extra_costs=Decimal("40")
         )
         self.assertEqual(self.get_costs(purchase), [])
         page = self.client.get(purchase.get_absolute_url())
@@ -21,6 +21,7 @@ class PaymentTest(PurchaseTestCase):
         self.assertNotContains(page, "aankoopwaarde €")
         data = {
             "action": "invoice",
+            "vat": "none",
             "extra_costs": "40",
             **{f"price-{item.pk}": item.price for item in purchase.items.all()},
         }
@@ -33,11 +34,19 @@ class PaymentTest(PurchaseTestCase):
         self.assertEqual(self.get_costs(purchase), [Decimal("297"), Decimal("99")])
         self.assertContains(self.client.get(url), "$1 was dus €0,9000")
 
-    def test_vat_is_not_taken_off_a_foreign_price(self):
-        purchase = self.create_purchase(
-            ["100"], currency="GBP", paid_amount=Decimal("121")
+    def test_vat_in_a_foreign_price(self):
+        cases = (
+            ("included", "1.21", "100"),
+            ("excluded", "1", "100"),
+            ("none", "1.21", "121"),
         )
-        self.assertEqual(self.get_costs(purchase), [Decimal("121")])
+        for vat, rate, cost in cases:
+            with self.subTest(vat):
+                purchase = self.create_purchase(
+                    ["100"], currency="GBP", vat=vat, paid_amount=Decimal("121")
+                )
+                self.assertEqual(purchase.exchange_rate, Decimal(rate))
+                self.assertEqual(self.get_costs(purchase), [Decimal(cost)])
 
     def test_price_for_a_line_together(self):
         self.client.post(

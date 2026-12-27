@@ -78,7 +78,10 @@
 }
 
 .order-line-price select {
-    flex: 0 0 6rem;
+    background-position: right 0.5rem center;
+    flex: 0 0 6.25rem;
+    padding-left: 0.5rem;
+    padding-right: 1.6rem;
 }
 
 .order-line [hidden] {
@@ -154,6 +157,19 @@
     display: flex;
     gap: 1rem;
     padding: 0.65rem 0;
+}
+
+.order-customs {
+    border-top: 1px solid var(--app-border);
+    padding: 0.65rem 0;
+}
+
+.order-customs .order-row:first-of-type {
+    margin-top: 0.65rem;
+}
+
+.order-customs .order-row:last-child {
+    padding-bottom: 0;
 }
 
 .order-row.flex-wrap {

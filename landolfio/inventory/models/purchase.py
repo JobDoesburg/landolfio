@@ -18,7 +18,7 @@ from inventory.models.transaction import Transaction
 from inventory.moneybird import MoneybirdAssetService
 from moneybird.administration import Administration
 
-VAT_FACTOR = Decimal("1.21")
+VAT_RATE = Decimal("0.21")
 CENT = Decimal("0.01")
 
 
@@ -50,9 +50,15 @@ def divide(total, weights):
 
 
 class PurchaseKinds(models.TextChoices):
-    VAT = "vat", _("Shop or supplier, VAT on the invoice")
-    MARGIN = "margin", _("Margin scheme, no VAT on the invoice")
+    VAT = "vat", _("Shop or supplier")
+    MARGIN = "margin", _("Margin scheme (used goods)")
     PRIVATE = "private", _("Private person")
+
+
+class PriceVat(models.TextChoices):
+    INCLUDED = "included", _("Including 21% VAT")
+    EXCLUDED = "excluded", _("Excluding 21% VAT")
+    NONE = "none", _("No Dutch VAT")
 
 
 class Currencies(models.TextChoices):
@@ -110,8 +116,25 @@ class Purchase(Transaction):
         validators=[MinValueValidator(0)],
         verbose_name=_("shipping and other costs"),
     )
-    prices_include_vat = models.BooleanField(
-        default=True, verbose_name=_("the prices include 21% VAT")
+    vat = models.CharField(
+        max_length=10,
+        choices=PriceVat.choices,
+        default=PriceVat.INCLUDED,
+        verbose_name=_("VAT in the prices"),
+    )
+    customs_costs = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0)],
+        verbose_name=_("import duties and customs clearance, in euros"),
+    )
+    import_vat = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        validators=[MinValueValidator(0)],
+        verbose_name=_("VAT on the import, in euros"),
     )
     currency = models.CharField(
         max_length=3,
@@ -152,17 +175,18 @@ class Purchase(Transaction):
         return self.currency != Currencies.EUR
 
     @property
-    def can_get_vat_back(self):
-        """Not for a private collection, there the VAT is a part of what it cost."""
-        return (
-            self.kind == PurchaseKinds.VAT
-            and not self.is_foreign
-            and self.collection.commerce
-        )
+    def price_vat(self):
+        """The VAT in the prices, which is only a question for a supplier with VAT."""
+        return "" if self.is_margin else self.vat
 
     @property
-    def has_vat_to_get_back(self):
-        return self.can_get_vat_back and self.prices_include_vat
+    def has_vat(self):
+        return self.price_vat in (PriceVat.INCLUDED, PriceVat.EXCLUDED)
+
+    @property
+    def gets_vat_back(self):
+        """Not for a private collection, there the VAT is a part of what it cost."""
+        return self.collection.commerce
 
     @property
     def currency_symbol(self):
@@ -170,23 +194,35 @@ class Purchase(Transaction):
 
     @property
     def total(self):
-        """The total as on the invoice, as far as the prices are known."""
+        """The prices and the extra costs together, as far as they are known."""
         prices = [i.price for i in self.items.all() if i.price is not None]
         return sum(prices, self.extra_costs)
 
     @property
+    def added_vat(self):
+        """The VAT that the supplier adds to the prices."""
+        if self.price_vat != PriceVat.EXCLUDED:
+            return Decimal(0)
+        return round_to_cents(self.total * VAT_RATE)
+
+    @property
+    def invoice_total(self):
+        """What has to be paid to the supplier."""
+        return self.total + self.added_vat
+
+    @property
     def euro_total(self):
-        """What the purchase really cost, or None if only the foreign price is known."""
-        return self.paid_amount if self.is_foreign else self.total
+        """What the supplier got, or None if only the foreign price is known."""
+        return self.paid_amount if self.is_foreign else self.invoice_total
 
     @property
     def exchange_rate(self):
         """How many euros one unit of the foreign currency turned out to cost."""
-        if not self.is_foreign or self.paid_amount is None or not self.total:
+        if not self.is_foreign or self.paid_amount is None or not self.invoice_total:
             return None
-        return self.paid_amount / self.total
+        return self.paid_amount / self.invoice_total
 
-    def divide_over_items(self, total):
+    def divide_over_items(self, total, customs=0):
         """
         Every item with its share of an amount, or nothing if that is not known yet.
 
@@ -196,19 +232,21 @@ class Purchase(Transaction):
         items = [item for item in self.items.all() if not item.is_cancelled]
         priced = {item.pk: item.price for item in items if item.price is not None}
         is_total_complete = len(priced) == len(items)
-        has_other_costs = self.total != sum(priced.values())
+        has_other_costs = customs or self.total != sum(priced.values())
         if not priced or total is None:
             return {}
         if not is_total_complete and (has_other_costs or self.is_foreign):
             return {}
-        return divide(total, priced)
+        return divide(total + customs, priced)
 
     def get_costs(self):
         """The purchase value of every item in euros, without VAT if we get that back."""
-        total = self.euro_total
-        if self.has_vat_to_get_back:
-            total = round_to_cents(total / VAT_FACTOR)
-        return self.divide_over_items(total)
+        total, customs = self.euro_total, self.customs_costs
+        if not self.gets_vat_back:
+            customs += self.import_vat
+        elif self.has_vat and total is not None:
+            total = round_to_cents(total / (1 + VAT_RATE))
+        return self.divide_over_items(total, customs)
 
 
 class AssetPeriod(models.Model):
