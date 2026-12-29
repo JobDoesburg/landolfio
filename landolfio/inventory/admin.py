@@ -4,7 +4,7 @@ from autocompletefilter.filters import AutocompleteListFilter
 from django.contrib import admin
 from django.contrib.admin import register
 from django.db import models
-from django.db.models import Max, Min
+from django.db.models import Count, Max, Min
 from django.db.models.fields import DecimalField, FloatField
 from django.forms import CheckboxSelectMultiple
 from django.utils.html import format_html
@@ -16,6 +16,7 @@ from django_admin_multi_select_filter.filters import (
 from queryable_properties.admin import QueryablePropertiesAdminMixin
 
 from inventory.admin_inlines import (
+    AssetInlineFormSet,
     AttachmentInlineAdmin,
     RemarkInline,
     StatusChangeInline,
@@ -26,6 +27,7 @@ from inventory.models.attachment import Attachment
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.location import Location
+from inventory.models.status_change import StatusChange
 from inventory.models.status_type import StatusType
 from website.admin import AutocompleteFilterMixin
 
@@ -34,6 +36,7 @@ class AssetPropertyValueInline(admin.TabularInline):
     """Inline for editing asset property values directly on the asset."""
 
     model = AssetPropertyValue
+    formset = AssetInlineFormSet
     extra = 0
     fields = ["property", "value"]
 
@@ -47,6 +50,14 @@ class AssetPropertyValueInline(admin.TabularInline):
                 categories=self.parent_obj.category
             )
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+
+class LocationFilter(MultiSelectRelatedFieldListFilter):
+    """Fetches the parents along with the locations, as they are part of the name."""
+
+    def field_choices(self, field, request, model_admin):
+        locations = Location.objects.select_related("parent__parent")
+        return [(location.pk, str(location)) for location in locations]
 
 
 class ListingPriceSliderFilter(SliderNumericFilter):
@@ -128,13 +139,20 @@ class AssetAdmin(
         "moneybird_asset_link",
     )
 
+    list_select_related = (
+        "category",
+        "size",
+        "collection",
+        "location__parent__parent",
+    )
+
     list_filter = (
         ("collection", MultiSelectRelatedFieldListFilter),
         ("local_status", MultiSelectFieldListFilter),
         "category",
         "size",
-        ("location", MultiSelectRelatedFieldListFilter),
-        ("location__parent", MultiSelectRelatedFieldListFilter),
+        ("location", LocationFilter),
+        ("location__parent", LocationFilter),
         ("listing_price", ListingPriceSliderFilter),
         "is_margin_asset",
         "disposal",
@@ -227,7 +245,7 @@ class AssetAdmin(
         description=_("attachments"),
     )
     def attachment_count(self, obj):
-        return obj.attachment_count
+        return obj.shown_attachment_count
 
     @admin.display(
         boolean=True,
@@ -329,10 +347,30 @@ class AssetAdmin(
     def disposal_reason(self, obj):
         return obj.disposal_reason_display if obj.is_disposed else "-"
 
+    def get_changelist_instance(self, request):
+        """Fetch the statuses and attachment counts of the shown assets at once."""
+        changelist = super().get_changelist_instance(request)
+        shown = [asset.pk for asset in changelist.result_list]
+        statuses = dict(
+            StatusChange.objects.filter(asset__in=shown, new_status__isnull=False)
+            .order_by("status_date", "created_at")
+            .values_list("asset", "new_status")
+        )
+        counts = dict(
+            Attachment.objects.filter(asset__in=shown)
+            .order_by()
+            .values_list("asset")
+            .annotate(Count("pk"))
+        )
+        for asset in changelist.result_list:
+            asset.latest_status_from_changes = statuses.get(asset.pk)
+            asset.shown_attachment_count = counts.get(asset.pk, 0)
+        return changelist
+
     def get_search_results(self, request, queryset, search_term):
         """Override get_search_results to always search all objects, ignoring any filters."""
         if search_term:
-            queryset = self.model.objects.all()
+            queryset = self.model.objects.select_related(*self.list_select_related)
         queryset, use_distinct = super().get_search_results(
             request, queryset, search_term
         )
