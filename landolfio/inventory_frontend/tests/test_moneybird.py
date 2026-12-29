@@ -123,6 +123,26 @@ class MoneybirdActionsTest(FrontendTestCase):
                 asset.refresh_from_db()
                 self.assertEqual(asset.disposal, reason)
 
+    def test_disposal_reasons_of_moneybird(self, service):
+        cases = (
+            ("sold", "divested", False),
+            ("divested", "divested", False),
+            ("out_of_use", "out_of_use", True),
+            ("something_new", "out_of_use", True),
+        )
+        for number, (reason, disposal, has_warning) in enumerate(cases, start=5):
+            with self.subTest(reason):
+                asset = self.create_asset(
+                    f"V{number}", "sold", moneybird_asset_id=number
+                )
+                service.return_value.get_asset_financial_info.return_value = {
+                    "disposal": {"reason": reason}
+                }
+                asset.refresh_from_moneybird()
+                asset.refresh_from_db()
+                self.assertEqual(asset.disposal, disposal)
+                self.assertEqual(asset.has_status_warning, has_warning)
+
     def test_status_that_does_not_match(self, _service):
         cases = (
             ("V1", "sold", None, True),
