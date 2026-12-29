@@ -95,6 +95,11 @@ DISPOSAL_BY_STATUS = {
     AssetStates.SOLD: DisposalReasons.DIVESTED,
     AssetStates.AMORTIZED: DisposalReasons.OUT_OF_USE,
 }
+DISPOSAL_BY_MONEYBIRD_REASON = {
+    "sold": DisposalReasons.DIVESTED,
+    "divested": DisposalReasons.DIVESTED,
+    "out_of_use": DisposalReasons.OUT_OF_USE,
+}
 BOOTSTRAP_COLORS = {
     "black": "dark",
     "green": "success",
@@ -111,8 +116,9 @@ def get_disposal_reason(moneybird_data):
     disposal = moneybird_data.get("disposal")
     if not disposal:
         return None
-    reason = disposal.get("reason")
-    return reason if reason in DisposalReasons.values else DisposalReasons.OUT_OF_USE
+    return DISPOSAL_BY_MONEYBIRD_REASON.get(
+        disposal.get("reason"), DisposalReasons.OUT_OF_USE
+    )
 
 
 class Asset(models.Model):

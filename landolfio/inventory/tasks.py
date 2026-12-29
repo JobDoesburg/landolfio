@@ -34,6 +34,15 @@ def link_subscriptions_to_assets(**kwargs):
     link_subscriptions()
 
 
+def rename_on_moneybird(mb, moneybird_id, name, stats):
+    try:
+        mb.update_asset(moneybird_id, name=name)
+    except Exception as e:
+        logger.warning(f"Failed to rename Moneybird asset {moneybird_id}: {e!r}")
+    else:
+        stats["renamed"] += 1
+
+
 @cron_task(cron_schedule="0 3 * * *")  # 3 AM every day
 @task
 def sync_unlinked_moneybird_assets(**kwargs):
@@ -52,6 +61,7 @@ def sync_unlinked_moneybird_assets(**kwargs):
         "total_fetched": 0,
         "already_linked": 0,
         "newly_linked": 0,
+        "renamed": 0,
         "unmatched": [],
     }
 
@@ -77,6 +87,13 @@ def sync_unlinked_moneybird_assets(**kwargs):
         for mb_id in AssetPeriod.objects.filter(
             moneybird_asset_id__isnull=False
         ).values_list("moneybird_asset_id", flat=True)
+    }
+
+    names = {
+        str(asset.moneybird_asset_id): str(asset)
+        for asset in Asset.objects.filter(
+            moneybird_asset_id__isnull=False
+        ).select_related("category", "size")
     }
 
     # Get all unlinked local assets once (excluding empty/very short names)
@@ -117,6 +134,8 @@ def sync_unlinked_moneybird_assets(**kwargs):
             # Check if already linked
             if mb_id in linked_mb_ids:
                 stats["already_linked"] += 1
+                if mb_id in names and mb_name != names[mb_id]:
+                    rename_on_moneybird(mb, mb_id, names[mb_id], stats)
                 continue
 
             local_asset, matches = find_unique_unlinked_asset_for_moneybird_name(
@@ -144,6 +163,8 @@ def sync_unlinked_moneybird_assets(**kwargs):
                     logger.info(
                         f"Linked asset '{local_asset.name}' to Moneybird ID {mb_id}"
                     )
+                    if mb_name != str(local_asset):
+                        rename_on_moneybird(mb, mb_id, str(local_asset), stats)
                 except Exception as e:
                     logger.error(
                         f"Failed to link asset '{local_asset.name}' to Moneybird ID {mb_id}: {e}"
@@ -177,6 +198,7 @@ def sync_unlinked_moneybird_assets(**kwargs):
         f"Sync complete: {stats['total_fetched']} fetched, "
         f"{stats['already_linked']} already linked, "
         f"{stats['newly_linked']} newly linked, "
+        f"{stats['renamed']} renamed, "
         f"{len(stats['unmatched'])} unmatched"
     )
 
