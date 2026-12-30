@@ -1,12 +1,10 @@
-"""What Claude can do with the assets, with the same filters and forms as the website."""
+"""What Claude can do with assets, with the same filters and forms as the website."""
 
-import json
-from dataclasses import dataclass
 from datetime import date
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
-from django.core.serializers.json import DjangoJSONEncoder
 from django.db import transaction
 from django.http import QueryDict
 
@@ -16,118 +14,28 @@ from inventory.models.asset_property import AssetProperty
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
+from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
 from inventory.models.status_type import get_status_labels, get_status_tree
-from inventory.numbers import find_asset_by_number
+from inventory.numbers import find_asset_by_number, suggest_numbers
+from inventory.purchasing import get_used_numbers
 from inventory.services import set_property_value
 from inventory_frontend.filters import SORT_OPTIONS, AssetFilter
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.queries import WARNINGS, with_holder
 from inventory_frontend.search import find_contacts
 from inventory_frontend.views.assets import get_timeline
+from mcp_server.tools.base import DATE, IDS, ToolError, raise_form_errors, tool
+from tickets.models import TicketType
 
-INSTRUCTIONS = (
-    "Landolfio is the inventory of VOF Doesburg, which rents out and sells string "
-    "instruments. An asset is an instrument or a bow, and people know it by its number, "
-    "such as C12. Categories, sizes, collections, locations and properties are set by "
-    "id or slug: call get_options first to find them. Use the language of the user; the "
-    "data is in Dutch."
-)
 PAGE_SIZE = 25
 MAX_CONTACTS = 10
-JSON_TYPES = {
-    "string": str,
-    "integer": int,
-    "number": (int, float),
-    "boolean": bool,
-    "array": list,
-    "object": dict,
-    "null": type(None),
-}
-TOOLS = {}
-
-
-class ToolError(Exception):
-    """Something that Claude can solve, or has to tell the user."""
-
-
-@dataclass
-class Tool:
-    function: callable
-    definition: dict
-
-
-def tool(title, properties, required=(), **annotations):
-    """Offer a function to Claude, with its docstring as the description."""
-
-    def decorator(function):
-        TOOLS[function.__name__] = Tool(
-            function,
-            {
-                "name": function.__name__,
-                "title": title,
-                "description": " ".join(function.__doc__.split()),
-                "inputSchema": {
-                    "type": "object",
-                    "properties": properties,
-                    "required": list(required),
-                    "additionalProperties": False,
-                },
-                "annotations": {
-                    "title": title,
-                    "readOnlyHint": False,
-                    "destructiveHint": False,
-                    "openWorldHint": False,
-                    **annotations,
-                },
-            },
-        )
-        return function
-
-    return decorator
-
-
-def check_value(name, value, schema):
-    """Check a value against the parts of JSON Schema that the tools use."""
-    types = schema["type"] if isinstance(schema["type"], list) else [schema["type"]]
-    is_valid = any(
-        isinstance(value, JSON_TYPES[json_type])
-        and (json_type == "boolean" or not isinstance(value, bool))
-        for json_type in types
-    )
-    if not is_valid:
-        raise ToolError(f"{name} has to be of type {' or '.join(types)}.")
-    if "enum" in schema and value not in schema["enum"]:
-        raise ToolError(f"{name} has to be one of: {', '.join(schema['enum'])}.")
-    if isinstance(value, list) and "items" in schema:
-        for item in value:
-            check_value(name, item, schema["items"])
-    if isinstance(value, dict):
-        properties = schema.get("properties", {})
-        for key in schema.get("required", ()):
-            if key not in value:
-                raise ToolError(f"{key} is required.")
-        for key, item in value.items():
-            item_schema = properties.get(key, schema["additionalProperties"])
-            if not item_schema:
-                raise ToolError(f"Unknown argument: {key}.")
-            check_value(key, item, item_schema)
-
-
-def call_tool(name, arguments):
-    check_value("arguments", arguments, TOOLS[name].definition["inputSchema"])
-    result = TOOLS[name].function(**arguments)
-    return json.dumps(result, cls=DjangoJSONEncoder, ensure_ascii=False)
-
-
 NUMBER = {"type": "string", "description": "The number of the asset, such as C12"}
-IDS = {"type": "array", "items": {"type": "integer"}}
 PROPERTY_VALUES = {
     "type": "object",
     "description": "Values by the slug of the property; an empty value removes it",
     "additionalProperties": {"type": ["string", "number"]},
 }
-DATE = {"type": "string", "description": "YYYY-MM-DD"}
 PRICE = {"type": ["number", "null"]}
 DETAILS = {
     "category": {"type": "integer"},
@@ -157,18 +65,6 @@ def get_asset_or_error(number):
     return with_holder(Asset.objects.all()).get(pk=asset.pk)
 
 
-def raise_form_errors(form):
-    if form.is_valid():
-        return
-    raise ToolError(
-        " ".join(
-            f"{name}: {error}" if name != "__all__" else error
-            for name, errors in form.errors.items()
-            for error in errors
-        )
-    )
-
-
 def summarize_assets(assets):
     """The most important details of assets that have their holder."""
     assets = list(assets.select_related("category", "size", "collection"))
@@ -195,7 +91,7 @@ def summarize_assets(assets):
 
 def describe_event(event):
     item = event["object"]
-    details = {"kind": event["kind"], "date": event["date"]}
+    details = {"kind": event["kind"], "id": item.pk, "date": event["date"]}
     if event["kind"] == "status":
         details |= {"status": item.new_status, "comments": item.comments}
     elif event["kind"] == "remark":
@@ -226,6 +122,7 @@ def describe_asset(asset):
         "is_on_moneybird": bool(asset.moneybird_asset_id),
         "moneybird_url": asset.moneybird_asset_url,
         "disposal": asset.disposal,
+        "status_differs_from_moneybird": asset.has_status_warning,
         "photo_count": len(asset.photos),
         "properties": {
             value.property.slug: value.get_formatted_value() for value in values
@@ -234,11 +131,11 @@ def describe_asset(asset):
     }
 
 
-@tool("Options for assets", {}, readOnlyHint=True)
+@tool("Options", {}, readOnlyHint=True)
 def get_options():
     """
-    The categories, sizes, collections, locations, statuses and properties that exist,
-    with the ids and slugs that the other tools need.
+    The categories, sizes, collections, locations, statuses, properties, ticket types and
+    users that exist, with the ids and slugs that the other tools need.
     """
     labels = get_status_labels()
     return {
@@ -277,6 +174,13 @@ def get_options():
                 "categories": [category.pk for category in prop.categories.all()],
             }
             for prop in AssetProperty.objects.prefetch_related("categories")
+        ],
+        "ticket_types": list(
+            TicketType.objects.filter(code_defined=False).values("id", "name")
+        ),
+        "users": [
+            {"id": user.pk, "name": user.get_full_name() or user.get_username()}
+            for user in get_user_model().objects.filter(is_active=True)
         ],
     }
 
@@ -418,6 +322,26 @@ def set_properties(asset, values):
 
 
 @tool(
+    "Suggest numbers",
+    {name: {"type": "integer"} for name in ("category", "size", "collection")},
+    ["category"],
+    readOnlyHint=True,
+)
+def suggest_asset_numbers(category, size=None, collection=None):
+    """
+    The free numbers that a new asset of this kind probably gets, the most likely one
+    first, with the last number of the same series.
+    """
+    found = []
+    for model, pk in ((Category, category), (Size, size), (Collection, collection)):
+        found.append(model.objects.filter(pk=pk).first())
+        if pk is not None and found[-1] is None:
+            raise ToolError(f"There is no {model._meta.model_name} with the id {pk}.")
+    used = None if Purchase.is_on_trial() else get_used_numbers()
+    return suggest_numbers(*found, used)
+
+
+@tool(
     "Create asset",
     {
         "name": NUMBER | {"description": "The new number, such as C12"},
@@ -428,8 +352,9 @@ def set_properties(asset, values):
 )
 def create_asset(status, properties=None, **details):
     """
-    Add a new asset. The purchase date is today if it is not given. This does not add it
-    to Moneybird.
+    Add a new asset, with a number from suggest_asset_numbers if the user does not give
+    one. The purchase date is today if it is not given. This does not add it
+    to Moneybird: use add_to_moneybird for that.
     """
     with transaction.atomic():
         form = fill_in_form(Asset(), {"initial_status": status, **details})
@@ -502,7 +427,7 @@ def change_status(
     """
     Add a status change to an asset, for example when it is handed out, returned, sold or
     repaired. An asset that leaves loses its location. This changes nothing on Moneybird:
-    say so when an asset on Moneybird is sold or amortized.
+    use dispose_on_moneybird for an asset on Moneybird that is sold or amortized.
     """
     asset = get_asset_or_error(number)
     if contact is not None and not Contact.objects.filter(pk=contact).exists():
@@ -543,4 +468,32 @@ def add_remark(number, remark):
     if not remark.strip():
         raise ToolError("The remark is empty.")
     Remark.objects.create(asset=asset, remark=remark.strip())
+    return describe_asset(asset)
+
+
+@tool(
+    "Delete from timeline",
+    {
+        "number": NUMBER,
+        "kind": {"type": "string", "enum": ["status", "remark"]},
+        "id": {
+            "type": "integer",
+            "description": "The id of the status change or remark in the timeline",
+        },
+    },
+    ["number", "kind", "id"],
+    destructiveHint=True,
+)
+def delete_from_timeline(number, kind, id):  # pylint: disable=redefined-builtin
+    """
+    Delete a status change or a remark that was a mistake. The status of the asset is
+    then that of the status change before it, but its location does not come back and
+    nothing changes on Moneybird.
+    """
+    asset = get_asset_or_error(number)
+    events = asset.status_changes if kind == "status" else asset.remarks
+    event = events.filter(pk=id).first()
+    if event is None:
+        raise ToolError(f"There is no {kind} with the id {id} in this timeline.")
+    event.delete()
     return describe_asset(asset)

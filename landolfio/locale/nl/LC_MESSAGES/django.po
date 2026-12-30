@@ -3111,8 +3111,9 @@ msgid "This instrument does not exist anymore."
 msgstr "Dit instrument bestaat niet meer."
 
 #: website/settings/common.py
-msgid "View, add and change instruments"
-msgstr "Instrumenten bekijken, toevoegen en wijzigen"
+msgid "View, add and change instruments and tickets, also on Moneybird"
+msgstr ""
+"Instrumenten en tickets bekijken, toevoegen en wijzigen, ook op Moneybird"
 
 #: mcp_server/templates/oauth2_provider/authorize.html
 msgid "Give access"

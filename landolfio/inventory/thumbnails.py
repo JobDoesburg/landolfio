@@ -18,9 +18,9 @@ def thumbnail_path(attachment: Attachment) -> str:
     return f"inventory/thumbnails/{attachment.asset_id}/{filename}.webp"
 
 
-def render_thumbnail(file) -> bytes:
+def render_thumbnail(file, size=THUMBNAIL_SIZE) -> bytes:
     with Image.open(file) as image:
-        image.thumbnail(THUMBNAIL_SIZE)
+        image.thumbnail(size)
         image = ImageOps.exif_transpose(image)
         if image.mode not in ("RGB", "RGBA"):
             image = image.convert("RGBA" if "transparency" in image.info else "RGB")

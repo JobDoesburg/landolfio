@@ -59,6 +59,12 @@ KINDS = {
     },
 }
 
+ORDER = {
+    "open": [F("date_due").asc(nulls_last=True), "-date_created"],
+    "postponed": ["date_due", "-date_created"],
+    "closed": [F("date_closed").desc(nulls_last=True)],
+}
+
 
 def get_states():
     """The filters for open, postponed and closed tickets."""
@@ -161,16 +167,11 @@ class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
         if self.kind:
             tickets = tickets.filter(KINDS[self.kind]["filter"])
 
-        order = {
-            "open": [F("date_due").asc(nulls_last=True), "-date_created"],
-            "postponed": ["date_due", "-date_created"],
-            "closed": [F("date_closed").desc(nulls_last=True)],
-        }[self.state]
         return (
             tickets.select_subclasses()
             .select_related("ticket_type", "contact", "assigned_to")
             .prefetch_related("assets")
-            .order_by(*order, "-pk")
+            .order_by(*ORDER[self.state], "-pk")
         )
 
     def get_context_data(self, **kwargs):

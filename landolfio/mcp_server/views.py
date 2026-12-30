@@ -71,7 +71,7 @@ def decode_header(value):
     [
         csrf_exempt,
         protected_resource_metadata(
-            scopes=["assets"],
+            scopes=["landolfio"],
             validator_cls=ActiveUserValidator,
             resource_metadata_url=(
                 f"{settings.BASE_URL}/.well-known/oauth-protected-resource/mcp"
@@ -192,9 +192,10 @@ class McpView(View):
         name = params.get("name")
         if not isinstance(name, str) or name not in TOOLS:
             raise McpError(INVALID_PARAMS, f"Unknown tool: {name}")
-        logger.info("%s uses the tool %s", self.request.resource_owner, name)
+        user = self.request.resource_owner
+        logger.info("%s uses the tool %s", user, name)
         try:
-            text, is_error = call_tool(name, params.get("arguments") or {}), False
+            content = call_tool(name, params.get("arguments") or {}, user)
         except ToolError as e:
-            text, is_error = str(e), True
-        return {"content": [{"type": "text", "text": text}], "isError": is_error}
+            return {"content": [{"type": "text", "text": str(e)}], "isError": True}
+        return {"content": content, "isError": False}

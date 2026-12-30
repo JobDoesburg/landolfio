@@ -54,7 +54,7 @@ class OAuthTest(TestCase):
             "response_type": "code",
             "client_id": CLIENT_ID,
             "redirect_uri": CALLBACK,
-            "scope": "assets",
+            "scope": "landolfio",
             "state": "state",
             "code_challenge": CHALLENGE,
             "code_challenge_method": "S256",
@@ -105,7 +105,7 @@ class OAuthTest(TestCase):
         resource = self.client.get(urlsplit(url).path).json()
         self.assertEqual(resource["resource"], f"{BASE_URL}/mcp")
         self.assertEqual(resource["authorization_servers"], [BASE_URL])
-        self.assertEqual(resource["scopes_supported"], ["assets"])
+        self.assertEqual(resource["scopes_supported"], ["landolfio"])
 
         server = self.client.get("/.well-known/oauth-authorization-server").json()
         self.assertEqual(server["issuer"], BASE_URL)

@@ -247,7 +247,11 @@ OTP_WEBAUTHN_HELPER_CLASS = "website.passkeys.PasskeyHelper"
 
 # Apps such as Claude that get access to the MCP server on behalf of a user
 OAUTH2_PROVIDER = {
-    "SCOPES": {"assets": gettext_lazy("View, add and change instruments")},
+    "SCOPES": {
+        "landolfio": gettext_lazy(
+            "View, add and change instruments and tickets, also on Moneybird"
+        )
+    },
     "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 60,
     "REFRESH_TOKEN_EXPIRE_SECONDS": 90 * 24 * 60 * 60,
     "REFRESH_TOKEN_GRACE_PERIOD_SECONDS": 2 * 60,

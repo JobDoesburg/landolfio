@@ -7,6 +7,7 @@ from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.db.models import Max
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django_drf_filepond.api import store_upload
 from django_drf_filepond.models import StoredUpload, TemporaryUpload
 from PIL import Image
@@ -15,6 +16,7 @@ from inventory.heic import HEIC_EXTENSIONS, convert_heic_upload, heic_to_jpeg
 from inventory.models.asset import Asset
 from inventory.models.asset_property import AssetPropertyValue
 from inventory.models.attachment import Attachment, attachments_directory_path
+from inventory.models.purchase import AssetPeriod
 from inventory.models.status_change import StatusChange
 from inventory.numbers import shorten_registration
 
@@ -170,6 +172,41 @@ def set_property_value(asset, prop, value):
         return
     current.value = value
     current.save()
+
+
+def link_to_moneybird(asset, moneybird_id):
+    """
+    Link an asset to one that already exists on Moneybird, and take over its details.
+
+    Returns whether the details could be retrieved. Raises a ValueError if it cannot be
+    linked.
+    """
+    moneybird_id = moneybird_id.strip()
+    if not (moneybird_id.isdecimal() and len(moneybird_id) < 19):
+        raise ValueError(_("Enter a valid Moneybird asset ID."))
+    linked_asset = Asset.objects.filter(moneybird_asset_id=moneybird_id).first()
+    if linked_asset:
+        raise ValueError(
+            _("Moneybird asset %(id)s is already linked to %(name)s.")
+            % {"id": moneybird_id, "name": linked_asset.name}
+        )
+    period = AssetPeriod.objects.filter(moneybird_asset_id=moneybird_id).first()
+    if period:
+        raise ValueError(
+            _(
+                "Moneybird asset %(id)s belongs to %(name)s from before it was bought back."
+            )
+            % {"id": moneybird_id, "name": period.asset.name}
+        )
+    asset.moneybird_asset_id = int(moneybird_id)
+    asset.moneybird_unlinked_id = None
+    asset.save(update_fields=["moneybird_asset_id", "moneybird_unlinked_id"])
+    refreshed = asset.refresh_from_moneybird() is not None
+    if not asset.moneybird_asset_id:
+        raise ValueError(
+            _("Moneybird asset %(id)s does not exist.") % {"id": moneybird_id}
+        )
+    return refreshed
 
 
 def put_in_order(attachment):

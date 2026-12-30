@@ -13,7 +13,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **New Customer Registration** - Streamlined forms for onboarding regular and rental customers with SEPA mandate handling
 - **Ticketing System** - Track and manage various types of tickets
 - **Contact Management** - Maintain customer and contact records synced with Moneybird
-- **MCP Server** - Search, view, add and edit assets from Claude and other MCP clients
+- **MCP Server** - Search, view, add and edit assets and tickets, and process assets on Moneybird, from Claude and other MCP clients
 - **Multi-language Support** - Dutch language support with internationalization framework
 
 ## Tech Stack

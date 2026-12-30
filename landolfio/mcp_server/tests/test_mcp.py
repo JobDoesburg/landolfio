@@ -28,7 +28,7 @@ class McpTestCase(FrontendTestCase):
         self.token = AccessToken.objects.create(
             user=self.user,
             token="token",
-            scope="assets",
+            scope="landolfio",
             expires=timezone.now() + timedelta(hours=1),
         )
 
@@ -365,3 +365,26 @@ class ToolsTest(McpTestCase):
             "Nieuwe snaren", [event.get("remark") for event in asset["timeline"]]
         )
         self.call_with_error("add_remark", number="V1", remark=" ")
+
+    def test_delete_mistakes(self):
+        self.create_asset("V1")
+        self.create_asset("V2")
+        self.call("add_remark", number="V1", remark="Wrong")
+        asset = self.call("change_status", number="V1", status="sold")
+        ids = {event["kind"]: event["id"] for event in reversed(asset["timeline"])}
+        for kind in ("status", "remark"):
+            mistake = {"kind": kind, "id": ids[kind]}
+            self.call_with_error("delete_from_timeline", number="V2", **mistake)
+            asset = self.call("delete_from_timeline", number="V1", **mistake)
+        self.assertEqual(asset["status"], "available")
+        self.assertEqual([event["kind"] for event in asset["timeline"]], ["status"])
+
+    def test_suggest_numbers(self):
+        for number in (11, 12):
+            self.create_asset(f"V{number}")
+        self.assertEqual(
+            self.call("suggest_asset_numbers", category=self.violins.pk),
+            [{"number": "V13", "last": "V12"}],
+        )
+        self.call_with_error("suggest_asset_numbers", category=0)
+        self.call_with_error("suggest_asset_numbers", category=self.violins.pk, size=0)
