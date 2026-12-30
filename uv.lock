@@ -1067,6 +1067,7 @@ dependencies = [
     { name = "python-dateutil" },
     { name = "requests" },
     { name = "segno" },
+    { name = "sentry-sdk" },
 ]
 
 [package.dev-dependencies]
@@ -1084,7 +1085,6 @@ dev = [
 ]
 prod = [
     { name = "psycopg2-binary" },
-    { name = "sentry-sdk" },
     { name = "uwsgi" },
 ]
 
@@ -1117,6 +1117,7 @@ requires-dist = [
     { name = "python-dateutil", specifier = ">=2.9.0.post0" },
     { name = "requests", specifier = ">=2.33.0" },
     { name = "segno", specifier = ">=1.6.6" },
+    { name = "sentry-sdk", specifier = ">=2.66.1" },
 ]
 
 [package.metadata.requires-dev]
@@ -1134,7 +1135,6 @@ dev = [
 ]
 prod = [
     { name = "psycopg2-binary", specifier = ">=2.9.10" },
-    { name = "sentry-sdk", specifier = ">=2.66.1" },
     { name = "uwsgi", specifier = ">=2.0.28" },
 ]
 
