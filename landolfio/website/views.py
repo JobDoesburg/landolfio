@@ -2,6 +2,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse
+from django.shortcuts import redirect
+from django.templatetags.static import static
 from django.urls import reverse_lazy
 from django.utils.translation import gettext as _
 from django.views.generic import DeleteView, ListView
@@ -12,6 +14,10 @@ from django_otp_webauthn.views import (
 )
 
 from website.passkeys import PROVIDERS, IncorrectPassword
+
+
+def favicon(request: HttpRequest):
+    return redirect(static("img/favicon/favicon.ico"))
 
 
 @login_required
