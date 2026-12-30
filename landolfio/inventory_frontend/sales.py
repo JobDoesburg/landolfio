@@ -9,7 +9,7 @@ from django.utils.translation import gettext as _
 from inventory.models.collection import Collection
 from inventory.models.purchase import Purchase, PurchaseKinds, round_to_cents
 from inventory.models.sale import Sale, SaleItem
-from inventory.moneybird_sync import build_sales_invoice
+from inventory.moneybird_invoices import build_sales_invoice
 from inventory_frontend.purchases import add_items, describe_purchase
 
 VAT_SHARE = Decimal(21) / Decimal(121)

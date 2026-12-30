@@ -50,12 +50,6 @@ class Transaction(models.Model):
     moneybird_id = models.BigIntegerField(
         null=True, blank=True, unique=True, verbose_name=_("Moneybird ID")
     )
-    moneybird_state = models.JSONField(
-        null=True,
-        blank=True,
-        verbose_name=_("Moneybird state"),
-        help_text=_("What was the same here and on Moneybird the last time"),
-    )
 
     objects = TransactionQuerySet.as_manager()
 
