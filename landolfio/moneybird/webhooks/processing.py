@@ -1,14 +1,12 @@
 import logging
 
 from moneybird.resource_types import (
-    MoneybirdResource,
     get_moneybird_resource_type_for_entity,
 )
 from moneybird.settings import settings
-from moneybird.webhooks.events import WebhookEvent
 
 
-def process_webhook_payload(payload: MoneybirdResource) -> None:
+def process_webhook_payload(payload: dict) -> None:
     if payload["action"] == "test_webhook":
         logging.info("Received test webhook from Moneybird")
         return
@@ -25,12 +23,7 @@ def process_webhook_payload(payload: MoneybirdResource) -> None:
         logging.error("Received webhook for wrong administration")
         return
 
-    try:
-        event = WebhookEvent(payload["action"])
-    except ValueError:
-        logging.warning(f"Received webhook with unknown event: {payload['action']}")
-        return
-
+    event = payload["action"]
     entity_type = payload["entity_type"]
     entity_id = payload["entity_id"]
     entity_data = payload["entity"]
@@ -53,7 +46,7 @@ def process_webhook_payload(payload: MoneybirdResource) -> None:
 
     if resource_type is None:
         logging.warning(
-            f"Received webhook with unregistered entity type: {entity_type} (event: {event.value})"
+            f"Received webhook with unregistered entity type: {entity_type} (event: {event})"
         )
         return
 

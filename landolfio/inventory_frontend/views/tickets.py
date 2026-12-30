@@ -415,6 +415,6 @@ class TicketRegisterView(StaffViewMixin, NewCustomerRegistrationView):
         form.instance.created_by = self.request.user
         return super().form_valid(form)
 
-    def registered(self, obj):
+    def registered(self, obj, is_new=True):
         messages.success(self.request, _("The ticket is saved."))
         return redirect(obj.get_absolute_url())

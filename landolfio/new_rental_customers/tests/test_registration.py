@@ -182,6 +182,17 @@ class RegistrationTest(RegistrationTestCase):
         self.assertEqual(len(sent), 3)
         self.assertEqual(NewRentalCustomer.objects.count(), 5)
 
+    def test_same_form_twice_is_registered_once(self):
+        for _attempt in range(2):
+            response = self.register()
+            self.assertContains(self.client.get(response.url), MANDATE_URL)
+        self.assertEqual(NewRentalCustomer.objects.count(), 1)
+        self.assertEqual(Contact.objects.count(), 1)
+        self.assertEqual(len(mail.outbox), 2)
+
+        self.register(instrument_numbers="C13")
+        self.assertEqual(NewRentalCustomer.objects.count(), 2)
+
     def test_mistakes(self):
         response = self.register(first_name="www.example.invalid", city="", country="X")
         contact = response.context["contact"]

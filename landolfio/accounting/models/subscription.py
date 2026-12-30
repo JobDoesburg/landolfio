@@ -3,8 +3,8 @@ from django.utils.dateparse import parse_date
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact, ContactResourceType
-from moneybird import resources
 from moneybird.models import MoneybirdResourceModel
+from moneybird.resource_types import MoneybirdResourceType
 
 
 class Subscription(MoneybirdResourceModel):
@@ -25,36 +25,28 @@ class Subscription(MoneybirdResourceModel):
     def __str__(self):
         return f"{self.reference} {_('for')} {self.contact}"
 
+    def get_moneybird_path(self):
+        if not self.contact or not self.contact.moneybird_id:
+            return None
+        return f"contacts/{self.contact.moneybird_id}/subscriptions/{self.moneybird_id}"
+
     class Meta:
         verbose_name = _("subscription")
         verbose_name_plural = _("subscriptions")
         ordering = ("-start_date",)
 
 
-class SubscriptionResourceType(resources.SubscriptionResourceType):
+class SubscriptionResourceType(MoneybirdResourceType):
+    entity_type = "Subscription"
+    api_path = "subscriptions"
     model = Subscription
-    can_write = False
 
     @classmethod
-    def get_model_kwargs(cls, resource_data):
-        kwargs = super().get_model_kwargs(resource_data)
-        kwargs["reference"] = resource_data["reference"] or ""
-        kwargs["start_date"] = (
-            parse_date(resource_data["start_date"])
-            if resource_data.get("start_date")
-            else None
-        )
-        kwargs["end_date"] = (
-            parse_date(resource_data["end_date"])
-            if resource_data.get("end_date")
-            else None
-        )
-        kwargs["cancelled_at"] = (
-            parse_date(resource_data["cancelled_at"])
-            if resource_data.get("cancelled_at")
-            else None
-        )
-        kwargs["contact"] = ContactResourceType.get_or_create_from_moneybird_data(
-            resource_data["contact_id"]
-        )
-        return kwargs
+    def get_model_kwargs(cls, data):
+        return {
+            "reference": data["reference"] or "",
+            "contact": ContactResourceType.get_or_fetch(data["contact_id"]),
+        } | {
+            name: parse_date(data[name]) if data.get(name) else None
+            for name in ("start_date", "end_date", "cancelled_at")
+        }

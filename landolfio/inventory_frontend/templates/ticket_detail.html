@@ -48,7 +48,7 @@
                             <dt>{% translate "Received from" %}</dt><dd>{{ ticket.affiliate_name|default:"–" }}</dd>
                         {% endif %}
                         <dt>{% translate "Direct debit" %}</dt>
-                        <dd>{% if ticket.contact.sepa_active %}<i class="fas fa-circle-check text-success me-1"></i>{% translate "Mandate is active" %}{% elif ticket.wants_sepa_mandate %}<i class="fas fa-triangle-exclamation text-warning me-1"></i>{% translate "Wanted, but there is no mandate yet" %}{% else %}{% translate "Not wanted" %}{% endif %}</dd>
+                        <dd>{% if ticket.contact.has_mandate %}<i class="fas fa-circle-check text-success me-1"></i>{% translate "Mandate is active" %}{% elif ticket.wants_sepa_mandate %}<i class="fas fa-triangle-exclamation text-warning me-1"></i>{% translate "Wanted, but there is no mandate yet" %}{% else %}{% translate "Not wanted" %}{% endif %}</dd>
                     </dl>
                     {% if mandate_url %}
                         <div class="alert alert-success mt-3 mb-0">
@@ -56,7 +56,7 @@
                             <input type="text" class="form-control mb-2" id="mandate-url" value="{{ mandate_url }}" readonly data-select-text>
                             <a class="btn btn-light" href="{{ mandate_url }}" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-2"></i>{% translate "Open the link" %}</a>
                         </div>
-                    {% elif ticket.wants_sepa_mandate and ticket.contact.moneybird_id and not ticket.contact.sepa_active and not ticket.closed %}
+                    {% elif ticket.wants_sepa_mandate and ticket.contact.moneybird_id and not ticket.contact.has_mandate and not ticket.closed %}
                         <form method="post" class="mt-3">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-light" name="action" value="mandate_link"><i class="fas fa-link me-2"></i>{% translate "Get the mandate link" %}</button>

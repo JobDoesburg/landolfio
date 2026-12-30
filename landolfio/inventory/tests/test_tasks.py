@@ -15,15 +15,14 @@ from moneybird.administration import Administration
 )
 @mock.patch("inventory.tasks.MoneybirdAssetService")
 class SyncUnlinkedMoneybirdAssetsTest(TestCase):
-    def test_connection_error_is_logged_as_warning(self, service):
+    def test_connection_error_is_reported(self, service):
         service.return_value.list_assets.side_effect = Administration.ConnectionError(
             "Read timed out"
         )
 
-        with self.assertLogs("inventory.tasks", level="WARNING") as logs:
+        with self.assertLogs("inventory.tasks", level="ERROR"):
             stats = sync_unlinked_moneybird_assets.call()
 
-        self.assertEqual({r.levelname for r in logs.records}, {"WARNING"})
         self.assertEqual(service.return_value.list_assets.call_count, 2)
         self.assertEqual(stats["total_fetched"], 0)
 
@@ -60,3 +59,35 @@ class SyncUnlinkedMoneybirdAssetsTest(TestCase):
             [mock.call("1", name="Viool V11"), mock.call("3", name="Viool V13")],
         )
         self.assertEqual((stats["newly_linked"], stats["renamed"]), (1, 2))
+
+    def test_linked_assets_are_updated(self, service):
+        category = Category.objects.create(name="Violen", name_singular="Viool")
+        collection = Collection.objects.create(name="Zakelijk")
+        listed, disposed = (
+            Asset.objects.create(
+                name=f"V1{number}",
+                category=category,
+                collection=collection,
+                moneybird_asset_id=number,
+            )
+            for number in (1, 2)
+        )
+        data = {"id": "1", "name": "Viool V11", "current_value": "250.0"}
+        service.return_value.list_assets.side_effect = [[data], []]
+        with mock.patch("inventory.models.asset.MoneybirdAssetService") as details:
+            get_info = details.return_value.get_asset_financial_info
+            get_info.return_value = {"disposal": {"reason": "divested"}}
+            sync_unlinked_moneybird_assets.call()
+            get_info.assert_called_once_with(2)
+            get_info.reset_mock()
+
+            service.return_value.list_assets.side_effect = Administration.ServerError(
+                500
+            )
+            with self.assertLogs("inventory.tasks", level="ERROR"):
+                sync_unlinked_moneybird_assets.call()
+            get_info.assert_not_called()
+        listed.refresh_from_db()
+        disposed.refresh_from_db()
+        self.assertEqual(listed.current_value, 250)
+        self.assertEqual(disposed.disposal, "divested")

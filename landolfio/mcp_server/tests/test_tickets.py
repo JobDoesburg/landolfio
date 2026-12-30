@@ -93,12 +93,7 @@ class TicketToolsTest(McpTestCase):
         self.assertEqual(ticket["rental_price"], "25.50")
         self.assertIs(ticket["wants_sepa_mandate"], True)
         self.push.side_effect = Administration.ServerError(500)
-        with mock.patch(
-            "accounting.models.Contact.is_synced_with_moneybird", False, create=True
-        ):
-            error = self.call_with_error(
-                "create_ticket", contact=self.clara.pk, **details
-            )
+        error = self.call_with_error("create_ticket", contact=self.clara.pk, **details)
         self.assertIn("500", error)
         self.assertEqual(Ticket.objects.count(), 1)
 

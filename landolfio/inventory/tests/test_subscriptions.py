@@ -99,7 +99,21 @@ class SyncSubscriptionsTest(TestCase):
         self.assertEqual(subscription.contact, self.contact)
         self.assertEqual(subscription.start_date, date(2026, 1, 1))
         known.refresh_from_db()
-        self.assertIsNone(known.contact)
+        self.assertEqual(known.contact, self.contact)
+
+    def test_running_subscriptions_are_updated(self):
+        known = Subscription.objects.create(reference="V1", moneybird_id=1)
+        data = self.get_data(1, reference="V2", end_date="2099-02-01")
+        self.administration.get.return_value = [{"id": "9", "subscription": data}]
+        sync_subscriptions.call()
+        known.refresh_from_db()
+        self.assertEqual(known.reference, "V2")
+        self.assertEqual(known.end_date, date(2099, 2, 1))
+        self.administration.get.return_value = []
+        self.administration.get.side_effect = [[], data | {"end_date": "2026-01-31"}]
+        sync_subscriptions.call()
+        known.refresh_from_db()
+        self.assertEqual(known.end_date, date(2026, 1, 31))
 
     def test_missed_endings_are_fetched(self):
         running = Subscription.objects.create(reference="V1", moneybird_id=1)
@@ -121,17 +135,23 @@ class SyncSubscriptionsTest(TestCase):
             Subscription.objects.create(reference=f"V{pk}", moneybird_id=pk)
         self.administration.get.side_effect = [
             [],
-            Administration.NotFound(404),
+            Administration.ServerError(500),
             self.get_data(2, end_date="2026-02-01"),
         ]
-        with self.assertLogs("inventory.tasks", level="WARNING"):
+        with self.assertLogs("inventory.tasks", level="ERROR"):
             sync_subscriptions.call()
         self.assertEqual(Subscription.objects.filter(end_date=None).count(), 1)
+
+    def test_gone_subscriptions_are_deleted(self):
+        Subscription.objects.create(reference="V1", moneybird_id=1)
+        self.administration.get.side_effect = [[], Administration.NotFound(404)]
+        sync_subscriptions.call()
+        self.assertFalse(Subscription.objects.exists())
 
     def test_nothing_changes_when_moneybird_is_unavailable(self):
         Subscription.objects.create(reference="V1", moneybird_id=1)
         self.administration.get.side_effect = Administration.ServerError(500)
-        with self.assertLogs("inventory.tasks", level="WARNING"):
+        with self.assertLogs("inventory.tasks", level="ERROR"):
             sync_subscriptions.call()
         self.administration.get.assert_called_once()
         self.assertEqual(Subscription.objects.count(), 1)

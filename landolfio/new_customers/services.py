@@ -1,3 +1,4 @@
+import hashlib
 import re
 from datetime import timedelta
 
@@ -11,6 +12,13 @@ from website.email import send_email
 
 ADDRESS_FIELDS = ("address_1", "address_2", "zip_code", "city", "country")
 MAX_CONFIRMATIONS_PER_DAY = 3
+
+
+def get_registration_key(form, contact_form):
+    """The same key for the same details on the same day, to not register them twice."""
+    details = sorted((contact_form.cleaned_data | form.cleaned_data).items())
+    text = f"{timezone.localdate()} {type(form).__name__} {details}"
+    return hashlib.sha256(text.encode()).hexdigest()
 
 
 def send_new_customer_notification(obj):

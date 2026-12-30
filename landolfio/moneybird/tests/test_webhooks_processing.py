@@ -2,7 +2,6 @@ from unittest import mock
 
 from django.test import TestCase, override_settings
 
-from moneybird.webhooks.events import WebhookEvent
 from moneybird.webhooks.processing import process_webhook_payload
 
 
@@ -30,7 +29,7 @@ class MoneybirdWebhookProcessingTest(TestCase):
         resource_type.process_webhook_event.assert_called_once_with(
             self.payload["entity_id"],
             self.payload["entity"],
-            WebhookEvent.SALES_INVOICE_CREATED,
+            "sales_invoice_created",
         )
 
     @mock.patch("moneybird.webhooks.processing.get_moneybird_resource_type_for_entity")
@@ -52,21 +51,13 @@ class MoneybirdWebhookProcessingTest(TestCase):
                 get_resource_type.assert_not_called()
 
     @mock.patch("moneybird.webhooks.processing.get_moneybird_resource_type_for_entity")
-    def test_invalid_event(self, get_resource_type):
-        self.payload["action"] = "invalid"
-        with self.assertLogs(level="WARNING") as logs:
-            process_webhook_payload(self.payload)
-        self.assertTrue(all(r.levelname == "WARNING" for r in logs.records))
-        get_resource_type.assert_not_called()
-
-    @mock.patch("moneybird.webhooks.processing.get_moneybird_resource_type_for_entity")
     def test_contact_events_are_processed(self, get_resource_type):
         resource_type = get_resource_type.return_value
         for action, event in [
-            ("contact_mandate_destroyed", WebhookEvent.CONTACT_MANDATE_DESTROYED),
+            ("contact_mandate_destroyed", "contact_mandate_destroyed"),
             (
                 "contact_tax_number_validated",
-                WebhookEvent.CONTACT_TAX_NUMBER_VALIDATED,
+                "contact_tax_number_validated",
             ),
         ]:
             with self.subTest(action=action):
@@ -102,5 +93,5 @@ class MoneybirdWebhookProcessingTest(TestCase):
         asset_resource_type.process_webhook_event.assert_called_once_with(
             "42",
             {"id": "1", "asset_id": "42"},
-            WebhookEvent.COMPANY_ASSETS_DISPOSAL_CREATED,
+            "company_assets_disposal_created",
         )

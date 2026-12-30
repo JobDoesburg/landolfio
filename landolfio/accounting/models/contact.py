@@ -1,14 +1,30 @@
+import logging
+from datetime import datetime
+
 from django.core.exceptions import ValidationError
-from django.db import models
-from django.db.models.functions import datetime
+from django.db import IntegrityError, models, transaction
 from django.utils.translation import gettext_lazy as _
 from django_countries.fields import CountryField
 from localflavor.generic.countries.sepa import IBAN_SEPA_COUNTRIES
 from localflavor.generic.models import BICField, IBANField
 
-from moneybird import resources
 from moneybird.administration import get_moneybird_administration
-from moneybird.models import SynchronizableMoneybirdResourceModel
+from moneybird.models import MoneybirdResourceModel
+from moneybird.resource_types import MoneybirdResourceType
+
+# The details that are sent to Moneybird, and what they are called there
+MONEYBIRD_FIELDS = {
+    "company_name": ["company_name"],
+    "first_name": ["firstname"],
+    "last_name": ["lastname"],
+    "address_1": ["address1"],
+    "address_2": ["address2"],
+    "zip_code": ["zipcode"],
+    "city": ["city"],
+    "country": ["country"],
+    "phone": ["phone"],
+    "email": ["send_invoices_to_email", "send_estimates_to_email"],
+}
 
 
 class SepaSequenceTypes(models.TextChoices):
@@ -18,7 +34,7 @@ class SepaSequenceTypes(models.TextChoices):
     ONE_OFF = "OOFF", _("One-off")
 
 
-class Contact(SynchronizableMoneybirdResourceModel):
+class Contact(MoneybirdResourceModel):
     company_name = models.CharField(
         verbose_name=_("company name"),
         max_length=255,
@@ -156,6 +172,9 @@ class Contact(SynchronizableMoneybirdResourceModel):
         blank=True,
         choices=SepaSequenceTypes.choices,
     )
+    moneybird_payments_mandate = models.BooleanField(
+        verbose_name=_("Moneybird Payments mandate"), default=False
+    )
     tax_number_valid = models.BooleanField(
         verbose_name=_("tax number valid"), default=False
     )
@@ -192,23 +211,6 @@ class Contact(SynchronizableMoneybirdResourceModel):
                 }
             )
 
-        sepa_fields = [
-            "sepa_iban",
-            "sepa_iban_account_name",
-            "sepa_bic",
-            "sepa_mandate_id",
-            "sepa_mandate_date",
-            "sepa_sequence_type",
-        ]
-        if self.sepa_active and not all(
-            [getattr(self, field, None) for field in sepa_fields]
-        ):
-            for field in sepa_fields:
-                if getattr(self, field, None) is None:
-                    errors.update(
-                        {field: _("Fill in all SEPA fields if SEPA mandate is active.")}
-                    )
-
         if errors:
             raise ValidationError(errors)
 
@@ -222,6 +224,57 @@ class Contact(SynchronizableMoneybirdResourceModel):
         verbose_name_plural = _("contacts")
         ordering = ["company_name", "last_name", "first_name"]
 
+    @property
+    def has_mandate(self):
+        """Whether invoices can be collected, by Moneybird Payments or our own bank."""
+        return self.moneybird_payments_mandate or self.sepa_active
+
+    @property
+    def is_used(self):
+        return any(
+            relation.related_model._base_manager.filter(
+                **{relation.field.name: self}
+            ).exists()
+            for relation in self._meta.related_objects
+        )
+
+    def get_moneybird_path(self):
+        return f"contacts/{self.moneybird_id}"
+
+    def push_to_moneybird(self, fields=tuple(MONEYBIRD_FIELDS)):
+        """
+        Send details to Moneybird, and take over what they are there now.
+
+        Only the given fields are sent, so nothing else can be overwritten. A contact
+        that is not on Moneybird yet is created there.
+        """
+        administration = get_moneybird_administration()
+        if self.moneybird_id is None:
+            fields = MONEYBIRD_FIELDS
+        details = {
+            name: str(getattr(self, field) or "")
+            for field in fields
+            for name in MONEYBIRD_FIELDS[field]
+        }
+        if self.moneybird_id is None:
+            data = administration.post("contacts", {"contact": details})
+        else:
+            data = administration.patch(
+                f"contacts/{self.moneybird_id}", {"contact": details}
+            )
+        self.moneybird_id = int(data["id"])
+        for name, value in ContactResourceType.get_model_kwargs(data).items():
+            setattr(self, name, value)
+        try:
+            with transaction.atomic():
+                self.save()
+        except IntegrityError:
+            # The webhook about the new contact was faster
+            with transaction.atomic():
+                copies = Contact.objects.filter(moneybird_id=self.moneybird_id)
+                copies.exclude(pk=self.pk).delete()
+                self.save()
+
     def get_payments_mandate_url(self):
         administration = get_moneybird_administration()
         response = administration.post(
@@ -230,112 +283,57 @@ class Contact(SynchronizableMoneybirdResourceModel):
         return response.get("url")
 
 
-class ContactResourceType(resources.ContactResourceType):
+class ContactResourceType(MoneybirdResourceType):
+    entity_type = "Contact"
+    api_path = "contacts"
     model = Contact
 
     @classmethod
-    def get_model_kwargs(cls, resource_data):
-        kwargs = super().get_model_kwargs(resource_data)
-        kwargs["company_name"] = resource_data["company_name"]
-        kwargs["first_name"] = resource_data["firstname"]
-        kwargs["last_name"] = resource_data["lastname"]
-        kwargs["address_1"] = resource_data["address1"]
-        kwargs["address_2"] = resource_data["address2"]
-        kwargs["zip_code"] = resource_data["zipcode"]
-        kwargs["city"] = resource_data["city"]
-        kwargs["country"] = resource_data["country"]
-        kwargs["phone"] = resource_data["phone"]
-        kwargs["customer_id"] = resource_data["customer_id"]
-        kwargs["tax_number"] = resource_data["tax_number"]
-        kwargs["chamber_of_commerce"] = resource_data["chamber_of_commerce"]
-        kwargs["bank_account"] = resource_data["bank_account"]
-        kwargs["attention"] = resource_data["attention"]
-        kwargs["email"] = resource_data["email"]
-        kwargs["email_ubl"] = resource_data["email_ubl"]
-        kwargs["send_invoices_to_attention"] = resource_data[
-            "send_invoices_to_attention"
-        ]
-        kwargs["send_invoices_to_email"] = resource_data["send_invoices_to_email"]
-        kwargs["send_estimates_to_attention"] = resource_data[
-            "send_estimates_to_attention"
-        ]
-        kwargs["send_estimates_to_email"] = resource_data["send_estimates_to_email"]
-        kwargs["sepa_active"] = resource_data["sepa_active"]
-        kwargs["sepa_iban"] = resource_data["sepa_iban"]
-        kwargs["sepa_iban_account_name"] = resource_data["sepa_iban_account_name"]
-        kwargs["sepa_bic"] = resource_data["sepa_bic"]
-        kwargs["sepa_mandate_id"] = resource_data["sepa_mandate_id"]
-        kwargs["sepa_mandate_date"] = (
-            datetime.datetime.fromisoformat(resource_data["sepa_mandate_date"]).date()
-            if resource_data["sepa_mandate_date"]
-            else None
-        )
-        kwargs["sepa_sequence_type"] = resource_data["sepa_sequence_type"]
-        kwargs["tax_number_valid"] = resource_data["tax_number_valid"] or False
-        kwargs["sales_invoices_url"] = resource_data["sales_invoices_url"]
-        return kwargs
+    def get_model_kwargs(cls, data):
+        mandate_date = data["sepa_mandate_date"]
+        return {
+            "company_name": data["company_name"],
+            "first_name": data["firstname"],
+            "last_name": data["lastname"],
+            "address_1": data["address1"],
+            "address_2": data["address2"],
+            "zip_code": data["zipcode"],
+            "city": data["city"],
+            "country": data["country"],
+            "phone": data["phone"],
+            "customer_id": data["customer_id"],
+            "tax_number": data["tax_number"],
+            "chamber_of_commerce": data["chamber_of_commerce"],
+            "bank_account": data["bank_account"],
+            "attention": data["attention"],
+            "email": data["email"],
+            "email_ubl": data["email_ubl"],
+            "send_invoices_to_attention": data["send_invoices_to_attention"],
+            "send_invoices_to_email": data["send_invoices_to_email"],
+            "send_estimates_to_attention": data["send_estimates_to_attention"],
+            "send_estimates_to_email": data["send_estimates_to_email"],
+            "sepa_active": data["sepa_active"] or False,
+            "sepa_iban": data["sepa_iban"],
+            "sepa_iban_account_name": data["sepa_iban_account_name"],
+            "sepa_bic": data["sepa_bic"],
+            "sepa_mandate_id": data["sepa_mandate_id"],
+            "sepa_mandate_date": (
+                datetime.fromisoformat(mandate_date).date() if mandate_date else None
+            ),
+            "sepa_sequence_type": data["sepa_sequence_type"],
+            "moneybird_payments_mandate": data.get("moneybird_payments_mandate")
+            or False,
+            "tax_number_valid": data["tax_number_valid"] or False,
+            "sales_invoices_url": data["sales_invoices_url"],
+        }
 
     @classmethod
-    def serialize_for_moneybird(cls, instance):
-        data = super().serialize_for_moneybird(instance)
-        data["company_name"] = instance.company_name or ""
-        data["firstname"] = instance.first_name or ""
-        data["lastname"] = instance.last_name or ""
-        data["address1"] = instance.address_1 or ""
-        data["address2"] = instance.address_2 or ""
-        data["zipcode"] = instance.zip_code or ""
-        data["city"] = instance.city or ""
-        data["country"] = instance.country.code
-        data["phone"] = instance.phone or ""
-        data["customer_id"] = instance.customer_id if instance.customer_id else None
-        data["tax_number"] = instance.tax_number or ""
-        data["chamber_of_commerce"] = instance.chamber_of_commerce or ""
-        data["bank_account"] = instance.bank_account or ""
-        data["attention"] = instance.attention or ""  # ???
-
-        data["email_ubl"] = instance.email_ubl
-        data["send_invoices_to_attention"] = instance.send_invoices_to_attention or ""
-        data["send_invoices_to_email"] = instance.send_invoices_to_email
-        data["send_estimates_to_attention"] = instance.send_estimates_to_attention or ""
-        data["send_estimates_to_email"] = instance.send_estimates_to_email
-        data["sepa_active"] = instance.sepa_active
-        data["sepa_iban"] = instance.sepa_iban or ""
-        data["sepa_iban_account_name"] = instance.sepa_iban_account_name or ""
-        data["sepa_bic"] = instance.sepa_bic or ""
-        data["sepa_mandate_id"] = instance.sepa_mandate_id or ""
-        data["sepa_mandate_date"] = (
-            instance.sepa_mandate_date.isoformat()
-            if instance.sepa_mandate_date
-            else None
-        )
-        data["sepa_sequence_type"] = instance.sepa_sequence_type
-
-        data["send_invoices_to_email"] = instance.email
-        data["send_estimates_to_email"] = instance.email
-        return data
-
-
-# class PaymentsMandateResourceType(resources.PaymentsMandateResourceType):
-#     model = Contact
-#
-#     @classmethod
-#     def process_webhook_event(
-#         cls,
-#         resource_id: MoneybirdResourceId,
-#         data: MoneybirdResource,
-#         event: WebhookEvent,
-#     ):
-#         return
-#
-#
-#     @classmethod
-#     def create_instance_from_moneybird(cls, resource_data: MoneybirdResource):
-#         # 1. Get contact from resource data
-#         # 2. Change the field
-#         return
-#
-#     @classmethod
-#     def update_from_moneybird(cls, resource_data: MoneybirdResource, obj=None):
-#         return
-#
-#     def cr
+    def delete_from_moneybird(cls, moneybird_id):
+        """Keep contacts that still belong to something, such as a ticket."""
+        contact = Contact.objects.filter(moneybird_id=moneybird_id).first()
+        if contact is None:
+            return
+        if contact.is_used:
+            logging.info(f"Contact {contact.pk} is gone on Moneybird, but still used")
+            return
+        contact.delete()

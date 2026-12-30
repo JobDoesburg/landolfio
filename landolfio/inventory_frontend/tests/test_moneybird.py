@@ -10,7 +10,6 @@ from inventory.resource_types import AssetResourceType
 from inventory.tasks import sync_unlinked_moneybird_assets
 from inventory_frontend.tests.base import FrontendTestCase
 from moneybird.administration import Administration
-from moneybird.webhooks.events import WebhookEvent
 
 
 @mock.patch("inventory.models.asset.MoneybirdAssetService")
@@ -56,7 +55,7 @@ class MoneybirdActionsTest(FrontendTestCase):
         )
         data = {"id": "5", "name": "Violin V1"}
         service.return_value.get_asset_financial_info.return_value = data
-        updated = WebhookEvent("company_assets_asset_updated")
+        updated = "company_assets_asset_updated"
         AssetResourceType.process_webhook_event("5", data, updated)
         with (
             mock.patch("inventory.tasks.MoneybirdAssetService") as task_service,
@@ -88,7 +87,7 @@ class MoneybirdActionsTest(FrontendTestCase):
             "disposal": {"reason": "divested"},
         }
         part = {"id": "9", "asset_id": "5", "amount": "-100.0"}
-        event = WebhookEvent("company_assets_asset_updated")
+        event = "company_assets_asset_updated"
         AssetResourceType.process_webhook_event("5", part, event)
         asset.refresh_from_db()
         self.assertEqual(asset.disposal, "divested")
@@ -99,7 +98,7 @@ class MoneybirdActionsTest(FrontendTestCase):
         service.return_value.get_asset_financial_info.side_effect = (
             Administration.NotFound(404)
         )
-        event = WebhookEvent("company_assets_asset_created")
+        event = "company_assets_asset_created"
         AssetResourceType.process_webhook_event("5", {"id": "5", "name": "X"}, event)
         asset.refresh_from_db()
         self.assertIsNone(asset.moneybird_asset_id)
