@@ -193,7 +193,6 @@ class McpView(View):
         if not isinstance(name, str) or name not in TOOLS:
             raise McpError(INVALID_PARAMS, f"Unknown tool: {name}")
         user = self.request.resource_owner
-        logger.info("%s uses the tool %s", user, name)
         try:
             content = call_tool(name, params.get("arguments") or {}, user)
         except ToolError as e:

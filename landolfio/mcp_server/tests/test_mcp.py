@@ -388,3 +388,32 @@ class ToolsTest(McpTestCase):
         )
         self.call_with_error("suggest_asset_numbers", category=0)
         self.call_with_error("suggest_asset_numbers", category=self.violins.pk, size=0)
+
+    def test_log(self):
+        self.create_asset("V1", location=self.attic, listing_price=100)
+
+        def get_logged(name, /, **arguments):
+            with self.assertLogs("mcp_server.changes", "INFO") as logs:
+                self.call(name, **arguments)
+            use, *changes = [record.getMessage() for record in logs.records]
+            self.assertTrue(use.startswith(f"admin uses {name}: "), use)
+            self.assertEqual(json.loads(use.split(": ", 1)[1]), arguments)
+            return [json.loads(change.split(": ", 1)[1]) for change in changes]
+
+        self.assertEqual(get_logged("get_asset", number="V1"), [])
+        (changes,) = get_logged("update_asset", number="V1", listing_price=50)
+        self.assertEqual(changes, {"listing_price": {"old": "100.00", "new": "50.00"}})
+        (changes,) = get_logged("add_remark", number="V1", remark="Two\nlines")
+        (event,) = changes["timeline"]["added"]
+        (changes,) = get_logged(
+            "delete_from_timeline", number="V1", kind="remark", id=event["id"]
+        )
+        self.assertEqual(changes, {"timeline": {"removed": [event], "added": []}})
+        self.assertEqual(event["remark"], "Two\nlines")
+        (changes,) = get_logged("change_status", number="V1", status="sold")
+        self.assertEqual(changes["location"], {"old": "Attic", "new": None})
+
+    def test_log_of_a_refusal(self):
+        with self.assertLogs("mcp_server.changes", "INFO") as logs:
+            self.call_with_error("add_remark", number="V9", remark="a")
+        self.assertIn("could not use add_remark", logs.output[-1])

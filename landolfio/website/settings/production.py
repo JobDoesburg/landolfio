@@ -14,6 +14,10 @@ SENTRY_DSN = os.environ.get("SENTRY_DSN", None)
 if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
+    from sentry_sdk.integrations.logging import (
+        ignore_logger,
+        ignore_logger_for_events,
+    )
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
@@ -23,6 +27,8 @@ if SENTRY_DSN:
         profile_session_sample_rate=1.0,
         profile_lifecycle="trace",
     )
+    ignore_logger("mcp_server.changes")
+    ignore_logger_for_events("mcp_server.changes")
 
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = os.environ.get("LANDOLFIO_SECRET_KEY")

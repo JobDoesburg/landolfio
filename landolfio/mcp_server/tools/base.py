@@ -1,10 +1,9 @@
 """How functions are offered to Claude as tools."""
 
 import base64
-import json
 from dataclasses import dataclass
 
-from django.core.serializers.json import DjangoJSONEncoder
+from mcp_server.changes import log_changes, log_refusal, log_use, to_json
 
 JSON_TYPES = {
     "string": str,
@@ -95,19 +94,43 @@ def check_value(name, value, schema):
             check_value(key, item, item_schema)
 
 
-def call_tool(name, arguments, user):
-    """Use a tool on behalf of a user, and give the content of the result."""
+def read_current(arguments):
+    """The asset or ticket that a tool is going to change, as it is now."""
+    if "number" in arguments:
+        return TOOLS["get_asset"].function(arguments["number"])
+    if "id" in arguments:
+        return TOOLS["get_ticket"].function(arguments["id"])
+    return None
+
+
+def use_tool(name, arguments, user):
+    """Use a tool on behalf of a user, and log what changed."""
     chosen = TOOLS[name]
     check_value("arguments", arguments, chosen.definition["inputSchema"])
+    before = None
+    if not chosen.definition["annotations"]["readOnlyHint"]:
+        before = read_current(arguments)
     if chosen.with_user:
         arguments = {"user": user, **arguments}
     result = chosen.function(**arguments)
+    if before is not None:
+        log_changes(user, name, before, result)
+    return result
+
+
+def call_tool(name, arguments, user):
+    """Use a tool on behalf of a user, and give the content of the result."""
+    log_use(user, name, arguments)
+    try:
+        result = use_tool(name, arguments, user)
+    except ToolError as e:
+        log_refusal(user, name, e)
+        raise
     images = []
     if isinstance(result, WithImages):
         result, images = result.data, result.images
-    text = json.dumps(result, cls=DjangoJSONEncoder, ensure_ascii=False)
     return [
-        {"type": "text", "text": text},
+        {"type": "text", "text": to_json(result)},
         *(
             {
                 "type": "image",

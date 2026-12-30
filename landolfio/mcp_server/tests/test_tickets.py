@@ -167,3 +167,9 @@ class TicketToolsTest(McpTestCase):
 
     def test_unknown_ticket(self):
         self.assertIn("999", self.call_with_error("get_ticket", id=999))
+
+    def test_log(self):
+        ticket = Ticket.objects.create(description="Old")
+        with self.assertLogs("mcp_server.changes", "INFO") as logs:
+            self.call("update_ticket", id=ticket.pk, description="New")
+        self.assertIn('{"description": {"old": "Old", "new": "New"}}', logs.output[-1])
