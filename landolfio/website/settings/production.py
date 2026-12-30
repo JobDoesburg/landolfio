@@ -5,6 +5,7 @@ These settings are to be used in deployment.
 Also see https://docs.djangoproject.com/en/4.0/howto/deployment/checklist/.
 """
 
+import logging
 import os
 
 from .common import *  # pylint: disable=wildcard-import,unused-wildcard-import
@@ -15,13 +16,18 @@ if SENTRY_DSN:
     import sentry_sdk
     from sentry_sdk.integrations.django import DjangoIntegration
     from sentry_sdk.integrations.logging import (
+        LoggingIntegration,
         ignore_logger,
         ignore_logger_for_events,
     )
 
     sentry_sdk.init(
         dsn=SENTRY_DSN,
-        integrations=[DjangoIntegration()],
+        integrations=[
+            DjangoIntegration(),
+            LoggingIntegration(level=None, event_level=logging.ERROR),
+        ],
+        data_collection={"http_bodies": [], "stack_frame_variables": False},
         environment="production",
         traces_sample_rate=1.0,
         profile_session_sample_rate=1.0,
