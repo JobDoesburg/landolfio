@@ -129,8 +129,12 @@ Landolfio uses Django Tasks for asynchronous job processing with two separate se
 
 #### Automated Tasks
 
+**Nightly Contact and Subscription Sync** (3:05 and 3:15 AM daily)
+- Makes the copy of every contact and running subscription the same as on Moneybird
+- Reports a failure to Sentry, and tries again the next night
+
 **Nightly Asset Sync** (3 AM daily)
-- Fetches all assets from Moneybird
+- Fetches all assets from Moneybird, and takes over their values and disposals
 - Automatically links unlinked assets based on name matching
 - Logs sync statistics and unmatched assets
 
@@ -140,6 +144,11 @@ The system integrates with Moneybird accounting software for:
 - Asset management and tracking
 - Automated asset synchronization
 - Financial data synchronization
+
+Moneybird is always right about contacts, subscriptions and the value of assets.
+Landolfio only keeps a copy, which is replaced every night. Webhooks just make
+changes arrive sooner. Contacts are changed on Moneybird; from here, only a new
+contact or the details that a customer changed are sent.
 
 ### MCP Server
 

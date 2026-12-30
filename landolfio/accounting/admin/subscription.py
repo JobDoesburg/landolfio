@@ -15,7 +15,6 @@ class SubscriptionAdmin(AutocompleteFilterMixin, MoneybirdResourceModelAdmin):
         "end_date",
         "cancelled_at",
         "view_on_moneybird",
-        "_synced_with_moneybird",
     )
     list_filter = (("contact", AutocompleteListFilter), "end_date", "cancelled_at")
     date_hierarchy = "start_date"
@@ -26,11 +25,4 @@ class SubscriptionAdmin(AutocompleteFilterMixin, MoneybirdResourceModelAdmin):
         "contact__first_name",
         "contact__last_name",
         "contact__customer_id",
-    )
-
-    autocomplete_fields = ("contact",)
-
-    readonly_fields = (
-        "end_date",
-        "cancelled_at",
     )

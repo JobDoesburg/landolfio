@@ -229,6 +229,14 @@ msgstr "Klopt er iets niet? Laat het ons weten via"
 msgid "Approve the direct debit"
 msgstr "Toestemming geven voor de automatische incasso"
 
+#: new_customers/models.py
+msgid "registration key"
+msgstr "aanmeldsleutel"
+
+#: new_customers/models.py
+msgid "The same for a form that is sent twice on a day."
+msgstr "Hetzelfde voor een formulier dat op een dag twee keer is verstuurd."
+
 #~ msgid "Confirm your mandate"
 #~ msgstr "Bevestig uw mandaat"
 

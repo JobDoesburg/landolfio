@@ -34,7 +34,7 @@ class Administration(ABC):
         """Do a GET on the Moneybird administration."""
 
     @abstractmethod
-    def post(self, resource_path: str, data: dict):
+    def post(self, resource_path: str, data: dict, timeout=None):
         """Do a POST request on the Moneybird administration."""
 
     @abstractmethod
@@ -198,12 +198,12 @@ class HttpsAdministration(Administration):
         response = self._request("get", url, params=params, timeout=timeout)
         return self._process_response(response)
 
-    def post(self, resource_path: str, data: dict):
+    def post(self, resource_path: str, data: dict, timeout=None):
         """Do a POST request on the Moneybird administration."""
         url = self._build_url(resource_path)
         data = json.dumps(data)
         logging.debug(f"POST {url} with {data}")
-        response = self._request("post", url, data=data)
+        response = self._request("post", url, data=data, timeout=timeout)
         return self._process_response(response)
 
     def patch(self, resource_path: str, data: dict):

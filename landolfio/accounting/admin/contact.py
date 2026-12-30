@@ -1,4 +1,4 @@
-from django.contrib.admin import register
+from django.contrib.admin import display, register
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
@@ -15,11 +15,10 @@ class ContactAdmin(MoneybirdResourceModelAdmin):
         "phone",
         "address_1",
         "city",
-        "sepa_active",
+        "has_mandate",
         "view_on_moneybird",
-        "_synced_with_moneybird",
     )
-    list_filter = ("sepa_active",)
+    list_filter = ("moneybird_payments_mandate", "sepa_active")
 
     search_fields = (
         "company_name",
@@ -45,14 +44,6 @@ class ContactAdmin(MoneybirdResourceModelAdmin):
         "sepa_iban_account_name",
         "sepa_mandate_id",
     )
-
-    readonly_fields = (
-        "tax_number_valid",
-        "sales_invoices_url",
-        "email",
-        "attention",
-    )
-    autocomplete_fields = ()
 
     fieldsets = [
         (
@@ -101,6 +92,7 @@ class ContactAdmin(MoneybirdResourceModelAdmin):
             _("SEPA"),
             {
                 "fields": (
+                    "moneybird_payments_mandate",
                     "sepa_active",
                     "sepa_iban",
                     "sepa_iban_account_name",
@@ -118,6 +110,10 @@ class ContactAdmin(MoneybirdResourceModelAdmin):
             },
         ),
     ]
+
+    @display(boolean=True, description=_("mandate"))
+    def has_mandate(self, contact):
+        return contact.has_mandate
 
     @staticmethod
     def _email(instance):

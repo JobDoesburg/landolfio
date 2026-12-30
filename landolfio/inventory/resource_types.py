@@ -1,7 +1,6 @@
 import logging
 
 from moneybird.resource_types import MoneybirdResourceType
-from moneybird.webhooks.events import WebhookEvent
 from inventory.models.asset import Asset
 from inventory.models.purchase import AssetPeriod
 from inventory.services import find_unique_unlinked_asset_for_moneybird_name
@@ -11,36 +10,15 @@ logger = logging.getLogger(__name__)
 
 class AssetResourceType(MoneybirdResourceType):
     entity_type = "company_assets_asset"
-    entity_type_name = "asset"
     api_path = "assets"
-    public_path = "assets"
     model = Asset
-    can_write = False
-    can_delete = False
-    can_do_full_sync = False
-
-    @classmethod
-    def get_model_kwargs(cls, data):
-        return {"moneybird_asset_id": str(data["id"])}
-
-    @classmethod
-    def get_queryset(cls):
-        return cls.model.objects.all()
-
-    @classmethod
-    def get_moneybird_ids(cls):
-        return [
-            str(mb_id)
-            for mb_id in cls.get_queryset().values_list("moneybird_asset_id", flat=True)
-            if mb_id is not None
-        ]
 
     @classmethod
     def process_webhook_event(
         cls,
         resource_id: str,
         data: dict,
-        event: WebhookEvent,
+        event: str,
     ):
         # If no data, the asset was deleted
         if not data:
@@ -53,12 +31,12 @@ class AssetResourceType(MoneybirdResourceType):
 
         # Check if asset already exists locally
         try:
-            asset = cls.get_queryset().get(moneybird_asset_id=resource_id)
+            asset = cls.model.objects.get(moneybird_asset_id=resource_id)
             if asset.fetch_from_moneybird() is None:
                 return asset
 
             # If this is a created event and the name doesn't match, update Moneybird
-            if event.value == "company_assets_asset_created":
+            if event == "company_assets_asset_created":
                 moneybird_name = data.get("name", "")
                 expected_name = str(asset)
                 if moneybird_name and moneybird_name != expected_name:
@@ -100,7 +78,7 @@ class AssetResourceType(MoneybirdResourceType):
     @classmethod
     def _find_local_asset_to_link(cls, moneybird_name: str, resource_id: str):
         # First: exact case-insensitive match on name.
-        unlinked = cls.get_queryset().filter(moneybird_asset_id__isnull=True)
+        unlinked = cls.model.objects.filter(moneybird_asset_id__isnull=True)
         unlinked = unlinked.exclude(moneybird_unlinked_id=resource_id)
         try:
             return unlinked.get(name__iexact=moneybird_name)
@@ -134,7 +112,7 @@ class AssetResourceType(MoneybirdResourceType):
             period.current_value = None
             period.save()
         try:
-            asset = cls.get_queryset().get(moneybird_asset_id=resource_id)
+            asset = cls.model.objects.get(moneybird_asset_id=resource_id)
             logger.info(
                 f"Unlinking local asset '{asset.name}' from deleted Moneybird asset"
             )

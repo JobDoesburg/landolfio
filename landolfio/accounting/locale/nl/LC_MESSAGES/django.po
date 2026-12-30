@@ -220,6 +220,14 @@ msgstr "abonnement"
 msgid "subscriptions"
 msgstr "abonnementen"
 
+#: accounting/models/contact.py
+msgid "Moneybird Payments mandate"
+msgstr "Machtiging via Moneybird Payments"
+
+#: accounting/admin/contact.py
+msgid "mandate"
+msgstr "machtiging"
+
 #~ msgid "default invoice workflow"
 #~ msgstr "standaard factuur workflow"
 

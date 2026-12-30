@@ -27,7 +27,6 @@ from inventory.tasks import sync_unlinked_moneybird_assets
 from inventory_frontend.forms import PurchaseForm
 from inventory_frontend.purchases import describe_purchase
 from inventory_frontend.tests.base import FrontendTestCase
-from moneybird.webhooks.events import WebhookEvent
 
 MONEYBIRD_DATA = {
     "id": "111",
@@ -464,7 +463,7 @@ class BuyBackTest(PurchaseTestCase):
 
     def test_old_moneybird_asset_stays_with_the_earlier_period(self):
         self.buy_back()
-        event = WebhookEvent("company_assets_asset_updated")
+        event = "company_assets_asset_updated"
         data = MONEYBIRD_DATA | {"name": "V1", "disposal": {"reason": "divested"}}
         self.moneybird.return_value.get_asset_financial_info.return_value = data
         value_change = {"id": "999", "asset_id": "111", "amount": "-700.0"}
@@ -504,7 +503,7 @@ class BuyBackTest(PurchaseTestCase):
         self.moneybird.return_value.get_asset_financial_info.return_value = data
         with mock.patch.object(Asset, "__str__", return_value="V1"):
             AssetResourceType.process_webhook_event(
-                "222", data, WebhookEvent("company_assets_asset_created")
+                "222", data, "company_assets_asset_created"
             )
         self.assertEqual(Asset.objects.get().moneybird_asset_id, 222)
         self.assertEqual(AssetPeriod.objects.get().moneybird_asset_id, 111)

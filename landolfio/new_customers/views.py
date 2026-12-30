@@ -1,7 +1,7 @@
 import logging
 
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, TemplateView
@@ -9,6 +9,7 @@ from django.views.generic import CreateView, TemplateView
 from new_customers.forms import NewContactForm, NewCustomerForm
 from new_customers.models import NewCustomer
 from new_customers.services import (
+    get_registration_key,
     send_new_customer_notification,
     send_registration_confirmation,
 )
@@ -50,6 +51,9 @@ class NewCustomerRegistrationView(CreateView):
             # If the contact form is not valid, return the form with errors
             return self.form_invalid(form)
 
+        self.contact_details = contact_form.cleaned_data
+        key = get_registration_key(form, contact_form)
+        form.instance.registration_key = key
         try:
             with transaction.atomic():
                 contact = contact_form.save()
@@ -59,6 +63,14 @@ class NewCustomerRegistrationView(CreateView):
                 obj.contact = contact
                 obj.changed_details = contact_form.changed_details
                 obj.save()
+        except IntegrityError as e:
+            # Saving waits for the same form that is still being processed
+            earlier = form._meta.model.objects.filter(registration_key=key).first()
+            if earlier is not None:
+                return self.registered(earlier, is_new=False)
+            logging.error(e)
+            messages.error(self.request, _("Something went wrong. Please contact us."))
+            return self.form_invalid(form)
         except Administration.InvalidData as e:
             if self._add_moneybird_errors(contact_form, e):
                 return self.render_to_response(
@@ -73,14 +85,14 @@ class NewCustomerRegistrationView(CreateView):
             messages.error(self.request, _("Something went wrong. Please contact us."))
             return self.form_invalid(form)
 
-        self.contact_details = contact_form.cleaned_data
         return self.registered(obj)
 
-    def registered(self, obj):
+    def registered(self, obj, is_new=True):
         """Notify the admin, and tell the customer what happens next."""
         try:
             # Notify the admin about the new customer
-            send_new_customer_notification(obj)
+            if is_new:
+                send_new_customer_notification(obj)
         except Exception as e:
             # If something went wrong during sending the email, log the error, but don't let the user know
             logging.error(e)
@@ -97,7 +109,7 @@ class NewCustomerRegistrationView(CreateView):
         email = self.contact_details["email"]
         confirmed = False
         try:
-            confirmed = send_registration_confirmation(
+            confirmed = is_new and send_registration_confirmation(
                 obj, self.contact_details, mandate_url
             )
         except Exception as e:

@@ -384,9 +384,6 @@ class PurchaseItem(models.Model):
         default=False, verbose_name=_("delivered without being ordered")
     )
     is_cancelled = models.BooleanField(default=False, verbose_name=_("is not coming"))
-    moneybird_detail_id = models.BigIntegerField(
-        null=True, blank=True, verbose_name=_("Moneybird invoice line ID")
-    )
 
     class Meta:
         verbose_name = _("purchased instrument")

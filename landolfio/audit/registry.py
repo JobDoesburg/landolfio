@@ -14,10 +14,7 @@ EXCLUDED_FIELDS = {
     "newcustomer_ptr",
     "raw_data",
     "moneybird_data",
-    "moneybird_state",
-    "moneybird_version",
-    "_synced_with_moneybird",
-    "_delete_from_moneybird",
+    "registration_key",
 }
 
 MODELS = {

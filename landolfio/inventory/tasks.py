@@ -3,7 +3,9 @@ from itertools import count
 
 from django.conf import settings
 from django.db import transaction
+from django.db.models import Q
 from django.tasks import task
+from django.utils import timezone
 from django_scheduled_tasks import cron_task
 
 from accounting.models import Subscription
@@ -57,7 +59,7 @@ def get_running_subscriptions(administration):
 @cron_task(cron_schedule="15 3 * * *")
 @task
 def sync_subscriptions(**kwargs):
-    """Fetch subscriptions, and the end of subscriptions, that no webhook told us about."""
+    """Make our copy of every running subscription the same as on Moneybird."""
     try:
         running = {
             int(subscription["id"]): subscription
@@ -65,38 +67,48 @@ def sync_subscriptions(**kwargs):
                 get_moneybird_administration()
             )
         }
-    except (
-        Administration.ServerError,
-        Administration.Throttled,
-        Administration.ConnectionError,
-    ) as e:
-        logger.warning(f"Failed to fetch subscriptions: {e}")
+    except Administration.Error as e:
+        logger.error(f"Failed to fetch subscriptions: {e}")
         return
 
-    known = Subscription.objects.exclude(moneybird_id=None)
-    missing = running.keys() - set(known.values_list("moneybird_id", flat=True))
-    maybe_ended = known.filter(end_date=None).exclude(moneybird_id__in=running)
+    maybe_ended = (
+        Subscription.objects.filter(
+            Q(end_date=None) | Q(end_date__gte=timezone.localdate())
+        )
+        .exclude(moneybird_id=None)
+        .exclude(moneybird_id__in=running)
+        .values_list("moneybird_id", flat=True)
+    )
     updates = [
         *(
-            (pk, SubscriptionResourceType.create_from_moneybird, running[pk])
-            for pk in missing
+            (pk, SubscriptionResourceType.save_from_moneybird, running[pk])
+            for pk in running
         ),
-        *(
-            (s.moneybird_id, Subscription.refresh_from_moneybird, s)
-            for s in maybe_ended
-        ),
+        *((pk, SubscriptionResourceType.fetch, pk) for pk in maybe_ended),
     ]
+    failures = []
     for moneybird_id, update, argument in updates:
         try:
             update(argument)
+        except Administration.NotFound:
+            SubscriptionResourceType.delete_from_moneybird(moneybird_id)
         except Administration.Throttled as e:
-            logger.warning(f"Stopped fetching subscriptions: {e}")
-            return
+            failures.append(f"stopped at {moneybird_id}: {e}")
+            break
         except Exception as e:
-            logger.warning(f"Failed to fetch subscription {moneybird_id}: {e!r}")
-    logger.info(
-        f"{len(running)} running subscriptions, {len(missing)} of them were missing"
-    )
+            failures.append(f"{moneybird_id}: {e!r}")
+    if failures:
+        logger.error(f"Failed to update {len(failures)} subscriptions: {failures[:10]}")
+    logger.info(f"{len(running)} running subscriptions")
+
+
+def take_over_asset(asset, data):
+    if asset.moneybird_data == data:
+        return
+    try:
+        asset.update_from_moneybird(data)
+    except Exception:
+        logger.exception(f"Failed to update asset {asset.pk}")
 
 
 def rename_on_moneybird(mb, moneybird_id, name, stats):
@@ -154,8 +166,8 @@ def sync_unlinked_moneybird_assets(**kwargs):
         ).values_list("moneybird_asset_id", flat=True)
     }
 
-    names = {
-        str(asset.moneybird_asset_id): str(asset)
+    linked_assets = {
+        str(asset.moneybird_asset_id): asset
         for asset in Asset.objects.filter(
             moneybird_asset_id__isnull=False
         ).select_related("category", "size")
@@ -169,21 +181,14 @@ def sync_unlinked_moneybird_assets(**kwargs):
         and len(asset.name.strip()) >= MIN_ASSET_NAME_LENGTH_FOR_FUZZY_LINK
     ]
 
+    is_complete = True
     for ledger_account_id in ledger_accounts:
         logger.info(f"Fetching assets from ledger account {ledger_account_id}")
 
         try:
             assets = mb.list_assets(ledger_account_id=int(ledger_account_id))
-        except (
-            Administration.ServerError,
-            Administration.Throttled,
-            Administration.ConnectionError,
-        ) as e:
-            logger.warning(
-                f"Failed to fetch assets from ledger account {ledger_account_id}: {e}"
-            )
-            continue
         except Exception as e:
+            is_complete = False
             logger.error(
                 f"Failed to fetch assets from ledger account {ledger_account_id}: {e}"
             )
@@ -199,8 +204,11 @@ def sync_unlinked_moneybird_assets(**kwargs):
             # Check if already linked
             if mb_id in linked_mb_ids:
                 stats["already_linked"] += 1
-                if mb_id in names and mb_name != names[mb_id]:
-                    rename_on_moneybird(mb, mb_id, names[mb_id], stats)
+                asset = linked_assets.pop(mb_id, None)
+                if asset is not None:
+                    take_over_asset(asset, mb_asset)
+                    if mb_name != str(asset):
+                        rename_on_moneybird(mb, mb_id, str(asset), stats)
                 continue
 
             local_asset, matches = find_unique_unlinked_asset_for_moneybird_name(
@@ -257,6 +265,12 @@ def sync_unlinked_moneybird_assets(**kwargs):
                 )
             else:
                 stats["unmatched"].append({"id": mb_id, "name": mb_name})
+
+    # The list only has active assets, so what is left was disposed or deleted
+    if is_complete:
+        for asset in linked_assets.values():
+            if not asset.disposal:
+                asset.refresh_from_moneybird()
 
     # Log summary
     logger.info(

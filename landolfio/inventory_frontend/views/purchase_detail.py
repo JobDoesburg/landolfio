@@ -13,7 +13,7 @@ from django.views import View
 from inventory.models.asset import AssetStates
 from inventory.models.location import get_location_tree
 from inventory.models.purchase import PriceVat, Purchase, PurchaseDocument
-from inventory.moneybird_sync import build_purchase_invoice
+from inventory.moneybird_invoices import build_purchase_invoice
 from inventory.purchasing import update_purchase_values
 from inventory_frontend.deliveries import (
     ReceiveError,
