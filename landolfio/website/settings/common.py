@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "new_customers",
     "new_rental_customers",
     "inventory_frontend",
+    "mcp_server",
+    "oauth2_provider",
 ]
 
 MIDDLEWARE = [
@@ -242,3 +244,36 @@ AUTHENTICATION_BACKENDS = [
 OTP_WEBAUTHN_RP_NAME = "Landolfio"
 OTP_WEBAUTHN_RP_ID_CALLABLE = "website.passkeys.relying_party_id"
 OTP_WEBAUTHN_HELPER_CLASS = "website.passkeys.PasskeyHelper"
+
+# Apps such as Claude that get access to the MCP server on behalf of a user
+OAUTH2_PROVIDER = {
+    "SCOPES": {"assets": gettext_lazy("View, add and change instruments")},
+    "ACCESS_TOKEN_EXPIRE_SECONDS": 60 * 60,
+    "REFRESH_TOKEN_EXPIRE_SECONDS": 90 * 24 * 60 * 60,
+    "REFRESH_TOKEN_GRACE_PERIOD_SECONDS": 2 * 60,
+    "REFRESH_TOKEN_REUSE_PROTECTION": True,
+    "ALLOW_LOCALHOST_LOOPBACK": True,
+    "CIMD_ENABLED": True,
+    "CIMD_ALLOWED_HOSTS": ["claude.ai"],
+    "CIMD_REGISTRATION_PERMISSION_CLASSES": [
+        "oauth2_provider.cimd.HostAllowlistCIMDPermission"
+    ],
+    "CIMD_METADATA_FETCHER": "mcp_server.oauth.ClientMetadataFetcher",
+    "OAUTH2_RESPONSE_TYPES_SUPPORTED": ["code"],
+    "OAUTH2_GRANT_TYPES_SUPPORTED": ["authorization_code", "refresh_token"],
+    "OAUTH2_TOKEN_ENDPOINT_AUTH_METHODS_SUPPORTED": ["none"],
+    "OAUTH2_PROTECTED_RESOURCE_NAME": "Landolfio",
+    "RESOURCE_SERVER_TOKEN_RESOURCE_VALIDATOR": "mcp_server.oauth.is_for_mcp_server",
+    "COMPLIANT_BCP_RFC9700_IMPLICIT_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PASSWORD_GRANT": True,
+    "COMPLIANT_BCP_RFC9700_PKCE_METHOD": True,
+    "COMPLIANT_BCP_RFC9700_ACCESS_TOKEN_TRANSPORT": True,
+    "COMPLIANT_BCP_RFC9700_AUTHZ_RESPONSE_ISS": True,
+    "COMPLIANT_BCP_RFC9700_TOKEN_STORAGE": True,
+}
+
+
+def set_oauth_urls(base_url):
+    """Use the public URL, because the proxy does not tell that it uses HTTPS."""
+    OAUTH2_PROVIDER["OIDC_ISS_ENDPOINT"] = base_url
+    OAUTH2_PROVIDER["OAUTH2_PROTECTED_RESOURCE_IDENTIFIER"] = f"{base_url}/mcp"

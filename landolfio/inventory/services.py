@@ -13,6 +13,7 @@ from PIL import Image
 
 from inventory.heic import HEIC_EXTENSIONS, convert_heic_upload, heic_to_jpeg
 from inventory.models.asset import Asset
+from inventory.models.asset_property import AssetPropertyValue
 from inventory.models.attachment import Attachment, attachments_directory_path
 from inventory.models.status_change import StatusChange
 from inventory.numbers import shorten_registration
@@ -154,6 +155,21 @@ def add_attachment(attachment):
         put_in_order(attachment)
         mark_as_changed(asset)
     return attachment
+
+
+def set_property_value(asset, prop, value):
+    """Save the value of a property, or remove it if the value is empty."""
+    current = AssetPropertyValue.objects.filter(asset=asset, property=prop).first()
+    if not value:
+        if current:
+            current.delete()
+        return
+    if current is None:
+        current = AssetPropertyValue(asset=asset, property=prop)
+    elif current.value == value:
+        return
+    current.value = value
+    current.save()
 
 
 def put_in_order(attachment):

@@ -3110,6 +3110,61 @@ msgstr "Dit kan niet worden verwijderd, omdat er al iets geleverd is of omdat he
 msgid "This instrument does not exist anymore."
 msgstr "Dit instrument bestaat niet meer."
 
+#: website/settings/common.py
+msgid "View, add and change instruments"
+msgstr "Instrumenten bekijken, toevoegen en wijzigen"
+
+#: mcp_server/templates/oauth2_provider/authorize.html
+msgid "Give access"
+msgstr "Toegang geven"
+
+#: mcp_server/templates/oauth2_provider/authorize.html
+msgid "No access"
+msgstr "Geen toegang"
+
+#: mcp_server/templates/oauth2_provider/authorize.html
+#, python-format
+msgid ""
+"<strong>%(app)s</strong> wants access to Landolfio as "
+"<strong>%(username)s</strong>, to:"
+msgstr ""
+"<strong>%(app)s</strong> wil als <strong>%(username)s</strong> toegang tot "
+"Landolfio, voor:"
+
+#: mcp_server/templates/oauth2_provider/authorize.html
+#, python-format
+msgid ""
+"After this you go to <strong>%(host)s</strong>. Only continue if you started "
+"this yourself."
+msgstr ""
+"Hierna ga je naar <strong>%(host)s</strong>. Ga alleen verder als je dit "
+"zelf bent begonnen."
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+msgid "Connected apps"
+msgstr "Gekoppelde apps"
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+msgid "These apps can use Landolfio on your behalf."
+msgstr "Deze apps kunnen Landolfio namens jou gebruiken."
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+#, python-format
+msgid "Last renewed on %(date)s"
+msgstr "Laatst vernieuwd op %(date)s"
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+msgid "Are you sure you want to disconnect this app?"
+msgstr "Weet je zeker dat je deze app wilt loskoppelen?"
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+msgid "Disconnect"
+msgstr "Loskoppelen"
+
+#: mcp_server/templates/oauth2_provider/authorized-tokens.html
+msgid "No apps are connected."
+msgstr "Er zijn geen apps gekoppeld."
+
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
 

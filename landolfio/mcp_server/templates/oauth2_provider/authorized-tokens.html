@@ -1,0 +1,30 @@
+{% extends "auth.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Connected apps" %} · {% endblock %}
+
+{% block heading %}{% translate "Connected apps" %}{% endblock %}
+
+{% block content %}
+    <p>{% translate "These apps can use Landolfio on your behalf." %}</p>
+    {% for token in authorized_tokens %}
+        <div class="passkey">
+            <i class="fas fa-plug fa-lg fa-fw"></i>
+            <div class="flex-grow-1">
+                <div class="fw-semibold">{{ token.application.name }}</div>
+                <div class="small text-secondary">
+                    {% for description in token.scopes.values %}{{ description }}<br>{% endfor %}
+                    {% blocktranslate with date=token.created|date:"d-m-Y" %}Last renewed on {{ date }}{% endblocktranslate %}
+                </div>
+                <form action="{% url 'oauth2_provider:authorized-token-delete' token.pk %}" method="post" data-confirm="{% translate 'Are you sure you want to disconnect this app?' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-light btn-sm mt-2"><i class="fas fa-trash me-2"></i>{% translate "Disconnect" %}</button>
+                </form>
+            </div>
+        </div>
+    {% empty %}
+        <p class="text-secondary mb-0">{% translate "No apps are connected." %}</p>
+    {% endfor %}
+{% endblock %}
+
+{% block below %}{% include "registration/partials/to_overview.html" with button_class="btn-link" %}{% endblock %}
