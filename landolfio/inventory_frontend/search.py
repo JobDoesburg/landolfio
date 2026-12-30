@@ -78,6 +78,14 @@ def search_assets(query, public=False):
     return Asset.objects.filter(every_word | Q(name__icontains=join_number(query)))
 
 
+def find_contacts(query):
+    """Find contacts for which every word of the query is in a name."""
+    contacts = Contact.objects.all()
+    for word in query.split():
+        contacts = contacts.filter(_contains(CONTACT_FIELDS, word))
+    return contacts
+
+
 def _get_customer_words(query):
     """The words that can be the name of a customer, so not cello or 3/4."""
     names = Category.objects.values_list("name", "name_singular")

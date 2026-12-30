@@ -1,6 +1,7 @@
 from datetime import date
 
 from django import forms
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact
@@ -151,6 +152,15 @@ class AssetForm(UniqueNumberMixin, forms.ModelForm):
         if "initial_status" in self.cleaned_data:
             self.instance.local_status = self.cleaned_data["initial_status"]
         return super().save(commit)
+
+    def add_initial_status(self):
+        """Start the history of a new asset, on the day that it was bought."""
+        today = date.today()
+        self.instance.create_status_change(
+            new_status=self.cleaned_data["initial_status"],
+            status_date=min(self.instance.start_date or today, today),
+            comments=gettext("Initial status"),
+        )
 
 
 class StatusChangeForm(forms.Form):

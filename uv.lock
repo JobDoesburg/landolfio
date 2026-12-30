@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -806,6 +806,22 @@ wheels = [
 ]
 
 [[package]]
+name = "django-oauth-toolkit"
+version = "3.4.2"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "jwcrypto" },
+    { name = "oauthlib" },
+    { name = "requests" },
+    { name = "urllib3" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ea/80/4e142c6261380da27f10f58cf1ffd7d4d7fe3f21e6962315a9f883b15877/django_oauth_toolkit-3.4.2.tar.gz", hash = "sha256:045682946a954d95ac16f6bf9db8830cb4310d0dc70b808493aa7c9e2f496a37", size = 262289, upload-time = "2026-12-03T14:50:32.48Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9b/da/86671d0833781039dc66e709fb57d15a91f4411da977bb4e7b5826fd61d1/django_oauth_toolkit-3.4.2-py3-none-any.whl", hash = "sha256:d0106f46e3c49b25a06048483eb1690665b1b728f0909181693af3fbfdb6e83f", size = 166573, upload-time = "2026-12-03T14:50:31.379Z" },
+]
+
+[[package]]
 name = "django-otp"
 version = "1.8.1"
 source = { registry = "https://pypi.org/simple" }
@@ -994,6 +1010,19 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/01/d5/40b617ee19d2d79f606ed37f8a81e51158f126d2af67270c68f2b47ae0d5/json2html-1.3.0.tar.gz", hash = "sha256:8951a53662ae9cfd812685facdba693fc950ffc1c1fd1a8a2d3cf4c34600689c", size = 6977, upload-time = "2019-07-03T20:50:03.023Z" }
 
 [[package]]
+name = "jwcrypto"
+version = "1.6.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "cryptography" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fe/26/96e8593be98ba9a9a34eb22f8af20204e319587d1d7ba4da88d77454ef83/jwcrypto-1.6.4.tar.gz", hash = "sha256:dfa8f1dba22455603b9edda1ef3c07e0a2ac7e2059b4b8ca05b1830a29b7eb9e", size = 122717, upload-time = "2026-12-15T16:37:33.249Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2b/35/1396be89f6b4ab16552ff933f2b4ba775597342b981366e241b3f5946609/jwcrypto-1.6.4-py3-none-any.whl", hash = "sha256:b5d6b9cd00b8642550d3e456120496ec39a9f687e4573be3b97f35683887f07d", size = 127555, upload-time = "2026-12-15T16:37:31.965Z" },
+]
+
+[[package]]
 name = "landolfio"
 version = "0.1.0"
 source = { virtual = "." }
@@ -1011,6 +1040,7 @@ dependencies = [
     { name = "django-htmx" },
     { name = "django-localflavor" },
     { name = "django-model-utils" },
+    { name = "django-oauth-toolkit" },
     { name = "django-otp-webauthn" },
     { name = "django-queryable-properties" },
     { name = "django-reorder-admin" },
@@ -1059,6 +1089,7 @@ requires-dist = [
     { name = "django-htmx", specifier = ">=1.29.0" },
     { name = "django-localflavor", specifier = ">=5.1" },
     { name = "django-model-utils", specifier = ">=5.0.0" },
+    { name = "django-oauth-toolkit", specifier = ">=3.4.2" },
     { name = "django-otp-webauthn", specifier = ">=0.10.3" },
     { name = "django-queryable-properties", specifier = ">=1.13.0" },
     { name = "django-reorder-admin", specifier = ">=0.3.1" },
@@ -1117,6 +1148,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/24/bf/d1bda4f6168e0b2e9e5958945e01910052158313224ada5ce1fb2e1113b8/nodeenv-1.10.0.tar.gz", hash = "sha256:996c191ad80897d076bdfba80a41994c2b47c68e224c542b48feba42ba00f8bb", size = 55611, upload-time = "2025-12-20T14:08:54.006Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/88/b2/d0896bdcdc8d28a7fc5717c305f1a861c26e18c05047949fb371034d98bd/nodeenv-1.10.0-py2.py3-none-any.whl", hash = "sha256:5bb13e3eed2923615535339b3c620e76779af4cb4c6a90deccc9e36b274d3827", size = 23438, upload-time = "2025-12-20T14:08:52.782Z" },
+]
+
+[[package]]
+name = "oauthlib"
+version = "4.0.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/33/17/2bb072de0b990303c985f26869fd47bb179024a051f47e7f9d208eb92f8e/oauthlib-4.0.1.tar.gz", hash = "sha256:3d73febdb6faa00f277c81fb04be7b7586fb96fc3b7f0b9c772dada69a25ede7", size = 191219, upload-time = "2026-10-31T09:52:58.008Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl", hash = "sha256:498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61", size = 161934, upload-time = "2026-10-31T09:52:56.206Z" },
 ]
 
 [[package]]

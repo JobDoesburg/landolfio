@@ -21,7 +21,7 @@ from inventory_frontend.context_processors import (
 from inventory_frontend.filters import AssetFilter
 from inventory_frontend.models import SavedView
 from inventory_frontend.queries import WARNINGS
-from inventory_frontend.search import explain_matches
+from inventory_frontend.search import explain_matches, find_contacts
 from inventory_frontend.status_actions import get_bulk_action
 from inventory_frontend.templatetags.inventory_tags import (
     asset_tint,
@@ -320,13 +320,6 @@ class ContactAutocompleteView(StaffViewMixin, View):
         if len(query) < 2:
             return JsonResponse([], safe=False)
 
-        contacts = Contact.objects.all()
-        for word in query.split():
-            contacts = (
-                contacts.filter(company_name__icontains=word)
-                | contacts.filter(first_name__icontains=word)
-                | contacts.filter(last_name__icontains=word)
-            )
         return JsonResponse(
             [
                 {
@@ -334,7 +327,7 @@ class ContactAutocompleteView(StaffViewMixin, View):
                     "name": str(contact),
                     "description": contact.city or "",
                 }
-                for contact in contacts[:10]
+                for contact in find_contacts(query)[:10]
             ],
             safe=False,
         )

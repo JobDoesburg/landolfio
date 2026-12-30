@@ -20,10 +20,11 @@ from inventory.models.asset import (
     Asset,
     AssetStates,
 )
-from inventory.models.asset_property import AssetProperty, AssetPropertyValue
+from inventory.models.asset_property import AssetProperty
 from inventory.models.location import get_location_tree
 from inventory.models.purchase import Purchase
 from inventory.models.remarks import Remark
+from inventory.services import set_property_value
 from inventory_frontend.context_processors import is_customer_mode
 from inventory_frontend.filters import parse_decimal
 from inventory_frontend.forms import AssetForm, StatusChangeForm
@@ -298,21 +299,8 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             name = f"property_{prop.slug}"
             if name not in request.POST:
                 continue
-            value = request.POST[name].strip()
-            current = AssetPropertyValue.objects.filter(
-                asset=asset, property=prop
-            ).first()
-            if not value:
-                if current:
-                    current.delete()
-                continue
-            if current is None:
-                current = AssetPropertyValue(asset=asset, property=prop)
-            elif current.value == value:
-                continue
-            current.value = value
             try:
-                current.save()
+                set_property_value(asset, prop, request.POST[name].strip())
             except ValidationError as e:
                 valid = False
                 messages.error(request, f"{prop.name}: {' '.join(e.messages)}")
@@ -331,11 +319,7 @@ class AssetCreateView(StaffViewMixin, CreateView):
     def form_valid(self, form):
         response = super().form_valid(form)
         asset = self.object
-        asset.create_status_change(
-            new_status=form.cleaned_data["initial_status"],
-            status_date=min(asset.start_date or date.today(), date.today()),
-            comments=_("Initial status"),
-        )
+        form.add_initial_status()
 
         if (
             settings.AUTO_CREATE_ASSET_ON_MONEYBIRD

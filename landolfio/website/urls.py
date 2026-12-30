@@ -47,6 +47,7 @@ urlpatterns = [
     ),
     path("scan/", include("scantags.urls")),
     path("new/", include("inventory_frontend.urls")),
+    path("", include("mcp_server.urls")),
     path("admin/", RedirectView.as_view(url="/admin/"), name="admin"),
     path("", RedirectView.as_view(url="/new/"), name="home"),
 ]

@@ -13,6 +13,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **New Customer Registration** - Streamlined forms for onboarding regular and rental customers with SEPA mandate handling
 - **Ticketing System** - Track and manage various types of tickets
 - **Contact Management** - Maintain customer and contact records synced with Moneybird
+- **MCP Server** - Search, view, add and edit assets and tickets, and process assets on Moneybird, from Claude and other MCP clients
 - **Multi-language Support** - Dutch language support with internationalization framework
 
 ## Tech Stack
@@ -139,6 +140,16 @@ The system integrates with Moneybird accounting software for:
 - Automated asset synchronization
 - Financial data synchronization
 
+### MCP Server
+
+Landolfio is an MCP server at `/mcp`. Users sign in with their own Landolfio
+account over OAuth, and can disconnect an app under *Connected apps* in the
+account menu. Only clients that publish their metadata on a host in
+`OAUTH2_PROVIDER["CIMD_ALLOWED_HOSTS"]` can connect; by default that is Claude.
+
+To connect Claude, add a custom connector with
+`https://landolfio.vofdoesburg.nl/mcp`, without a trailing slash.
+
 ## Project Structure
 
 ```
@@ -150,6 +161,7 @@ landolfio/
 ├── new_rental_customers/ # Rental customer registration forms
 ├── scantags/           # QR code/barcode generation for asset tagging
 ├── moneybird/          # Moneybird API integration layer
+├── mcp_server/         # MCP server with OAuth login
 ├── ninox_import/       # Ninox database import utilities
 ├── website/            # Django project settings and configuration
 ├── inventory_frontend/ # Frontend UI components

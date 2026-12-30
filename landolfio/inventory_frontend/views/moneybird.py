@@ -6,7 +6,7 @@ from django.utils.translation import gettext as _
 from django.views import View
 
 from inventory.models.asset import Asset, DisposalReasons
-from inventory.models.purchase import AssetPeriod
+from inventory.services import link_to_moneybird
 from inventory_frontend.views.mixins import StaffViewMixin
 
 
@@ -85,40 +85,14 @@ class AssetLinkMoneybirdView(MoneybirdActionView):
     requires_link = False
 
     def perform(self, request, asset):
-        moneybird_id = request.POST.get("moneybird_asset_id", "").strip()
-        if not (moneybird_id.isdecimal() and len(moneybird_id) < 19):
-            messages.error(request, _("Enter a valid Moneybird asset ID."))
-            return
-
-        linked_asset = Asset.objects.filter(moneybird_asset_id=moneybird_id).first()
-        if linked_asset:
-            messages.error(
-                request,
-                _("Moneybird asset %(id)s is already linked to %(name)s.")
-                % {"id": moneybird_id, "name": linked_asset.name},
+        try:
+            refreshed = link_to_moneybird(
+                asset, request.POST.get("moneybird_asset_id", "")
             )
+        except ValueError as e:
+            messages.error(request, str(e))
             return
-        period = AssetPeriod.objects.filter(moneybird_asset_id=moneybird_id).first()
-        if period:
-            messages.error(
-                request,
-                _(
-                    "Moneybird asset %(id)s belongs to %(name)s from before it was bought back."
-                )
-                % {"id": moneybird_id, "name": period.asset.name},
-            )
-            return
-
-        asset.moneybird_asset_id = int(moneybird_id)
-        asset.moneybird_unlinked_id = None
-        asset.save(update_fields=["moneybird_asset_id", "moneybird_unlinked_id"])
-        refreshed = asset.refresh_from_moneybird() is not None
-        if not asset.moneybird_asset_id:
-            messages.error(
-                request,
-                _("Moneybird asset %(id)s does not exist.") % {"id": moneybird_id},
-            )
-        elif refreshed:
+        if refreshed:
             messages.success(
                 request, _("%(name)s is linked to Moneybird.") % {"name": asset.name}
             )
