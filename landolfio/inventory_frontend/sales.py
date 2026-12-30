@@ -80,7 +80,8 @@ def save_items(sale, assets, lines):
         )
         for line in lines
     ]
-    SaleItem.objects.bulk_create(items)
+    for item in items:
+        item.save()
 
 
 def save_trade_in(sale, lines):

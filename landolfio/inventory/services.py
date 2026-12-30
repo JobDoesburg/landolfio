@@ -201,10 +201,7 @@ def review_photos(asset, decision, returned_on=None):
         asset.new_photos_needed_since = None
     else:
         raise ValueError("Unknown decision")
-    Asset.objects.filter(pk=asset.pk).update(
-        photos_checked_on=asset.photos_checked_on,
-        new_photos_needed_since=asset.new_photos_needed_since,
-    )
+    asset.save(update_fields=["photos_checked_on", "new_photos_needed_since"])
 
 
 def mark_as_changed(asset):

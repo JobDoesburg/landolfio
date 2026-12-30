@@ -39,6 +39,7 @@
                     <div class="dropdown-menu dropdown-menu-end">
                         <a class="dropdown-item" href="{% url 'inventory_frontend:ticket_create' 'other' %}?asset={{ asset.name|urlencode }}"><i class="fas fa-ticket fa-fw me-2"></i>{% translate "Create a ticket" %}</a>
                         {% if perms.inventory.change_asset %}<a class="dropdown-item" href="{% url 'admin:inventory_asset_change' asset.pk %}"><i class="fas fa-cog fa-fw me-2"></i>{% translate "Open in admin" %}</a>{% endif %}
+                        {% if perms.auditlog.view_logentry and user.is_staff %}<a class="dropdown-item" href="{% url 'admin:auditlog_logentry_changelist' %}?asset={{ asset.pk }}"><i class="fas fa-clock-rotate-left fa-fw me-2"></i>{% translate "All changes" %}</a>{% endif %}
                         <form method="post" action="{% url 'inventory_frontend:labels' %}" target="_blank">
                             {% csrf_token %}
                             <input type="hidden" name="asset_ids" value='["{{ asset.pk }}"]'>

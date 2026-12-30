@@ -96,9 +96,8 @@ def hand_out(assets, status_date, comments="", earlier=()):
         changes = list(undoable.values())
         for asset in assets:
             if asset.pk in undoable and comments:
-                StatusChange.objects.filter(pk=undoable[asset.pk].pk).update(
-                    comments=comments
-                )
+                undoable[asset.pk].comments = comments
+                undoable[asset.pk].save(update_fields=["comments"])
             if asset.pk in undoable or (
                 asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments
             ):

@@ -85,9 +85,9 @@ def receive_items(purchase, received, form):
     """Take the instruments into the inventory, or none of them if one is not right."""
     date = form.cleaned_data["status_date"]
     if purchase.is_trial:
-        purchase.items.filter(pk__in=[item.pk for item in received]).update(
-            delivered_on=date
-        )
+        for item in received:
+            item.delivered_on = date
+            item.save(update_fields=["delivered_on"])
         return []
     with transaction.atomic():
         errors = {}
