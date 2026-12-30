@@ -1,10 +1,13 @@
 import logging
+from itertools import count
 
 from django.conf import settings
 from django.db import transaction
 from django.tasks import task
 from django_scheduled_tasks import cron_task
 
+from accounting.models import Subscription
+from accounting.models.subscription import SubscriptionResourceType
 from inventory.models.asset import Asset
 from inventory.models.attachment import Attachment
 from inventory.models.purchase import AssetPeriod
@@ -15,7 +18,9 @@ from inventory.services import (
 )
 from inventory.subscriptions import link_subscriptions
 from inventory.thumbnails import create_thumbnail
-from moneybird.administration import Administration
+from moneybird.administration import Administration, get_moneybird_administration
+
+RECURRING_INVOICES_PER_PAGE = 100
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,66 @@ def create_attachment_thumbnail(attachment_id):
 def link_subscriptions_to_assets(**kwargs):
     """Find assets that were added or renumbered after their subscription was saved."""
     link_subscriptions()
+
+
+def get_running_subscriptions(administration):
+    for page in count(1):
+        invoices = administration.get(
+            "recurring_sales_invoices",
+            params={
+                "filter": "state:active,include_subscriptions:true",
+                "per_page": RECURRING_INVOICES_PER_PAGE,
+                "page": page,
+            },
+        )
+        yield from filter(None, (invoice.get("subscription") for invoice in invoices))
+        if len(invoices) < RECURRING_INVOICES_PER_PAGE:
+            return
+
+
+@cron_task(cron_schedule="15 3 * * *")
+@task
+def sync_subscriptions(**kwargs):
+    """Fetch subscriptions, and the end of subscriptions, that no webhook told us about."""
+    try:
+        running = {
+            int(subscription["id"]): subscription
+            for subscription in get_running_subscriptions(
+                get_moneybird_administration()
+            )
+        }
+    except (
+        Administration.ServerError,
+        Administration.Throttled,
+        Administration.ConnectionError,
+    ) as e:
+        logger.warning(f"Failed to fetch subscriptions: {e}")
+        return
+
+    known = Subscription.objects.exclude(moneybird_id=None)
+    missing = running.keys() - set(known.values_list("moneybird_id", flat=True))
+    maybe_ended = known.filter(end_date=None).exclude(moneybird_id__in=running)
+    updates = [
+        *(
+            (pk, SubscriptionResourceType.create_from_moneybird, running[pk])
+            for pk in missing
+        ),
+        *(
+            (s.moneybird_id, Subscription.refresh_from_moneybird, s)
+            for s in maybe_ended
+        ),
+    ]
+    for moneybird_id, update, argument in updates:
+        try:
+            update(argument)
+        except Administration.Throttled as e:
+            logger.warning(f"Stopped fetching subscriptions: {e}")
+            return
+        except Exception as e:
+            logger.warning(f"Failed to fetch subscription {moneybird_id}: {e!r}")
+    logger.info(
+        f"{len(running)} running subscriptions, {len(missing)} of them were missing"
+    )
 
 
 def rename_on_moneybird(mb, moneybird_id, name, stats):

@@ -1,13 +1,15 @@
 from datetime import date
+from unittest import mock
 
 from django.test import TestCase
 
-from accounting.models import Subscription
+from accounting.models import Contact, Subscription
 from inventory.models.asset import Asset
 from inventory.models.asset_on_document_line import AssetSubscription
 from inventory.models.category import Category
 from inventory.models.collection import Collection
-from inventory.tasks import link_subscriptions_to_assets
+from inventory.tasks import link_subscriptions_to_assets, sync_subscriptions
+from moneybird.administration import Administration
 
 
 class LinkSubscriptionTest(TestCase):
@@ -59,3 +61,77 @@ class LinkSubscriptionTest(TestCase):
         self.create_asset("C124")
         link_subscriptions_to_assets.call()
         self.assertEqual(self.get_names(subscription), ["C124"])
+
+
+class SyncSubscriptionsTest(TestCase):
+    def setUp(self):
+        self.administration = mock.Mock(spec=Administration)
+        for module in ("inventory.tasks", "moneybird.resource_types"):
+            patch = mock.patch(
+                f"{module}.get_moneybird_administration",
+                return_value=self.administration,
+            )
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.contact = Contact.objects.create(last_name="Schumann", moneybird_id=1)
+
+    def get_data(self, pk, **kwargs):
+        return {
+            "id": str(pk),
+            "contact_id": "1",
+            "reference": f"V{pk}",
+            "start_date": "2026-01-01",
+            "end_date": None,
+            "cancelled_at": None,
+            **kwargs,
+        }
+
+    def test_missed_subscriptions_are_fetched(self):
+        known = Subscription.objects.create(reference="V1", moneybird_id=1)
+        page = [{"id": "9", "subscription": self.get_data(pk)} for pk in range(1, 101)]
+        self.administration.get.side_effect = [
+            page,
+            [{"id": "9", "subscription": self.get_data(101)}, {"id": "9"}],
+        ]
+        sync_subscriptions.call()
+        self.assertEqual(Subscription.objects.count(), 101)
+        subscription = Subscription.objects.get(moneybird_id=101)
+        self.assertEqual(subscription.contact, self.contact)
+        self.assertEqual(subscription.start_date, date(2026, 1, 1))
+        known.refresh_from_db()
+        self.assertIsNone(known.contact)
+
+    def test_missed_endings_are_fetched(self):
+        running = Subscription.objects.create(reference="V1", moneybird_id=1)
+        ended = Subscription.objects.create(
+            reference="V2", moneybird_id=2, end_date=date(2025, 1, 1)
+        )
+        self.administration.get.side_effect = [
+            [],
+            self.get_data(1, end_date="2026-02-01"),
+        ]
+        sync_subscriptions.call()
+        self.administration.get.assert_called_with("subscriptions/1")
+        self.assertCountEqual(Subscription.objects.all(), [running, ended])
+        running.refresh_from_db()
+        self.assertEqual(running.end_date, date(2026, 2, 1))
+
+    def test_one_failure_does_not_stop_the_rest(self):
+        for pk in (1, 2):
+            Subscription.objects.create(reference=f"V{pk}", moneybird_id=pk)
+        self.administration.get.side_effect = [
+            [],
+            Administration.NotFound(404),
+            self.get_data(2, end_date="2026-02-01"),
+        ]
+        with self.assertLogs("inventory.tasks", level="WARNING"):
+            sync_subscriptions.call()
+        self.assertEqual(Subscription.objects.filter(end_date=None).count(), 1)
+
+    def test_nothing_changes_when_moneybird_is_unavailable(self):
+        Subscription.objects.create(reference="V1", moneybird_id=1)
+        self.administration.get.side_effect = Administration.ServerError(500)
+        with self.assertLogs("inventory.tasks", level="WARNING"):
+            sync_subscriptions.call()
+        self.administration.get.assert_called_once()
+        self.assertEqual(Subscription.objects.count(), 1)
