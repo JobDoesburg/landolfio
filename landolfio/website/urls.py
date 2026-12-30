@@ -12,6 +12,7 @@ from django_otp_webauthn.views import (
 from website import views
 
 urlpatterns = [
+    path("favicon.ico", views.favicon, name="favicon"),
     path("admin/", admin.site.urls),
     path("accounts/", include("django.contrib.auth.urls")),
     path("accounts/passkeys/", views.PasskeyListView.as_view(), name="passkeys"),
