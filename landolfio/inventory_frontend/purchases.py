@@ -323,7 +323,8 @@ def add_items(purchase, lines, assets=(), is_extra=False):
                 delivered_on=get_delivery_date(asset),
             )
         )
-    PurchaseItem.objects.bulk_create(items)
+    for item in items:
+        item.save()
     update_purchase_values(purchase)
 
 

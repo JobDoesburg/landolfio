@@ -397,11 +397,13 @@ class Asset(models.Model):
         """Remove the location when the current status does not allow one."""
         if self.current_status in STATES_WITH_LOCATION:
             return
-        Asset.objects.filter(pk=self.pk).exclude(
-            location__isnull=True, location_nr__isnull=True
-        ).update(location=None, location_nr=None)
         self.location = None
         self.location_nr = None
+        has_location = Asset.objects.filter(pk=self.pk).exclude(
+            location__isnull=True, location_nr__isnull=True
+        )
+        if has_location.exists():
+            self.save(update_fields=["location", "location_nr"])
 
     def get_asset_ledger_account_id(self):
         """Get the appropriate ledger account ID based on margin status."""

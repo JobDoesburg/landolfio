@@ -9,6 +9,7 @@ APP_ORDER = [
     "accounting",
     "moneybird",
     "ninox_import",
+    "auditlog",
     "auth",
     "django_otp_webauthn",
     "sites",
@@ -17,12 +18,14 @@ APP_ORDER = [
     "scantags",
 ]
 APP_NAMES = {
+    "auditlog": _("Change log"),
     "django_otp_webauthn": _("Passkeys"),
     "django_scheduled_tasks": _("Scheduled tasks"),
     "django_tasks_database": _("Background tasks"),
 }
 MODEL_NAMES = {
     "WebAuthnCredential": _("Passkeys"),
+    "LogEntry": _("Changes"),
     "ScheduledTaskRunLog": _("Scheduled tasks"),
     "DBTaskResult": _("Background tasks"),
 }

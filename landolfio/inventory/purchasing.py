@@ -49,9 +49,11 @@ def start_new_period(asset):
     with transaction.atomic():
         asset.save()
         period = AssetPeriod.objects.create(asset=asset, **values)
-        asset.purchase_items.filter(
+        for item in asset.purchase_items.filter(
             delivered_on__isnull=False, earlier_period__isnull=True
-        ).update(earlier_period=period)
+        ):
+            item.earlier_period = period
+            item.save(update_fields=["earlier_period"])
     return period
 
 

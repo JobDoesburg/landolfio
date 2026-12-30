@@ -676,6 +676,19 @@ wheels = [
 ]
 
 [[package]]
+name = "django-auditlog"
+version = "3.4.3"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "python-dateutil" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/8a/30/2060a726b147d1d15d817cf33cedcfb5c3ad3a6548f01a8c7027eb2ca4a5/django_auditlog-3.4.3.tar.gz", hash = "sha256:c1dd5c312ca5cca9612dfea200ce4ebc1e3b1fba7aad99688d9bd5c0a6badd17", size = 94446, upload-time = "2026-12-13T10:13:10.339Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ae/4a/e37701467ec4299eac1617e07a753824af76f098620a41e819b18170bc52/django_auditlog-3.4.3-py3-none-any.whl", hash = "sha256:7cf0b778da96e40708221e0aae8a04eb490d0b8370261a007d018e97cc3e00b0", size = 52599, upload-time = "2026-12-13T10:13:08.995Z" },
+]
+
+[[package]]
 name = "django-autocompletefilter"
 version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1032,6 +1045,7 @@ dependencies = [
     { name = "django" },
     { name = "django-admin-multi-select-filter" },
     { name = "django-admin-numeric-filter" },
+    { name = "django-auditlog" },
     { name = "django-autocompletefilter" },
     { name = "django-bootstrap5" },
     { name = "django-countries" },
@@ -1081,6 +1095,7 @@ requires-dist = [
     { name = "django", specifier = ">=6.0" },
     { name = "django-admin-multi-select-filter", specifier = ">=1.4.1" },
     { name = "django-admin-numeric-filter", specifier = ">=0.1.9" },
+    { name = "django-auditlog", specifier = ">=3.4.3" },
     { name = "django-autocompletefilter", specifier = ">=0.0.9" },
     { name = "django-bootstrap5", specifier = ">=26.2" },
     { name = "django-countries", specifier = ">=9.0.0" },

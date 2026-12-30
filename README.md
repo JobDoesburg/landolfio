@@ -12,6 +12,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **Scan Tag System** - Generate and manage QR codes/barcodes for physical asset identification
 - **New Customer Registration** - Streamlined forms for onboarding regular and rental customers with SEPA mandate handling
 - **Ticketing System** - Track and manage various types of tickets
+- **Change Log** - Who changed or deleted what, with the old and new values, in the admin
 - **Contact Management** - Maintain customer and contact records synced with Moneybird
 - **MCP Server** - Search, view, add and edit assets and tickets, and process assets on Moneybird, from Claude and other MCP clients
 - **Multi-language Support** - Dutch language support with internationalization framework

@@ -128,9 +128,11 @@ class AssetResourceType(MoneybirdResourceType):
 
     @classmethod
     def delete_from_moneybird(cls, resource_id: str):
-        AssetPeriod.objects.filter(moneybird_asset_id=resource_id).update(
-            moneybird_asset_id=None, moneybird_data=None, current_value=None
-        )
+        for period in AssetPeriod.objects.filter(moneybird_asset_id=resource_id):
+            period.moneybird_asset_id = None
+            period.moneybird_data = None
+            period.current_value = None
+            period.save()
         try:
             asset = cls.get_queryset().get(moneybird_asset_id=resource_id)
             logger.info(

@@ -93,7 +93,7 @@ class Ticket(models.Model):
             # this will be overwritten by the admin if the user adds assets in the text but keeps the related assets
             # field empty
             detected_assets = find_existing_asset_from_description(self.description)
-            self.assets.set(detected_assets, clear=True)
+            self.assets.set(detected_assets)
 
     def close(self):
         self.closed = True

@@ -35,6 +35,8 @@ INSTALLED_APPS = [
     "accounting",
     "inventory",
     "moneybird",
+    "auditlog",
+    "audit",
     "scantags",
     "tickets",
     "django_bootstrap5",
@@ -57,6 +59,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "audit.middleware.CurrentRequestMiddleware",
 ]
 
 ROOT_URLCONF = "website.urls"
@@ -230,6 +233,9 @@ DJANGO_DRF_FILEPOND_PERMISSION_CLASSES = {
 }
 
 NOTIFICATION_EMAIL = os.environ.get("NOTIFICATION_EMAIL", "contact@vofdoesburg.nl")
+
+AUDITLOG_DISABLE_ON_RAW_SAVE = True
+AUDITLOG_CHANGE_DISPLAY_TRUNCATE_LENGTH = -1
 
 SITE_ID = 1
 

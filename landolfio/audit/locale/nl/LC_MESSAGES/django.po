@@ -1,0 +1,73 @@
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: nl\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Change log"
+msgstr "Logboek"
+
+msgid "Changes"
+msgstr "Wijzigingen"
+
+msgid "All changes"
+msgstr "Alle wijzigingen"
+
+msgid "log entry"
+msgstr "wijziging"
+
+msgid "log entries"
+msgstr "wijzigingen"
+
+msgid "create"
+msgstr "toegevoegd"
+
+msgid "update"
+msgstr "gewijzigd"
+
+msgid "delete"
+msgstr "verwijderd"
+
+msgid "access"
+msgstr "bekeken"
+
+msgid "action"
+msgstr "actie"
+
+msgid "actor"
+msgstr "gebruiker"
+
+msgid "content type"
+msgstr "soort"
+
+msgid "timestamp"
+msgstr "tijdstip"
+
+msgid "time"
+msgstr "tijdstip"
+
+msgid "who"
+msgstr "wie"
+
+msgid "what"
+msgstr "wat"
+
+msgid "changes"
+msgstr "wijzigingen"
+
+msgid "via"
+msgstr "via"
+
+msgid "changed at once"
+msgstr "tegelijk gewijzigd"
+
+msgid "background task"
+msgstr "achtergrondtaak"
+
+msgid "Show what was changed at once"
+msgstr "Laat zien wat tegelijk gewijzigd is"
+
+msgid "Search by number, name, or an old or new value"
+msgstr "Zoek op nummer, naam, of een oude of nieuwe waarde"
