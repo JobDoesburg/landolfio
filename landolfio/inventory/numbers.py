@@ -130,8 +130,11 @@ def suggest_numbers(category, size=None, collection=None, taken=None, limit=3):
 
     There are several series, such as V437 and P92 for bows, which differ by size and by
     collection. Every series continues after the number that was given out last.
+    Without a size or a collection, the series of all of them count.
     """
-    assets = Asset.objects.filter(category=category, size=size)
+    assets = Asset.objects.filter(category=category)
+    if size:
+        assets = assets.filter(size=size)
     if collection:
         assets = assets.filter(collection=collection)
     names = assets.order_by("-created_at").values_list("name", flat=True)
