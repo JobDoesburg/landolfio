@@ -22,16 +22,23 @@
                             {% if problem.contact.moneybird_url %}<a class="me-2" href="{{ problem.contact.moneybird_url }}">{{ problem.contact }}</a>{% endif %}
                             <span class="text-secondary">{% blocktranslate with date=problem.first_seen|date:"j F" %}since {{ date }}{% endblocktranslate %}</span>
                         </div>
+                        {% if problem.solution %}
+                            <form method="post" action="{% url 'assistant:problem' problem.pk %}" class="assistant-solution">
+                                {% csrf_token %}
+                                <input type="hidden" name="solution" value="{{ problem.solution.text }}">
+                                <div><strong>{% translate "Proposed solution" %}</strong><br>{{ problem.solution.text }}</div>
+                                {% if problem.solution.tool %}<button type="submit" class="btn btn-sm btn-primary" name="action" value="solve">{% translate "Do this" %}</button>{% endif %}
+                            </form>
+                        {% endif %}
                     </div>
                     <form method="post" action="{% url 'assistant:problem' problem.pk %}">
                         {% csrf_token %}
                         {% if problem.details.ticket %}
                             <a class="btn btn-sm btn-light" href="{% url 'inventory_frontend:ticket_detail' problem.details.ticket %}">{% translate "View ticket" %}</a>
-                            <button type="submit" class="btn btn-sm btn-light" name="action" value="close">{% translate "Close ticket" %}</button>
                         {% else %}
                             <button type="submit" class="btn btn-sm btn-light" name="action" value="ticket">{% translate "Create ticket" %}</button>
                         {% endif %}
-                        <button type="button" class="btn btn-sm btn-light" data-assistant-ask="{% blocktranslate with text=problem.description %}Find out what is going on here: {{ text }}{% endblocktranslate %}">{% translate "Find out" %}</button>
+                        <button type="button" class="btn btn-sm btn-light" data-assistant-ask="{% blocktranslate with text=problem.description %}Find out what is going on here, and propose the solution if you are sure enough: {{ text }}{% endblocktranslate %}">{% translate "Find out" %}</button>
                         <button type="submit" class="btn btn-sm btn-light" name="action" value="dismiss">{% translate "This is right" %}</button>
                     </form>
                 </div>

@@ -17,6 +17,12 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact, Subscription
 from assistant.models import Problem
+from assistant.solutions import (
+    close_ticket,
+    solve_not_rented,
+    solve_other_renter,
+    solve_without_subscription,
+)
 from inventory.models.asset import ISSUED_STATES, Asset, AssetStates
 from inventory.models.asset_on_document_line import AssetSubscription
 from inventory.models.remarks import Remark
@@ -37,10 +43,16 @@ class Found:
     assets: list = field(default_factory=list)
     contact: int | None = None
     ticket: int | None = None
+    solution: dict | None = None
 
     @property
     def details(self):
-        return {"assets": self.assets, "contact": self.contact, "ticket": self.ticket}
+        return {
+            "assets": self.assets,
+            "contact": self.contact,
+            "ticket": self.ticket,
+            "solution": self.solution,
+        }
 
 
 def get_running():
@@ -84,6 +96,7 @@ def find_not_rented():
                 },
                 [asset.name],
                 subscription.contact_id,
+                solution=solve_not_rented(asset, subscriptions[asset.pk]),
             )
 
 
@@ -103,6 +116,7 @@ def find_without_subscription():
             % {"asset": asset.name, "contact": contact or _("an unknown customer")},
             [asset.name],
             asset.latest_contact_id,
+            solution=solve_without_subscription(asset),
         )
 
 
@@ -131,6 +145,9 @@ def find_other_renter():
             },
             [asset.name],
             asset.latest_contact_id,
+            solution=solve_other_renter(
+                asset, contacts.get(asset.latest_contact_id), subscriptions[asset.pk]
+            ),
         )
 
 
@@ -240,6 +257,7 @@ def find_processed_registrations():
                 names,
                 ticket.contact_id,
                 ticket.pk,
+                close_ticket(ticket),
             )
 
 
@@ -339,7 +357,8 @@ def get_open_problems():
 
 def create_ticket(problem, user=None, description=""):
     """Add a ticket for a problem, unless there is one already."""
-    advice = CHECKS[problem.kind].advice
+    solution = problem.details.get("solution")
+    advice = solution["text"] if solution else CHECKS[problem.kind].advice
     with transaction.atomic():
         problem = Problem.objects.select_for_update().get(pk=problem.pk)
         if problem.ticket:

@@ -309,9 +309,6 @@ msgstr "Alles is opnieuw gecontroleerd."
 msgid "Ticket #%s is added."
 msgstr "Ticket #%s is toegevoegd."
 
-msgid "Ticket #%s is closed."
-msgstr "Ticket #%s is gesloten."
-
 msgid "This is not shown anymore."
 msgstr "Dit wordt niet meer getoond."
 
@@ -398,14 +395,8 @@ msgstr "sinds %(date)s"
 msgid "View ticket"
 msgstr "Ticket bekijken"
 
-msgid "Close ticket"
-msgstr "Ticket sluiten"
-
 msgid "Create ticket"
 msgstr "Ticket maken"
-
-msgid "Find out what is going on here: %(text)s"
-msgstr "Zoek uit wat hier aan de hand is: %(text)s"
 
 msgid "Find out"
 msgstr "Zoek uit"
@@ -487,3 +478,27 @@ msgstr "Factuur bekijken"
 
 msgid "Search subscriptions"
 msgstr "Abonnementen zoeken"
+
+msgid "Find out what is going on here, and propose the solution if you are sure enough: %(text)s"
+msgstr "Zoek uit wat hier aan de hand is, en stel de oplossing voor als je er zeker genoeg van bent: %(text)s"
+
+msgid "The status of %(asset)s is from before the subscription, so the handout was probably never processed. Set it to rented out to %(contact)s since %(date)s."
+msgstr "De status van %(asset)s is van voor het abonnement, dus de uitgifte is waarschijnlijk nooit verwerkt. Zet het op verhuurd aan %(contact)s sinds %(date)s."
+
+msgid "The status of %(asset)s changed on %(date)s, after the subscription started. Stop the subscription of %(contact)s on Moneybird if it was forgotten."
+msgstr "De status van %(asset)s is op %(date)s gewijzigd, nadat het abonnement begon. Stop het abonnement van %(contact)s in Moneybird als dat vergeten is."
+
+msgid "The subscription ended on %(date)s. If %(asset)s is back, set it to available since then."
+msgstr "Het abonnement is op %(date)s gestopt. Als %(asset)s terug is, zet het dan vanaf die dag op beschikbaar."
+
+msgid "Close ticket %(ticket)s."
+msgstr "Sluit ticket %(ticket)s."
+
+msgid "Proposed solution"
+msgstr "Voorgestelde oplossing"
+
+msgid "The solution is carried out."
+msgstr "De oplossing is uitgevoerd."
+
+msgid "Something changed in the meantime. Look at it again."
+msgstr "Er is intussen iets veranderd. Kijk er opnieuw naar."

@@ -27,7 +27,7 @@ from assistant.models import Conversation, Problem, ToolCall
 from assistant.navigation import OPEN_PAGE, open_page
 from inventory.models.asset import Asset
 from inventory_frontend.context_processors import is_customer_mode
-from tickets.models import Ticket
+from mcp_server.tools import ToolError, call_tool
 
 SESSION_KEY = "assistant_conversation"
 MAX_LENGTH = 4000
@@ -147,7 +147,9 @@ class ProblemListView(AssistantMixin, TemplateView):
         return redirect("assistant:problems")
 
     def get_context_data(self, **kwargs):
-        problems = list(get_open_problems())
+        problems = sorted(
+            get_open_problems(), key=lambda item: not item.details.get("solution")
+        )
         names = {name for problem in problems for name in problem.details["assets"]}
         assets = {asset.name: asset for asset in Asset.objects.filter(name__in=names)}
         contacts = Contact.objects.in_bulk(
@@ -158,6 +160,7 @@ class ProblemListView(AssistantMixin, TemplateView):
             details = problem.details
             problem.assets = [assets[n] for n in details["assets"] if n in assets]
             problem.contact = contacts.get(details["contact"])
+            problem.solution = details.get("solution")
             groups.setdefault(problem.kind, []).append(problem)
         return super().get_context_data(
             groups=[
@@ -170,18 +173,33 @@ class ProblemListView(AssistantMixin, TemplateView):
 
 
 class ProblemView(AssistantMixin, View):
+    def solve(self, problem):
+        """Do the solution that was shown, unless something changed in the meantime."""
+        update_problems()
+        problem.refresh_from_db()
+        solution = problem.details.get("solution") or {}
+        is_same = solution.get("text") == self.request.POST.get("solution")
+        if problem.resolved_at or not is_same or not solution.get("tool"):
+            messages.warning(
+                self.request, _("Something changed in the meantime. Look at it again.")
+            )
+            return
+        try:
+            call_tool(solution["tool"], solution["arguments"], self.request.user)
+        except ToolError as e:
+            messages.error(self.request, _("This did not work:") + f" {e}")
+            return
+        update_problems()
+        messages.success(self.request, _("The solution is carried out."))
+
     def post(self, request, pk):
         problem = get_object_or_404(Problem, pk=pk, resolved_at=None)
         action = request.POST.get("action")
         if action == "ticket" and not problem.details["ticket"]:
             ticket = create_ticket(problem, request.user)
             messages.success(request, _("Ticket #%s is added.") % ticket.pk)
-        elif action == "close" and problem.details["ticket"]:
-            ticket = get_object_or_404(Ticket, pk=problem.details["ticket"])
-            if not ticket.closed:
-                ticket.close()
-            update_problems()
-            messages.success(request, _("Ticket #%s is closed.") % ticket.pk)
+        elif action == "solve":
+            self.solve(problem)
         elif action == "dismiss":
             problem.is_dismissed = True
             problem.save(update_fields=["is_dismissed"])

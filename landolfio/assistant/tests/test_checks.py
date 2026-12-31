@@ -10,6 +10,7 @@ from assistant.checks import get_open_problems, update_problems
 from assistant.claude import AssistantError
 from assistant.models import Problem
 from assistant.tasks import check_for_problems
+from inventory.models.asset import Asset
 from inventory.models.remarks import Remark
 from inventory.subscriptions import link_subscriptions
 from inventory_frontend.tests.base import FrontendTestCase
@@ -109,11 +110,83 @@ class CheckTest(CheckTestCase):
         self.assertEqual(self.find(), [("processed_registration", ["V1"])])
         problem = Problem.objects.get()
         self.client.post(
-            reverse("assistant:problem", args=[problem.pk]), {"action": "close"}
+            reverse("assistant:problem", args=[problem.pk]),
+            {"action": "solve", "solution": problem.details["solution"]["text"]},
         )
         ticket.refresh_from_db()
         self.assertTrue(ticket.closed)
         self.assertEqual(self.find(), [])
+
+
+class SolutionTest(CheckTestCase):
+    def get_solution(self):
+        update_problems()
+        return get_open_problems().get().details["solution"]
+
+    def solve(self, text):
+        return self.client.post(
+            reverse("assistant:problem", args=[Problem.objects.get().pk]),
+            {"action": "solve", "solution": text},
+            follow=True,
+        )
+
+    def test_rent_out(self):
+        self.create_asset("V1")
+        self.subscribe("V1")
+        text = self.get_solution()["text"]
+        page = self.client.get(reverse("assistant:problems"))
+        self.assertContains(page, 'value="solve"')
+        self.solve(text)
+        asset = Asset.objects.get(name="V1")
+        self.assertEqual(asset.current_status, "issued_rent")
+        change = asset.status_changes.latest("status_date")
+        self.assertEqual(
+            (change.contact, change.status_date), (self.clara, date(2026, 2, 20))
+        )
+        self.assertEqual(self.find(), [])
+
+    def test_only_what_was_shown(self):
+        asset = self.create_asset("V1")
+        subscription = self.subscribe("V1")
+        text = self.get_solution()["text"]
+        subscription.contact = self.robert
+        subscription.save()
+        self.solve(text)
+        self.assertEqual(Asset.objects.get(pk=asset.pk).current_status, "available")
+
+    def test_forgotten_subscription(self):
+        asset = self.create_asset("V1")
+        self.subscribe("V1")
+        self.rent_out(asset, self.clara)
+        asset.create_status_change("available", date(2026, 3, 1))
+        solution = self.get_solution()
+        self.assertIsNone(solution["tool"])
+        self.solve(solution["text"])
+        self.assertEqual(self.find(), [("not_rented", ["V1"])])
+
+    def test_subscription_ended(self):
+        self.rent_out(self.create_asset("V1"), self.clara)
+        self.assertIsNone(self.get_solution())
+        self.subscribe("V1", end_date=date(2026, 3, 1))
+        self.solve(self.get_solution()["text"])
+        self.assertEqual(Asset.objects.get(name="V1").current_status, "available")
+        self.assertEqual(self.find(), [])
+
+    def test_other_renter(self):
+        self.rent_out(self.create_asset("V1"), self.robert)
+        subscription = self.subscribe("V1", start_date=date(2026, 3, 1))
+        self.assertIsNone(self.get_solution())
+        self.clara.last_name = "Wieck"
+        self.clara.save()
+        self.assertEqual(self.get_solution()["arguments"]["contact"], self.clara.pk)
+        subscription.start_date = date(2026, 1, 1)
+        subscription.save()
+        self.assertIsNone(self.get_solution()["tool"])
+
+    def test_nothing_when_it_is_not_clear(self):
+        self.create_asset("V1", status="sold")
+        self.subscribe("V1")
+        self.assertIsNone(self.get_solution())
 
 
 class TicketTest(CheckTestCase):
