@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import QueryDict
+from django.urls import reverse
 
 from accounting.models.contact import Contact
 from inventory.models.asset import Asset, AssetStates
@@ -262,6 +263,8 @@ def search_assets(properties=None, page=1, **filters):
     return {
         "count": assets.count(),
         "page": max(page, 1),
+        "url": f"{settings.BASE_URL}{reverse('inventory_frontend:list')}"
+        f"?{params.urlencode()}",
         "assets": summarize_assets(assets[start : start + PAGE_SIZE]),
     }
 

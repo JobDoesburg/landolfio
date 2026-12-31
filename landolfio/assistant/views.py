@@ -1,0 +1,189 @@
+from django.contrib import messages
+from django.contrib.auth.mixins import PermissionRequiredMixin
+from django.core.exceptions import PermissionDenied
+from django.conf import settings
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.translation import gettext as _
+from django.views import View
+from django.views.generic import TemplateView
+
+from accounting.models import Contact
+from assistant.checks import (
+    CHECKS,
+    create_ticket,
+    get_open_problems,
+    update_problems,
+)
+from assistant.claude import (
+    AssistantError,
+    add_question,
+    decide,
+    do_step,
+    get_last_message,
+    get_state,
+)
+from assistant.context_processors import PERMISSION
+from assistant.models import Conversation, Problem, ToolCall
+from assistant.navigation import OPEN_PAGE, open_page
+from inventory.models.asset import Asset
+from inventory_frontend.context_processors import is_customer_mode
+from tickets.models import Ticket
+
+SESSION_KEY = "assistant_conversation"
+MAX_LENGTH = 4000
+
+
+class AssistantMixin(PermissionRequiredMixin):
+    permission_required = PERMISSION
+
+    def dispatch(self, request, *args, **kwargs):
+        if not settings.ASSISTANT_ENABLED or is_customer_mode(request):
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_conversation(self, pk):
+        return get_object_or_404(Conversation, pk=pk, user=self.request.user)
+
+    def get_page_to_open(self, conversation):
+        """The page that the assistant opened in the answer that is ready now."""
+        asked = conversation.messages.exclude(text="").filter(role="user").last()
+        call = ToolCall.objects.filter(
+            message__conversation=conversation,
+            message__pk__gt=asked.pk,
+            name=OPEN_PAGE["name"],
+            state=ToolCall.State.DONE,
+        ).last()
+        return open_page(call.arguments["url"]) if call else None
+
+    def show(self, conversation, is_new=False, delay=0):
+        """The whole conversation. A page is only opened for an answer that is new."""
+        context = {"max_length": MAX_LENGTH}
+        if conversation:
+            conversation.refresh_from_db()
+            state = get_state(conversation)
+            context |= {
+                "conversation": conversation,
+                "entries": conversation.messages.prefetch_related("calls"),
+                "state": state,
+                "delay": delay,
+            }
+            if state == "waiting":
+                context["waiting_count"] = (
+                    get_last_message(conversation)
+                    .calls.filter(state=ToolCall.State.WAITING)
+                    .count()
+                )
+            if is_new and state == "idle":
+                context["page_to_open"] = self.get_page_to_open(conversation)
+        return render(self.request, "assistant/conversation.html", context)
+
+
+class ConversationView(AssistantMixin, View):
+    def get(self, request):
+        pk = request.session.get(SESSION_KEY)
+        return self.show(Conversation.objects.filter(pk=pk, user=request.user).first())
+
+
+class NewConversationView(AssistantMixin, View):
+    def post(self, request):
+        request.session.pop(SESSION_KEY, None)
+        return self.show(None)
+
+
+class AskView(AssistantMixin, View):
+    def post(self, request):
+        pk = request.session.get(SESSION_KEY)
+        conversation = Conversation.objects.filter(pk=pk, user=request.user).first()
+        text = request.POST.get("text", "").strip()[:MAX_LENGTH]
+        if not text:
+            return self.show(conversation)
+        if conversation is None:
+            conversation = Conversation.objects.create(user=request.user)
+            request.session[SESSION_KEY] = conversation.pk
+        if get_state(conversation) != "busy":
+            try:
+                add_question(conversation, text, request.POST.get("page", ""))
+            except AssistantError:
+                pass
+        return self.show(conversation)
+
+
+class StepView(AssistantMixin, View):
+    def post(self, request, pk):
+        conversation = self.get_conversation(pk)
+        is_done = do_step(conversation)
+        return self.show(conversation, is_new=is_done, delay=0 if is_done else 2)
+
+
+class RetryView(AssistantMixin, View):
+    def post(self, request, pk):
+        conversation = self.get_conversation(pk)
+        conversation.error = ""
+        conversation.save(update_fields=["error"])
+        return self.show(conversation)
+
+
+class DecideView(AssistantMixin, View):
+    """Approve or decline one change, or all changes that wait for that."""
+
+    def post(self, request, pk):
+        conversation = self.get_conversation(pk)
+        calls = ToolCall.objects.filter(message__conversation=conversation)
+        if "call" in request.POST:
+            calls = calls.filter(pk=request.POST["call"])
+        else:
+            shown = request.POST.getlist("shown")
+            calls = calls.filter(pk__in=shown)
+        decide(calls, request.POST.get("decision") == "approve")
+        return self.show(conversation)
+
+
+class ProblemListView(AssistantMixin, TemplateView):
+    template_name = "assistant/problems.html"
+
+    def post(self, request):
+        update_problems()
+        messages.success(request, _("Everything is checked again."))
+        return redirect("assistant:problems")
+
+    def get_context_data(self, **kwargs):
+        problems = list(get_open_problems())
+        names = {name for problem in problems for name in problem.details["assets"]}
+        assets = {asset.name: asset for asset in Asset.objects.filter(name__in=names)}
+        contacts = Contact.objects.in_bulk(
+            {problem.details["contact"] for problem in problems} - {None}
+        )
+        groups = {}
+        for problem in problems:
+            details = problem.details
+            problem.assets = [assets[n] for n in details["assets"] if n in assets]
+            problem.contact = contacts.get(details["contact"])
+            groups.setdefault(problem.kind, []).append(problem)
+        return super().get_context_data(
+            groups=[
+                {"check": check, "problems": groups[kind]}
+                for kind, check in CHECKS.items()
+                if kind in groups
+            ],
+            **kwargs,
+        )
+
+
+class ProblemView(AssistantMixin, View):
+    def post(self, request, pk):
+        problem = get_object_or_404(Problem, pk=pk, resolved_at=None)
+        action = request.POST.get("action")
+        if action == "ticket" and not problem.details["ticket"]:
+            ticket = create_ticket(problem, request.user)
+            messages.success(request, _("Ticket #%s is added.") % ticket.pk)
+        elif action == "close" and problem.details["ticket"]:
+            ticket = get_object_or_404(Ticket, pk=problem.details["ticket"])
+            if not ticket.closed:
+                ticket.close()
+            update_problems()
+            messages.success(request, _("Ticket #%s is closed.") % ticket.pk)
+        elif action == "dismiss":
+            problem.is_dismissed = True
+            problem.save(update_fields=["is_dismissed"])
+            messages.success(request, _("This is not shown anymore."))
+        return redirect("assistant:problems")

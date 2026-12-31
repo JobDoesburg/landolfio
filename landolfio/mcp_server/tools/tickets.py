@@ -1,8 +1,11 @@
 """What Claude can do with tickets, with the same forms and searches as the website."""
 
+from urllib.parse import urlencode
+
 from django.conf import settings
 from django.db import transaction
 from django.http import Http404
+from django.urls import reverse
 
 from accounting.models.contact import Contact
 from inventory.numbers import find_asset_by_number
@@ -161,9 +164,12 @@ def search_tickets(
         .prefetch_related("assets")
         .order_by(*ORDER[state], "-pk")
     )
+    params = {"q": query, "state": state, "kind": kind, "mine": assigned_to_me}
+    params = urlencode({name: value for name, value in params.items() if value})
     return {
         "count": tickets.count(),
         "page": page,
+        "url": f"{settings.BASE_URL}{reverse('inventory_frontend:tickets')}?{params}",
         "tickets": [
             summarize_ticket(ticket)
             for ticket in found[(page - 1) * PAGE_SIZE : page * PAGE_SIZE]

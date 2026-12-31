@@ -1,0 +1,43 @@
+{% extends "app_base.html" %}
+{% load i18n %}
+
+{% block title %}{% translate "Problems" %} · {% endblock %}
+
+{% block content %}
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <h1 class="h4 mb-0 me-auto">{% translate "Problems" %}</h1>
+        <form method="post">{% csrf_token %}<button type="submit" class="btn btn-primary"><i class="fas fa-rotate me-2"></i>{% translate "Check now" %}</button></form>
+    </div>
+    <p class="text-secondary">{% translate "What does not seem right in the administration. This is checked every hour, and what is solved disappears." %}</p>
+    {% for group in groups %}
+        <details class="panel mb-3" {% if group.problems|length <= 10 %}open{% endif %}>
+            <summary><strong>{{ group.check.label }}</strong> <span class="filter-count">{{ group.problems|length }}</span></summary>
+            <p class="text-secondary mt-2 mb-0">{{ group.check.advice }}</p>
+            {% for problem in group.problems %}
+                <div class="assistant-problem">
+                    <div>
+                        {{ problem.description }}
+                        <div class="small">
+                            {% for asset in problem.assets %}<a class="me-2" href="{{ asset.get_absolute_url }}">{{ asset.name }}</a>{% endfor %}
+                            {% if problem.contact.moneybird_url %}<a class="me-2" href="{{ problem.contact.moneybird_url }}">{{ problem.contact }}</a>{% endif %}
+                            <span class="text-secondary">{% blocktranslate with date=problem.first_seen|date:"j F" %}since {{ date }}{% endblocktranslate %}</span>
+                        </div>
+                    </div>
+                    <form method="post" action="{% url 'assistant:problem' problem.pk %}">
+                        {% csrf_token %}
+                        {% if problem.details.ticket %}
+                            <a class="btn btn-sm btn-light" href="{% url 'inventory_frontend:ticket_detail' problem.details.ticket %}">{% translate "View ticket" %}</a>
+                            <button type="submit" class="btn btn-sm btn-light" name="action" value="close">{% translate "Close ticket" %}</button>
+                        {% else %}
+                            <button type="submit" class="btn btn-sm btn-light" name="action" value="ticket">{% translate "Create ticket" %}</button>
+                        {% endif %}
+                        <button type="button" class="btn btn-sm btn-light" data-assistant-ask="{% blocktranslate with text=problem.description %}Find out what is going on here: {{ text }}{% endblocktranslate %}">{% translate "Find out" %}</button>
+                        <button type="submit" class="btn btn-sm btn-light" name="action" value="dismiss">{% translate "This is right" %}</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </details>
+    {% empty %}
+        <div class="panel text-center py-5"><p class="h5 mb-0">{% translate "No problems found" %}</p></div>
+    {% endfor %}
+{% endblock %}

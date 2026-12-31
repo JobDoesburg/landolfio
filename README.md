@@ -15,6 +15,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **Change Log** - Who changed or deleted what, with the old and new values, in the admin
 - **Contact Management** - Maintain customer and contact records synced with Moneybird
 - **MCP Server** - Search, view, add and edit assets and tickets, and process assets on Moneybird, from Claude and other MCP clients
+- **Assistant** (prototype) - Ask questions and give orders on every page, with approval for every change, and an hourly check for mistakes
 - **Multi-language Support** - Dutch language support with internationalization framework
 
 ## Tech Stack
@@ -66,6 +67,23 @@ uv run python ./manage.py runserver
 ```
 
 The application will be available at `http://localhost:8000`
+
+### Assistant
+
+The assistant needs an API key from the [Claude Console](https://platform.claude.com/). Without a key, only the list of problems works.
+
+```bash
+export ANTHROPIC_API_KEY=...
+
+# Optional, to look up invoices. Approved changes on Moneybird are real, also in development.
+export MONEYBIRD_API_KEY=...
+export MONEYBIRD_ADMINISTRATION_ID=...
+```
+
+- Users who are not a superuser need the permission `assistant.use_assistant`.
+- The check for mistakes runs every hour when the task worker and the scheduler run. Otherwise, use "Check now" on `/assistant/problems/`.
+- `ASSISTANT_AUTOMATIC_TICKETS=True` (an environment variable) creates tickets for new problems. It is off by default.
+- Conversations, including data of customers, are sent to Anthropic.
 
 ### Common Commands
 

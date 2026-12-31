@@ -1,0 +1,489 @@
+#
+msgid ""
+msgstr ""
+"Language: nl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Assistant"
+msgstr "Assistent"
+
+msgid "user"
+msgstr "gebruiker"
+
+msgid "created at"
+msgstr "aangemaakt op"
+
+msgid "updated at"
+msgstr "bijgewerkt op"
+
+msgid "error"
+msgstr "fout"
+
+msgid "conversation"
+msgstr "gesprek"
+
+msgid "conversations"
+msgstr "gesprekken"
+
+msgid "message"
+msgstr "bericht"
+
+msgid "messages"
+msgstr "berichten"
+
+msgid "waiting for approval"
+msgstr "wacht op akkoord"
+
+msgid "ready"
+msgstr "klaar om uit te voeren"
+
+msgid "running"
+msgstr "wordt uitgevoerd"
+
+msgid "done"
+msgstr "uitgevoerd"
+
+msgid "failed"
+msgstr "mislukt"
+
+msgid "declined"
+msgstr "niet gedaan"
+
+msgid "action"
+msgstr "actie"
+
+msgid "actions"
+msgstr "acties"
+
+msgid "kind"
+msgstr "soort"
+
+msgid "description"
+msgstr "omschrijving"
+
+msgid "first seen"
+msgstr "voor het eerst gezien"
+
+msgid "resolved at"
+msgstr "opgelost op"
+
+msgid "is dismissed"
+msgstr "klopt toch"
+
+msgid "ticket"
+msgstr "ticket"
+
+msgid "problem"
+msgstr "probleem"
+
+msgid "problems"
+msgstr "problemen"
+
+msgid ""
+"%(asset)s has the status %(status)s, but %(contact)s has a running "
+"subscription for it since %(date)s."
+msgstr ""
+"%(asset)s heeft de status %(status)s, maar %(contact)s heeft er sinds "
+"%(date)s een lopend abonnement voor."
+
+msgid ""
+"%(asset)s is rented out to %(contact)s, but there is no running subscription"
+" for it."
+msgstr ""
+"%(asset)s is verhuurd aan %(contact)s, maar er loopt geen abonnement voor."
+
+msgid "an unknown customer"
+msgstr "een onbekende klant"
+
+msgid ""
+"%(asset)s is handed out to %(contact)s, but the running subscription is of "
+"%(payer)s."
+msgstr ""
+"%(asset)s is uitgegeven aan %(contact)s, maar het lopende abonnement is van "
+"%(payer)s."
+
+msgid ""
+"The running subscription of %(contact)s has the reference \"%(reference)s\","
+" in which not every number belongs to an instrument."
+msgstr ""
+"Het lopende abonnement van %(contact)s heeft de referentie "
+"\"%(reference)s\", waarin niet elk nummer bij een instrument hoort."
+
+msgid ""
+"%(asset)s is not handed out, but a later remark of %(date)s says: "
+"\"%(remark)s\""
+msgstr ""
+"%(asset)s is niet uitgegeven, maar in een latere opmerking van %(date)s "
+"staat: \"%(remark)s\""
+
+msgid "%(contact)s is in Moneybird %(count)s times."
+msgstr "%(contact)s staat %(count)s keer in Moneybird."
+
+msgid ""
+"Ticket %(ticket)s of %(contact)s is still open, but everything on it is "
+"already rented out to this customer: %(assets)s."
+msgstr ""
+"Ticket %(ticket)s van %(contact)s staat nog open, maar alles wat erop staat "
+"is al aan deze klant verhuurd: %(assets)s."
+
+msgid "Subscription, but not rented out"
+msgstr "Wel een abonnement, niet verhuurd"
+
+msgid ""
+"Change the status to rented out from the day on which it started, or stop "
+"the subscription if the instrument is back."
+msgstr ""
+"Zet de status op verhuurd vanaf de dag dat de huur begon, of stop het "
+"abonnement als het instrument terug is."
+
+msgid "Rented out without a subscription"
+msgstr "Verhuurd zonder abonnement"
+
+msgid ""
+"Check whether the customer still has it. If so, create a subscription on "
+"Moneybird, or else change the status."
+msgstr ""
+"Controleer of de klant het nog heeft. Zo ja, maak dan een abonnement in "
+"Moneybird. Zo nee, wijzig de status."
+
+msgid "Somebody else pays"
+msgstr "Iemand anders betaalt"
+
+msgid "Check who has the instrument, and correct the one that is wrong."
+msgstr "Controleer wie het instrument heeft en verbeter wat niet klopt."
+
+msgid "Unknown number on a subscription"
+msgstr "Onbekend nummer op een abonnement"
+
+msgid "Correct the reference of the subscription on Moneybird."
+msgstr "Verbeter de referentie van het abonnement in Moneybird."
+
+msgid "Remark and status contradict"
+msgstr "Opmerking en status spreken elkaar tegen"
+
+msgid "Read the timeline, and correct the status if it is wrong."
+msgstr "Lees de tijdlijn en verbeter de status als die niet klopt."
+
+msgid "Duplicate contact"
+msgstr "Dubbel contact"
+
+msgid "Merge the contacts on Moneybird."
+msgstr "Voeg de contacten samen in Moneybird."
+
+msgid "Registration that is already processed"
+msgstr "Aanmelding die al verwerkt is"
+
+msgid "Close the ticket."
+msgstr "Sluit het ticket."
+
+msgid "Received from"
+msgstr "Ontvangen van"
+
+msgid "Instruments"
+msgstr "Instrumenten"
+
+msgid "Assigned to"
+msgstr "Toegewezen aan"
+
+msgid "Category"
+msgstr "Categorie"
+
+msgid "Closed"
+msgstr "Gesloten"
+
+msgid "Collection"
+msgstr "Collectie"
+
+msgid "Comments"
+msgstr "Opmerkingen"
+
+msgid "Customer"
+msgstr "Klant"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Postponed until"
+msgstr "Uitgesteld tot"
+
+msgid "Date received"
+msgstr "Datum ontvangen"
+
+msgid "Description"
+msgstr "Omschrijving"
+
+msgid "Instrument numbers"
+msgstr "Instrumentnummers"
+
+msgid "Margin asset"
+msgstr "Margegoed"
+
+msgid "Kind"
+msgstr "Soort"
+
+msgid "Price"
+msgstr "Prijs"
+
+msgid "Location"
+msgstr "Locatie"
+
+msgid "Location number"
+msgstr "Locatienummer"
+
+msgid "Moneybird ID"
+msgstr "Moneybird-ID"
+
+msgid "Number"
+msgstr "Nummer"
+
+msgid "Owner"
+msgstr "Eigenaar"
+
+msgid "Problem"
+msgstr "Probleem"
+
+msgid "Purchase value"
+msgstr "Inkoopwaarde"
+
+msgid "Remark"
+msgstr "Opmerking"
+
+msgid "Rental price"
+msgstr "Huurprijs"
+
+msgid "Size"
+msgstr "Maat"
+
+msgid "Purchase date"
+msgstr "Inkoopdatum"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Type"
+msgstr "Type"
+
+msgid "yes"
+msgstr "ja"
+
+msgid "no"
+msgstr "nee"
+
+msgid "Ticket"
+msgstr "Ticket"
+
+msgid "Delete"
+msgstr "Verwijderen"
+
+msgid "There is no valid API key for Claude. Set ANTHROPIC_API_KEY."
+msgstr ""
+"Er is geen geldige API-sleutel voor Claude. Stel ANTHROPIC_API_KEY in."
+
+msgid "Claude is too busy now. Try again in a minute."
+msgstr "Claude is nu te druk. Probeer het over een minuut opnieuw."
+
+msgid "Claude did not answer in time. Try again."
+msgstr "Claude antwoordde niet op tijd. Probeer het opnieuw."
+
+msgid "Claude gave an error. Try again later."
+msgstr "Claude gaf een fout. Probeer het later opnieuw."
+
+msgid "Claude could not finish this answer. Ask it in another way."
+msgstr "Claude kon dit antwoord niet afmaken. Vraag het op een andere manier."
+
+msgid "Wait until the assistant is ready."
+msgstr "Wacht tot de assistent klaar is."
+
+msgid "This takes too many steps. Ask a smaller question."
+msgstr "Dit kost te veel stappen. Stel een kleinere vraag."
+
+msgid "Something went wrong, please try again."
+msgstr "Er ging iets mis, probeer het opnieuw."
+
+msgid "Everything is checked again."
+msgstr "Alles is opnieuw gecontroleerd."
+
+msgid "Ticket #%s is added."
+msgstr "Ticket #%s is toegevoegd."
+
+msgid "Ticket #%s is closed."
+msgstr "Ticket #%s is gesloten."
+
+msgid "This is not shown anymore."
+msgstr "Dit wordt niet meer getoond."
+
+msgid "Open page"
+msgstr "Pagina openen"
+
+msgid "Ask"
+msgstr "Vraag"
+
+msgid "Problems"
+msgstr "Problemen"
+
+msgid "New"
+msgstr "Nieuw"
+
+msgid "Close"
+msgstr "Sluiten"
+
+msgid "There is no connection."
+msgstr "Er is geen verbinding."
+
+msgid "Try again"
+msgstr "Opnieuw proberen"
+
+msgid "Open the page"
+msgstr "Open de pagina"
+
+msgid ""
+"Ask something about Landolfio or Moneybird, or say what has to be done. "
+"Nothing changes before you approve it."
+msgstr ""
+"Stel een vraag over Landolfio of Moneybird, of zeg wat er moet gebeuren. Er "
+"verandert niets voordat je akkoord geeft."
+
+msgid "What do I have to know about this page?"
+msgstr "Wat moet ik weten over deze pagina?"
+
+msgid "Which invoices are late?"
+msgstr "Welke facturen zijn te laat?"
+
+msgid "Check the rentals for mistakes"
+msgstr "Controleer de verhuur op fouten"
+
+msgid "Do all %(waiting_count)s"
+msgstr "Alle %(waiting_count)s uitvoeren"
+
+msgid "None of these"
+msgstr "Geen van deze"
+
+msgid "Busy…"
+msgstr "Bezig…"
+
+msgid "Your question"
+msgstr "Je vraag"
+
+msgid "Send"
+msgstr "Versturen"
+
+msgid "becomes"
+msgstr "wordt"
+
+msgid "Do this"
+msgstr "Uitvoeren"
+
+msgid "Do not do this"
+msgstr "Niet doen"
+
+msgid "This did not work:"
+msgstr "Dit is niet gelukt:"
+
+msgid "Check now"
+msgstr "Nu controleren"
+
+msgid ""
+"What does not seem right in the administration. This is checked every hour, "
+"and what is solved disappears."
+msgstr ""
+"Wat er in de administratie niet lijkt te kloppen. Dit wordt elk uur "
+"gecontroleerd, en wat is opgelost verdwijnt vanzelf."
+
+msgid "since %(date)s"
+msgstr "sinds %(date)s"
+
+msgid "View ticket"
+msgstr "Ticket bekijken"
+
+msgid "Close ticket"
+msgstr "Ticket sluiten"
+
+msgid "Create ticket"
+msgstr "Ticket maken"
+
+msgid "Find out what is going on here: %(text)s"
+msgstr "Zoek uit wat hier aan de hand is: %(text)s"
+
+msgid "Find out"
+msgstr "Zoek uit"
+
+msgid "This is right"
+msgstr "Dit klopt"
+
+msgid "No problems found"
+msgstr "Geen problemen gevonden"
+
+msgid "Options"
+msgstr "Keuzelijsten bekijken"
+
+msgid "Search assets"
+msgstr "Instrumenten zoeken"
+
+msgid "View asset"
+msgstr "Instrument bekijken"
+
+msgid "Search contacts"
+msgstr "Klanten zoeken"
+
+msgid "Suggest numbers"
+msgstr "Vrije nummers zoeken"
+
+msgid "Create asset"
+msgstr "Instrument toevoegen"
+
+msgid "Change asset"
+msgstr "Instrument wijzigen"
+
+msgid "Change status"
+msgstr "Status wijzigen"
+
+msgid "Add remark"
+msgstr "Opmerking toevoegen"
+
+msgid "Delete from timeline"
+msgstr "Uit de tijdlijn verwijderen"
+
+msgid "Add to Moneybird"
+msgstr "Toevoegen aan Moneybird"
+
+msgid "Process disposal on Moneybird"
+msgstr "Afboeken in Moneybird"
+
+msgid "Refresh from Moneybird"
+msgstr "Verversen vanuit Moneybird"
+
+msgid "Link to Moneybird"
+msgstr "Koppelen aan Moneybird"
+
+msgid "Unlink from Moneybird"
+msgstr "Loskoppelen van Moneybird"
+
+msgid "View photos"
+msgstr "Foto's bekijken"
+
+msgid "Search tickets"
+msgstr "Tickets zoeken"
+
+msgid "Change ticket"
+msgstr "Ticket wijzigen"
+
+msgid "Check for problems"
+msgstr "Controleren op problemen"
+
+msgid "Create ticket for problem"
+msgstr "Ticket maken voor probleem"
+
+msgid "Ignore problem"
+msgstr "Probleem negeren"
+
+msgid "Search invoices"
+msgstr "Facturen zoeken"
+
+msgid "View invoice"
+msgstr "Factuur bekijken"
+
+msgid "Search subscriptions"
+msgstr "Abonnementen zoeken"

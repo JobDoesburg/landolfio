@@ -1,0 +1,114 @@
+(function () {
+    'use strict';
+
+    const panel = document.getElementById('assistant');
+    const button = document.querySelector('[data-assistant-open]');
+    const conversation = document.getElementById('assistant-conversation');
+    const failed = panel.querySelector('[data-assistant-failed]');
+    const OPEN = 'assistant-open';
+    let question = null;
+    let hasUnsavedInput = false;
+
+    const currentPage = () => location.pathname + location.search;
+
+    function load() {
+        failed.hidden = true;
+        return htmx.ajax('GET', panel.dataset.url, {target: conversation, swap: 'innerHTML'});
+    }
+
+    function open() {
+        if (!panel.hidden) return Promise.resolve();
+        panel.hidden = false;
+        button.setAttribute('aria-expanded', 'true');
+        document.body.classList.add('has-assistant');
+        sessionStorage.setItem(OPEN, 'true');
+        return load();
+    }
+
+    function close() {
+        panel.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        document.body.classList.remove('has-assistant');
+        sessionStorage.removeItem(OPEN);
+        button.focus();
+    }
+
+    function ask(text) {
+        const form = conversation.querySelector('[data-assistant-form]');
+        if (!form || form.querySelector('[type=submit]').disabled) return;
+        form.elements.text.value = text;
+        form.requestSubmit();
+    }
+
+    function showPage(url) {
+        if (url === currentPage()) return;
+        if (!hasUnsavedInput && window.matchMedia('(min-width: 992px)').matches) {
+            location.assign(url);
+            return;
+        }
+        const link = window.landolfio.element('a', 'btn btn-primary', panel.dataset.textOpen);
+        link.href = url;
+        link.addEventListener('click', () => {
+            if (!window.matchMedia('(min-width: 992px)').matches) sessionStorage.removeItem(OPEN);
+        });
+        conversation.querySelector('[data-assistant-messages]').append(link);
+    }
+
+    button.addEventListener('click', () => open().then(() => conversation.querySelector('textarea')?.focus()));
+    panel.querySelector('[data-assistant-close]').addEventListener('click', close);
+    panel.querySelector('[data-assistant-reload]').addEventListener('click', load);
+
+    document.addEventListener('click', event => {
+        const example = event.target.closest('[data-assistant-example]');
+        if (example) ask(example.textContent);
+        const problem = event.target.closest('[data-assistant-ask]');
+        if (problem) open().then(() => ask(problem.dataset.assistantAsk));
+    });
+
+    document.querySelector('main').addEventListener('input', event => {
+        const form = event.target.closest('form');
+        if (form && form.method === 'post') hasUnsavedInput = true;
+    });
+
+    panel.addEventListener('keydown', event => {
+        if (event.key === 'Escape') close();
+        if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.target.matches('textarea')) {
+            event.preventDefault();
+            if (!event.target.form.querySelector('[type=submit]').disabled) event.target.form.requestSubmit();
+        }
+    });
+
+    panel.addEventListener('htmx:configRequest', event => {
+        if (event.target.matches('[data-assistant-form]')) event.detail.parameters.page = currentPage();
+    });
+
+    panel.addEventListener('htmx:beforeSwap', () => {
+        const text = conversation.querySelector('textarea');
+        if (!text) return;
+        const isSent = text.form.classList.contains('htmx-request');
+        question = {value: isSent ? '' : text.value, focused: panel.contains(document.activeElement)};
+    });
+
+    panel.addEventListener('htmx:afterSwap', () => {
+        failed.hidden = true;
+        htmx.process(conversation.querySelector('[data-assistant-form]'));
+        const text = conversation.querySelector('textarea');
+        if (text && question) {
+            text.value = question.value;
+            if (question.focused) text.focus();
+        }
+        const messages = conversation.querySelector('[data-assistant-messages]');
+        messages.scrollTop = messages.scrollHeight;
+        if (messages.dataset.pageToOpen) showPage(messages.dataset.pageToOpen);
+    });
+
+    ['htmx:responseError', 'htmx:sendError'].forEach(name => {
+        panel.addEventListener(name, () => {
+            failed.hidden = false;
+        });
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (sessionStorage.getItem(OPEN)) open();
+    });
+})();

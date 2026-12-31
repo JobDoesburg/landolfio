@@ -1,0 +1,24 @@
+{% load i18n l10n assistant_tags %}
+<div class="assistant-change" data-state="{{ call.state }}">
+    <strong>{{ call.name|tool_title }}</strong>
+    {% if call.preview.subject %}<div>{% if call.preview.url %}<a href="{{ call.preview.url }}">{{ call.preview.subject }}</a>{% else %}{{ call.preview.subject }}{% endif %}</div>{% endif %}
+    {% if call.preview.rows %}
+        <dl>
+            {% for row in call.preview.rows %}
+                <dt>{{ row.label }}</dt>
+                <dd>{% if row.old and row.old != row.new %}<del>{{ row.old }}</del> <i class="fas fa-arrow-right small" aria-label="{% translate 'becomes' %}"></i> {% endif %}{{ row.new|linebreaksbr }}</dd>
+            {% endfor %}
+        </dl>
+    {% endif %}
+    {% if call.state == "waiting" %}
+        <form class="d-flex gap-2" hx-post="{% url 'assistant:decide' conversation.pk %}" hx-target="#assistant-conversation">
+            <input type="hidden" name="call" value="{{ call.pk|unlocalize }}">
+            <button type="submit" class="btn btn-sm btn-primary" name="decision" value="approve">{% translate "Do this" %}</button>
+            <button type="submit" class="btn btn-sm btn-light" name="decision" value="decline">{% translate "Do not do this" %}</button>
+        </form>
+    {% elif call.state == "failed" %}
+        <div class="text-danger">{% translate "This did not work:" %} {{ call|result_text }}</div>
+    {% else %}
+        <div class="text-secondary">{{ call.get_state_display|capfirst }}</div>
+    {% endif %}
+</div>

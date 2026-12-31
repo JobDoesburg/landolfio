@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "new_rental_customers",
     "inventory_frontend",
     "mcp_server",
+    "assistant",
     "oauth2_provider",
 ]
 
@@ -77,6 +78,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "inventory_frontend.context_processors.customer_mode",
                 "inventory_frontend.context_processors.trial_features",
+                "assistant.context_processors.assistant",
             ],
         },
     },
@@ -172,6 +174,13 @@ MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID = os.environ.get(
 )
 
 TRIAL_FEATURES = os.environ.get("TRIAL_FEATURES", "purchase,sale").split(",")
+
+ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY") or None
+ASSISTANT_ENABLED = ANTHROPIC_API_KEY is not None
+ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL") or "claude-opus-5-6"
+ASSISTANT_EFFORT = os.environ.get("ASSISTANT_EFFORT") or "medium"
+# Whether a ticket is added for each new problem, or only when somebody chooses to
+ASSISTANT_AUTOMATIC_TICKETS = os.environ.get("ASSISTANT_AUTOMATIC_TICKETS") == "True"
 
 # Django Tasks configuration
 TASKS = {

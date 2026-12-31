@@ -1,0 +1,18 @@
+{% load i18n %}
+<button type="button" class="assistant-button" data-assistant-open aria-controls="assistant" aria-expanded="false">
+    <i class="fas fa-comment-dots" aria-hidden="true"></i><span>{% translate "Ask" %}</span>
+</button>
+<aside class="assistant" id="assistant" aria-label="{% translate 'Assistant' %}" hidden
+       data-url="{% url 'assistant:conversation' %}" data-text-open="{% translate 'Open the page' %}">
+    <header class="assistant-header">
+        <h2 class="h6 mb-0 me-auto">{% translate "Assistant" %}</h2>
+        <a class="btn btn-sm btn-light" href="{% url 'assistant:problems' %}"><i class="fas fa-list-check me-1"></i>{% translate "Problems" %}</a>
+        <button type="button" class="btn btn-sm btn-light" hx-post="{% url 'assistant:new' %}" hx-target="#assistant-conversation"><i class="fas fa-plus me-1"></i>{% translate "New" %}</button>
+        <button type="button" class="btn-close" data-assistant-close aria-label="{% translate 'Close' %}"></button>
+    </header>
+    <div class="assistant-conversation" id="assistant-conversation"></div>
+    <div class="alert alert-warning m-3" data-assistant-failed hidden>
+        {% translate "There is no connection." %}
+        <button type="button" class="btn btn-sm btn-light ms-2" data-assistant-reload>{% translate "Try again" %}</button>
+    </div>
+</aside>

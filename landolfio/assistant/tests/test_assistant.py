@@ -1,0 +1,307 @@
+from datetime import timedelta
+from unittest import mock
+
+import anthropic
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.test import override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from accounting.models import Contact
+from assistant.claude import do_step, get_tools
+from assistant.models import Conversation, ToolCall
+from assistant.navigation import describe_page, open_page
+from assistant.templatetags.assistant_tags import as_answer
+from inventory.models.asset import Asset
+from inventory.models.remarks import Remark
+from inventory_frontend.context_processors import CUSTOMER_MODE_COOKIE
+from inventory_frontend.tests.base import FrontendTestCase
+from mcp_server.tools import ToolError
+from tickets.models import Ticket
+
+
+def say(text):
+    return {"type": "text", "text": text}
+
+
+def use(name, pk="call_1", **arguments):
+    return {"type": "tool_use", "id": pk, "name": name, "input": arguments}
+
+
+@override_settings(ASSISTANT_ENABLED=True)
+class AssistantTestCase(FrontendTestCase):
+    def setUp(self):
+        super().setUp()
+        self.violin = self.create_asset("V1", location=self.shop)
+        patch = mock.patch("assistant.claude.ask_claude", side_effect=self.answer)
+        self.ask_claude = patch.start()
+        self.addCleanup(patch.stop)
+        self.answers = []
+        self.requests = []
+
+    def answer(self, messages, instructions, tools):
+        self.requests.append([dict(message) for message in messages])
+        content = self.answers.pop(0)
+        response = mock.Mock()
+        response.to_dict.return_value = {"content": content, "usage": {}}
+        return response
+
+    def post(self, name, *args, **data):
+        return self.client.post(reverse(f"assistant:{name}", args=args), data)
+
+    def ask(self, text, *answers, page="/new/dashboard/"):
+        """Ask something, and do steps until the assistant is ready."""
+        self.answers += answers
+        response = self.post("ask", text=text, page=page)
+        self.conversation = Conversation.objects.latest("pk")
+        return self.finish(response)
+
+    def finish(self, response):
+        while response.context["state"] == "busy":
+            response = self.post("step", self.conversation.pk)
+        return response
+
+    def decide(self, decision, **data):
+        response = self.post("decide", self.conversation.pk, decision=decision, **data)
+        return self.finish(response)
+
+    def get_remarks(self):
+        return [remark.remark for remark in Remark.objects.all()]
+
+
+class ConversationTest(AssistantTestCase):
+    def test_look_something_up(self):
+        response = self.ask(
+            "Waar is deze?",
+            [use("get_asset", number="V1")],
+            [say("In **Shop**.")],
+            page=self.violin.get_absolute_url(),
+        )
+        self.assertContains(response, "<strong>Shop</strong>")
+        self.assertEqual(response.context["state"], "idle")
+        self.assertIn("(asset V1)", self.requests[0][0]["content"][0]["text"])
+        result = self.requests[1][-1]["content"][0]
+        self.assertEqual(result["tool_use_id"], "call_1")
+        self.assertIn('"number": "V1"', result["content"][0]["text"])
+        self.assertFalse(result["is_error"])
+
+    def test_history_only_grows(self):
+        self.ask("Een", [use("get_asset", number="V1")], [say("Ja")])
+        self.ask("Twee", [say("Nee")])
+        for earlier, later in zip(self.requests, self.requests[1:]):
+            self.assertEqual(later[: len(earlier)], earlier)
+
+    def test_change_only_after_approval(self):
+        response = self.ask(
+            "Zet erbij", [use("add_remark", number="V1", remark="Kras")]
+        )
+        self.assertEqual(response.context["state"], "waiting")
+        self.assertContains(response, "Kras")
+        self.post("step", self.conversation.pk)
+        self.assertEqual(self.get_remarks(), [])
+        self.answers.append([say("Klaar")])
+        call = ToolCall.objects.get()
+        self.decide("approve", call=call.pk)
+        self.assertEqual(self.get_remarks(), ["Kras"])
+        self.decide("approve", call=call.pk)
+        self.assertEqual(self.get_remarks(), ["Kras"])
+
+    def test_numbers_are_readable_for_the_browser(self):
+        self.ask("Hoi", [say("Hallo")])
+        message = self.conversation.messages.last()
+        for pk in (1234, 1235):
+            message.calls.create(
+                pk=pk,
+                tool_use_id=str(pk),
+                name="add_remark",
+                arguments={},
+                state="waiting",
+                preview={"subject": "V1"},
+            )
+        response = self.client.get(reverse("assistant:conversation"))
+        self.assertContains(response, 'maxlength="4000"')
+        self.assertContains(response, 'name="call" value="1234"')
+        self.assertContains(response, 'name="shown" value="1235"')
+
+    def test_decline(self):
+        self.ask("Zet erbij", [use("add_remark", number="V1", remark="Kras")])
+        self.answers.append([say("Goed")])
+        self.decide("decline", call=ToolCall.objects.get().pk)
+        self.assertEqual(self.get_remarks(), [])
+        self.assertTrue(self.requests[-1][-1]["content"][0]["is_error"])
+
+    def test_approve_all_that_were_shown(self):
+        response = self.ask(
+            "Twee",
+            [
+                use("add_remark", "a", number="V1", remark="Een"),
+                use("add_remark", "b", number="V1", remark="Twee"),
+            ],
+        )
+        self.assertEqual(response.context["waiting_count"], 2)
+        first, second = ToolCall.objects.all()
+        self.decide("approve", shown=[first.pk])
+        self.assertEqual(self.get_remarks(), [])
+        self.answers.append([say("Klaar")])
+        self.decide("approve", shown=[first.pk, second.pk])
+        self.assertEqual(sorted(self.get_remarks()), ["Een", "Twee"])
+        results = self.requests[-1][-1]["content"]
+        self.assertEqual([item["tool_use_id"] for item in results], ["a", "b"])
+
+    def test_other_question_declines(self):
+        self.ask("Zet erbij", [use("add_remark", number="V1", remark="Kras")])
+        self.ask("Laat maar", [say("Goed")])
+        self.assertEqual(self.get_remarks(), [])
+        self.assertEqual(ToolCall.objects.get().state, "declined")
+        kinds = [block["type"] for block in self.requests[-1][-1]["content"]]
+        self.assertEqual(kinds, ["tool_result", "text", "text"])
+
+    def test_wrong_change_is_not_shown(self):
+        response = self.ask(
+            "Zet erbij",
+            [use("add_remark", number="X9", remark="Kras")],
+            [say("Die is er niet")],
+        )
+        self.assertEqual(response.context["state"], "idle")
+        self.assertEqual(ToolCall.objects.get().state, "failed")
+
+    def test_preview_has_names_and_old_values(self):
+        contact = Contact.objects.create(first_name="Clara", last_name="Schumann")
+        self.ask(
+            "Verhuur",
+            [
+                use(
+                    "change_status",
+                    number="V1",
+                    status="issued_rent",
+                    contact=contact.pk,
+                    date="2026-02-20",
+                )
+            ],
+        )
+        rows = {row["new"] for row in ToolCall.objects.get().preview["rows"]}
+        self.assertIn("Clara Schumann", rows)
+        self.assertNotIn("issued_rent", rows)
+        self.assertEqual(Asset.objects.get(name="V1").current_status, "available")
+
+    def test_only_one_step_at_a_time(self):
+        self.post("ask", text="Hoi", page="/")
+        conversation = Conversation.objects.get()
+        later = timezone.now() + timedelta(minutes=1)
+        Conversation.objects.update(busy_until=later)
+        self.assertFalse(do_step(conversation))
+        self.ask_claude.assert_not_called()
+
+    def test_interrupted_change_is_not_repeated(self):
+        self.ask("Zet erbij", [use("add_remark", number="V1", remark="Kras")])
+        ToolCall.objects.update(state="running")
+        self.answers.append([say("Ik kijk het na")])
+        self.post("step", self.conversation.pk)
+        self.assertEqual(self.get_remarks(), [])
+        self.assertEqual(ToolCall.objects.get().state, "failed")
+
+    def test_error_and_retry(self):
+        patch = mock.patch("assistant.claude.ask_claude", wraps=None)
+        with patch as ask_claude:
+            ask_claude.side_effect = ValueError
+            with self.assertLogs("assistant.claude", "ERROR"):
+                response = self.ask("Hoi")
+        self.assertEqual(response.context["state"], "failed")
+        self.answers.append([say("Hallo")])
+        response = self.finish(self.post("retry", self.conversation.pk))
+        self.assertContains(response, "Hallo")
+
+
+class AccessTest(AssistantTestCase):
+    def test_permission(self):
+        user = get_user_model().objects.create_user("clerk", password="x")
+        self.client.force_login(user)
+        self.assertEqual(self.post("ask", text="Hoi").status_code, 403)
+        self.assertNotContains(self.client.get(self.url("dashboard")), "assistant.js")
+        user.user_permissions.add(Permission.objects.get(codename="use_assistant"))
+        self.assertEqual(self.post("ask", text="Hoi").status_code, 200)
+        self.assertContains(self.client.get(self.url("dashboard")), "assistant.js")
+
+    def test_conversation_of_somebody_else(self):
+        other = get_user_model().objects.create_user("other")
+        conversation = Conversation.objects.create(user=other)
+        for name in ("step", "retry", "decide"):
+            self.assertEqual(self.post(name, conversation.pk).status_code, 404)
+
+    def test_customer_mode(self):
+        self.client.cookies[CUSTOMER_MODE_COOKIE] = "true"
+        self.assertEqual(self.post("ask", text="Hoi").status_code, 403)
+        self.assertNotContains(self.client.get(self.url("list")), "assistant.js")
+
+    @override_settings(ASSISTANT_ENABLED=False)
+    def test_disabled(self):
+        self.assertEqual(self.post("ask", text="Hoi").status_code, 403)
+        self.assertNotContains(self.client.get(self.url("dashboard")), "assistant.js")
+
+
+class NavigationTest(AssistantTestCase):
+    def test_open_page_once(self):
+        url = self.url("list") + "?q=V1"
+        response = self.ask(
+            "Ga naar V1",
+            [use("open_page", url=f"http://localhost:8000{url}")],
+            [say("Kijk maar")],
+        )
+        self.assertContains(response, 'data-page-to-open="/new/list/?q=V1"')
+        response = self.client.get(reverse("assistant:conversation"))
+        self.assertNotContains(response, "data-page-to-open")
+
+    def test_only_own_pages(self):
+        for url in (
+            "https://evil.example/new/list/",
+            "//evil.example/new/list/",
+            "javascript:alert(1)",
+            "/admin/",
+            "/accounts/logout/",
+            self.url("customer_mode"),
+            "/nothing/",
+        ):
+            with self.subTest(url=url), self.assertRaises(ToolError):
+                open_page(url)
+        self.assertEqual(open_page(self.url("tickets")), self.url("tickets"))
+
+    def test_describe_page(self):
+        ticket = Ticket.objects.create(description="Snaar")
+        self.assertIn(f"(ticket {ticket.pk})", describe_page(ticket.get_absolute_url()))
+        self.assertEqual(describe_page("https://evil.example/"), "unknown")
+
+
+class ClaudeTest(FrontendTestCase):
+    def test_answer_is_safe(self):
+        html = as_answer(
+            "[a](https://evil.example/?q=1) [b](/new/list/) [c](//evil.example) "
+            "![x](https://evil.example/x.png) <script>alert(1)</script> "
+            "[d](javascript:alert(1)) [e](https://moneybird.com/1)"
+        )
+        self.assertNotIn("evil.example", html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn("javascript", html)
+        self.assertIn('href="/new/list/"', html)
+        self.assertIn('href="https://moneybird.com/1"', html)
+
+    def test_read_only_tools(self):
+        names = {tool["name"] for tool in get_tools(read_only=True)}
+        self.assertIn("get_asset", names)
+        self.assertFalse(names & {"change_status", "create_ticket", "open_page"})
+
+    @override_settings(ANTHROPIC_API_KEY="wrong", ASSISTANT_ENABLED=True)
+    def test_errors_of_claude(self):
+        for error, text in (
+            (anthropic.APITimeoutError(request=mock.Mock()), "op tijd"),
+            (TypeError(), "ANTHROPIC_API_KEY"),
+        ):
+            with (
+                self.subTest(text=text),
+                mock.patch("anthropic.Anthropic") as client,
+            ):
+                client.return_value.beta.messages.create.side_effect = error
+                self.client.post(reverse("assistant:ask"), {"text": "Hoi"})
+                pk = Conversation.objects.latest("pk").pk
+                response = self.client.post(reverse("assistant:step", args=[pk]))
+                self.assertContains(response, text)

@@ -1,0 +1,54 @@
+{% load i18n l10n assistant_tags %}
+<div class="assistant-messages" data-assistant-messages aria-live="polite"{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
+    {% if not conversation %}
+        <p class="text-secondary">{% translate "Ask something about Landolfio or Moneybird, or say what has to be done. Nothing changes before you approve it." %}</p>
+        <div class="d-grid gap-2">
+            {% translate "What do I have to know about this page?" as example_1 %}
+            {% translate "Which invoices are late?" as example_2 %}
+            {% translate "Check the rentals for mistakes" as example_3 %}
+            <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_1 }}</button>
+            <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_2 }}</button>
+            <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_3 }}</button>
+        </div>
+    {% endif %}
+    {% for message in entries %}
+        {% if message.role == "user" %}
+            {% if message.text %}<div class="assistant-question">{{ message.text|linebreaksbr }}</div>{% endif %}
+        {% else %}
+            {% if message.text %}<div class="assistant-answer">{{ message.text|as_answer }}</div>{% endif %}
+            {% for call in message.calls.all %}
+                {% if call.preview %}
+                    {% include "assistant/change.html" %}
+                {% else %}
+                    <div class="assistant-call">
+                        <i class="fas {% if call.state == 'done' %}fa-check{% elif call.state == 'failed' %}fa-triangle-exclamation{% else %}fa-ellipsis{% endif %} fa-fw" aria-hidden="true"></i>
+                        {{ call.name|tool_title }}{% if call.arguments.number %} {{ call.arguments.number }}{% elif call.arguments.query %}: {{ call.arguments.query }}{% endif %}
+                    </div>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+    {% endfor %}
+    {% if waiting_count > 1 %}
+        <form class="d-flex gap-2" hx-post="{% url 'assistant:decide' conversation.pk %}" hx-target="#assistant-conversation">
+            {% for message in entries %}{% for call in message.calls.all %}{% if call.state == "waiting" %}<input type="hidden" name="shown" value="{{ call.pk|unlocalize }}">{% endif %}{% endfor %}{% endfor %}
+            <button type="submit" class="btn btn-primary" name="decision" value="approve">{% blocktranslate %}Do all {{ waiting_count }}{% endblocktranslate %}</button>
+            <button type="submit" class="btn btn-light" name="decision" value="decline">{% translate "None of these" %}</button>
+        </form>
+    {% endif %}
+    {% if state == "busy" %}
+        <div class="assistant-busy" role="status" hx-post="{% url 'assistant:step' conversation.pk %}" hx-trigger="load{% if delay %} delay:{{ delay|unlocalize }}s{% endif %}" hx-target="#assistant-conversation">
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{% translate "Busy…" %}
+        </div>
+    {% elif state == "failed" %}
+        <div class="alert alert-warning mb-0">
+            {{ conversation.error }}
+            <button type="button" class="btn btn-sm btn-light mt-2 d-block" hx-post="{% url 'assistant:retry' conversation.pk %}" hx-target="#assistant-conversation">{% translate "Try again" %}</button>
+        </div>
+    {% endif %}
+</div>
+<form class="assistant-form" hx-post="{% url 'assistant:ask' %}" hx-target="#assistant-conversation" data-assistant-form>
+    <input type="hidden" name="page">
+    <textarea class="form-control" name="text" rows="2" maxlength="{{ max_length|unlocalize }}" required enterkeyhint="send"
+              aria-label="{% translate 'Your question' %}" placeholder="{% translate 'Your question' %}"></textarea>
+    <button type="submit" class="btn btn-primary"{% if state == "busy" %} disabled{% endif %} aria-label="{% translate 'Send' %}"><i class="fas fa-paper-plane" aria-hidden="true"></i></button>
+</form>
