@@ -60,7 +60,13 @@ def describe_pages():
         f"{reverse(f'{NAMESPACE}:{name}')}: {description}"
         for name, description in PAGES.items()
     ]
-    return "\n".join([*lines, f"{reverse('assistant:problems')}: Problems"])
+    return "\n".join(
+        [
+            *lines,
+            f"{reverse('assistant:problems')}: Problems",
+            f"{reverse('assistant:memory')}: What the assistant learned",
+        ]
+    )
 
 
 def find_page(url):
@@ -85,7 +91,7 @@ def open_page(url):
     if found:
         path, match = found
         allowed = {f"{NAMESPACE}:{name}" for name in (*PAGES, *DETAIL_PAGES)}
-        if match.view_name in allowed | {"assistant:problems"}:
+        if match.view_name in allowed | {"assistant:problems", "assistant:memory"}:
             return path
     raise ToolError("This is not a page that can be opened.")
 

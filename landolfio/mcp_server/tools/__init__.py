@@ -1,6 +1,14 @@
 """What Claude can do in Landolfio."""
 
-from mcp_server.tools import assets, invoices, moneybird, photos, problems, tickets
+from mcp_server.tools import (
+    assets,
+    invoices,
+    moneybird,
+    notes,
+    photos,
+    problems,
+    tickets,
+)
 from mcp_server.tools.base import TOOLS, ToolError, call_tool
 
 __all__ = ["INSTRUCTIONS", "TOOLS", "ToolError", "call_tool"]

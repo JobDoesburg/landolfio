@@ -502,3 +502,48 @@ msgstr "De oplossing is uitgevoerd."
 
 msgid "Something changed in the meantime. Look at it again."
 msgstr "Er is intussen iets veranderd. Kijk er opnieuw naar."
+
+msgid "Memory"
+msgstr "Geheugen"
+
+msgid "View memory"
+msgstr "Geheugen bekijken"
+
+msgid "Remember"
+msgstr "Onthouden"
+
+msgid "Forget"
+msgstr "Vergeten"
+
+msgid "Existing note"
+msgstr "Bestaande notitie"
+
+msgid "Text"
+msgstr "Tekst"
+
+msgid "Note"
+msgstr "Notitie"
+
+msgid "note"
+msgstr "notitie"
+
+msgid "notes"
+msgstr "notities"
+
+msgid "text"
+msgstr "tekst"
+
+msgid "created by"
+msgstr "gemaakt door"
+
+msgid "Something new"
+msgstr "Iets nieuws"
+
+msgid "Something new, such as what an abbreviation means"
+msgstr "Iets nieuws, zoals wat een afkorting betekent"
+
+msgid "The memory is changed."
+msgstr "Het geheugen is gewijzigd."
+
+msgid "What the assistant learned, such as what a word means or how you work. It uses this in every conversation, with everybody. Correct what is wrong."
+msgstr "Wat de assistent heeft geleerd, zoals wat een woord betekent of hoe jullie werken. Hij gebruikt dit in elk gesprek, bij iedereen. Verbeter wat niet klopt."

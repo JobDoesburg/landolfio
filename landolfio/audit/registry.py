@@ -35,6 +35,7 @@ MODELS = {
     "inventory.Size": {"m2m": ["categories"]},
     "inventory.StatusChange": {},
     "inventory.StatusType": {},
+    "assistant.Note": {},
     "accounting.Contact": {
         "exclude": {"sales_invoices_url"},
         "mask": ["bank_account", "sepa_iban"],

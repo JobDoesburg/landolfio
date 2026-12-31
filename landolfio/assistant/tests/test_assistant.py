@@ -10,7 +10,7 @@ from django.utils import timezone
 
 from accounting.models import Contact
 from assistant.claude import do_step, get_tools
-from assistant.models import Conversation, ToolCall
+from assistant.models import Conversation, Note, ToolCall
 from assistant.navigation import describe_page, open_page
 from assistant.templatetags.assistant_tags import as_answer
 from inventory.models.asset import Asset
@@ -213,6 +213,61 @@ class ConversationTest(AssistantTestCase):
         self.assertContains(response, "Hallo")
 
 
+class MemoryTest(AssistantTestCase):
+    def change(self, **data):
+        return self.client.post(reverse("assistant:memory"), data, follow=True)
+
+    def test_learn_after_approval(self):
+        response = self.ask(
+            "Met CS bedoelen we een cellostok",
+            [say("Duidelijk."), use("remember", text="CS is een cellostok")],
+        )
+        self.assertContains(response, "Duidelijk.")
+        self.assertFalse(Note.objects.exists())
+        self.answers.append([say("Onthouden")])
+        self.decide("approve", call=ToolCall.objects.get().pk)
+        self.assertEqual(Note.objects.get().created_by, self.user)
+        self.post("new")
+        self.ask("Wat is CS?", [say("Een cellostok")])
+        note = Note.objects.get()
+        question = self.requests[-1][0]["content"][0]["text"]
+        self.assertIn(f"<memory>\n{note.pk}: CS is een cellostok\n</memory>", question)
+
+    def test_correct_a_note(self):
+        note = Note.objects.create(text="CS is een celloset")
+        self.ask("Nee", [use("remember", text="CS is een cellostok", note=note.pk)])
+        rows = {row["new"] for row in ToolCall.objects.get().preview["rows"]}
+        self.assertEqual(rows, {"CS is een cellostok", "CS is een celloset"})
+        self.answers.append([say("Verbeterd")])
+        self.decide("approve", call=ToolCall.objects.get().pk)
+        self.assertEqual(Note.objects.get().text, "CS is een cellostok")
+
+    def test_only_new_notes_later_in_a_conversation(self):
+        Note.objects.create(text="Een")
+        self.ask("Hoi", [say("Hallo")])
+        self.change(action="save", text="Twee")
+        self.ask("En nu", [say("Ja")])
+        question = self.requests[-1][-1]["content"][0]["text"]
+        self.assertIn("Twee", question)
+        self.assertNotIn("Een", question)
+
+    def test_page(self):
+        self.assertContains(self.change(action="save", text="CS is een stok"), "CS is")
+        note = Note.objects.get()
+        self.change(action="save", note=note.pk, text="CS is een cellostok")
+        note.refresh_from_db()
+        self.assertEqual(note.text, "CS is een cellostok")
+        self.change(action="save", text="x" * 501)
+        self.assertEqual(Note.objects.count(), 1)
+        self.change(action="delete", note=note.pk)
+        self.assertFalse(Note.objects.exists())
+
+    def test_page_only_with_permission(self):
+        self.client.force_login(get_user_model().objects.create_user("clerk"))
+        self.assertEqual(self.change(action="save", text="x").status_code, 403)
+        self.assertFalse(Note.objects.exists())
+
+
 class AccessTest(AssistantTestCase):
     def test_permission(self):
         user = get_user_model().objects.create_user("clerk", password="x")
@@ -288,7 +343,7 @@ class ClaudeTest(FrontendTestCase):
     def test_read_only_tools(self):
         names = {tool["name"] for tool in get_tools(read_only=True)}
         self.assertIn("get_asset", names)
-        self.assertFalse(names & {"change_status", "create_ticket", "open_page"})
+        self.assertFalse(names & {"change_status", "remember", "open_page"})
 
     @override_settings(ANTHROPIC_API_KEY="wrong", ASSISTANT_ENABLED=True)
     def test_errors_of_claude(self):

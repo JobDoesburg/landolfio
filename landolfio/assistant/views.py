@@ -23,7 +23,7 @@ from assistant.claude import (
     get_state,
 )
 from assistant.context_processors import PERMISSION
-from assistant.models import Conversation, Problem, ToolCall
+from assistant.models import Conversation, Note, Problem, ToolCall
 from assistant.navigation import OPEN_PAGE, open_page
 from inventory.models.asset import Asset
 from inventory_frontend.context_processors import is_customer_mode
@@ -136,6 +136,31 @@ class DecideView(AssistantMixin, View):
             calls = calls.filter(pk__in=shown)
         decide(calls, request.POST.get("decision") == "approve")
         return self.show(conversation)
+
+
+class MemoryView(AssistantMixin, TemplateView):
+    """What the assistant learned, to add, correct or delete."""
+
+    template_name = "assistant/memory.html"
+
+    def post(self, request):
+        note = request.POST.get("note")
+        arguments = {"note": get_object_or_404(Note, pk=note).pk} if note else {}
+        name = "forget"
+        if request.POST.get("action") == "save":
+            name = "remember"
+            arguments["text"] = request.POST.get("text", "")
+        try:
+            call_tool(name, arguments, request.user)
+            messages.success(request, _("The memory is changed."))
+        except ToolError as e:
+            messages.error(request, _("This did not work:") + f" {e}")
+        return redirect("assistant:memory")
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            notes=Note.objects.order_by("-pk"), max_length=Note.MAX_LENGTH, **kwargs
+        )
 
 
 class ProblemListView(AssistantMixin, TemplateView):

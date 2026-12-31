@@ -7,7 +7,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact
-from assistant.models import Problem
+from assistant.models import Note, Problem
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.location import Location
@@ -36,6 +36,7 @@ LABELS = {
     "location_nr": gettext_lazy("Location number"),
     "moneybird_id": gettext_lazy("Moneybird ID"),
     "name": gettext_lazy("Number"),
+    "note": gettext_lazy("Existing note"),
     "owner_name": gettext_lazy("Owner"),
     "problem": gettext_lazy("Problem"),
     "purchase_value_asset": gettext_lazy("Purchase value"),
@@ -44,6 +45,7 @@ LABELS = {
     "size": gettext_lazy("Size"),
     "start_date": gettext_lazy("Purchase date"),
     "status": gettext_lazy("Status"),
+    "text": gettext_lazy("Text"),
     "ticket_type": gettext_lazy("Type"),
 }
 MODELS = {
@@ -52,6 +54,7 @@ MODELS = {
     "collection": Collection,
     "contact": Contact,
     "location": Location,
+    "note": Note,
     "problem": Problem,
     "size": Size,
     "ticket_type": TicketType,

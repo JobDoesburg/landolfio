@@ -106,3 +106,27 @@ class Problem(models.Model):
 
     def __str__(self):
         return self.description
+
+
+class Note(models.Model):
+    """Something that the assistant learned, for the conversations of everybody."""
+
+    MAX_LENGTH = 500
+
+    text = models.CharField(max_length=MAX_LENGTH, verbose_name=_("text"))
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.SET_NULL,
+        verbose_name=_("created by"),
+    )
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
+    updated_at = models.DateTimeField(auto_now=True, verbose_name=_("updated at"))
+
+    class Meta:
+        verbose_name = _("note")
+        verbose_name_plural = _("notes")
+        ordering = ["pk"]
+
+    def __str__(self):
+        return self.text

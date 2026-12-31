@@ -1,0 +1,25 @@
+{% extends "app_base.html" %}
+{% load i18n l10n %}
+
+{% block title %}{% translate "Memory" %} · {% endblock %}
+
+{% block content %}
+    <h1 class="h4 mb-2">{% translate "Memory" %}</h1>
+    <p class="text-secondary">{% translate "What the assistant learned, such as what a word means or how you work. It uses this in every conversation, with everybody. Correct what is wrong." %}</p>
+    <div class="panel">
+        <form method="post" class="assistant-note">
+            {% csrf_token %}
+            <textarea class="form-control" name="text" rows="2" maxlength="{{ max_length|unlocalize }}" required aria-label="{% translate 'Something new' %}" placeholder="{% translate 'Something new, such as what an abbreviation means' %}"></textarea>
+            <button type="submit" class="btn btn-primary" name="action" value="save">{% translate "Add" %}</button>
+        </form>
+        {% for note in notes %}
+            <form method="post" class="assistant-note">
+                {% csrf_token %}
+                <input type="hidden" name="note" value="{{ note.pk|unlocalize }}">
+                <textarea class="form-control" name="text" rows="2" maxlength="{{ max_length|unlocalize }}" required aria-label="{% translate 'Note' %}">{{ note.text }}</textarea>
+                <button type="submit" class="btn btn-light" name="action" value="save">{% translate "Save" %}</button>
+                <button type="submit" class="btn btn-light" name="action" value="delete" aria-label="{% translate 'Forget' %}" title="{% translate 'Forget' %}"><i class="fas fa-trash" aria-hidden="true"></i></button>
+            </form>
+        {% endfor %}
+    </div>
+{% endblock %}

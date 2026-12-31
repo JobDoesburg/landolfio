@@ -171,6 +171,13 @@
     flex: 1 1 16rem;
 }
 
+.assistant-note {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+}
+
 @media (max-width: 991.98px) {
     .assistant-button {
         bottom: calc(4.75rem + env(safe-area-inset-bottom));
