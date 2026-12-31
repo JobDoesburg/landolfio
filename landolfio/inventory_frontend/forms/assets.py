@@ -52,7 +52,7 @@ class AssetForm(UniqueNumberMixin, forms.ModelForm):
         label=_("Status"),
     )
 
-    field_order = ["name", "category", "size", "collection", "initial_status"]
+    field_order = ["category", "size", "collection", "name", "initial_status"]
 
     class Meta:
         model = Asset

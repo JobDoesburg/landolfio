@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.utils import timezone
 
 from inventory.models.asset import Asset
+from inventory.models.category import Size
 from inventory.models.purchase import AssetPeriod, Purchase, PurchaseItem
 from inventory_frontend.purchases import describe_purchase
 from inventory_frontend.tests.test_purchases import PurchaseTestCase
@@ -188,8 +189,15 @@ class SuggestionTest(PurchaseTestCase):
         )
         self.create_asset("44V529", category=self.cellos)
         self.assertEqual(self.suggest(), ["44V530", "S82"])
-        self.assertEqual(self.suggest(size=""), [])
         self.assertEqual(self.suggest(category="", size="x"), [])
+
+    def test_kind_is_enough(self):
+        self.create_series("44V527", "44V528", "44V529")
+        small = Size.objects.create(name="3/4")
+        for name in ("34V31", "34V32"):
+            self.create_asset(name, size=small)
+        self.assertEqual(self.suggest(size="", collection=""), ["44V530", "34V33"])
+        self.assertEqual(self.suggest(size=small.pk), ["34V33"])
 
     def test_purchase_suggests_and_skips_drafts(self):
         self.create_series("V1", "V2")
