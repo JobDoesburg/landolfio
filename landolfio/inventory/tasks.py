@@ -1,4 +1,5 @@
 import logging
+import time
 from itertools import count
 
 from django.conf import settings
@@ -23,6 +24,7 @@ from inventory.thumbnails import create_thumbnail
 from moneybird.administration import Administration, get_moneybird_administration
 
 RECURRING_INVOICES_PER_PAGE = 100
+THROTTLE_SECONDS = 5 * 60 + 5
 
 logger = logging.getLogger(__name__)
 
@@ -54,6 +56,15 @@ def get_running_subscriptions(administration):
         yield from filter(None, (invoice.get("subscription") for invoice in invoices))
         if len(invoices) < RECURRING_INVOICES_PER_PAGE:
             return
+
+
+def wait_if_throttled(update, argument):
+    try:
+        update(argument)
+    except Administration.Throttled:
+        logger.info("Too many requests, waiting for Moneybird")
+        time.sleep(THROTTLE_SECONDS)
+        update(argument)
 
 
 @cron_task(cron_schedule="15 3 * * *")
@@ -89,7 +100,7 @@ def sync_subscriptions(**kwargs):
     failures = []
     for moneybird_id, update, argument in updates:
         try:
-            update(argument)
+            wait_if_throttled(update, argument)
         except Administration.NotFound:
             SubscriptionResourceType.delete_from_moneybird(moneybird_id)
         except Administration.Throttled as e:

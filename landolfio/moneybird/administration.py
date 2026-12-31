@@ -179,6 +179,8 @@ class HttpsAdministration(Administration):
             status_forcelist=[502, 503, 504],
             allowed_methods=["GET"],
             raise_on_status=False,
+            # Moneybird gives a timestamp here, which urllib3 reads as seconds
+            respect_retry_after_header=False,
         )
         session.mount("https://", HTTPAdapter(max_retries=retry))
         return session

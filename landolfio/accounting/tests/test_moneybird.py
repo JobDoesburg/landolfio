@@ -103,29 +103,92 @@ class ReceiveTest(MoneybirdTestCase):
 
 
 class SyncContactsTest(MoneybirdTestCase):
+    def setUp(self):
+        super().setUp()
+        self.active, self.archived, self.listed_merged = set(), set(), set()
+        self.administration.get.side_effect = self.get
+        self.administration.post.side_effect = self.post
+
+    def get(self, path, params=None, timeout=None):
+        if path == "contacts/synchronization":
+            pks = self.active
+            if params:
+                pks = self.active | self.archived | self.listed_merged
+            return [{"id": str(pk), "version": 1} for pk in sorted(pks)]
+        pk = int(path.removeprefix("contacts/"))
+        if pk not in self.active:
+            raise Administration.NotFound(404)
+        return get_contact_data(pk)
+
+    def post(self, path, data, timeout=None):
+        return [
+            get_contact_data(pk, lastname="New", archived=int(pk) in self.archived)
+            for pk in data["ids"]
+        ]
+
+    def get_ids(self):
+        return set(Contact.objects.values_list("moneybird_id", flat=True))
+
     def test_every_contact_is_fetched(self):
         known = Contact.objects.create(last_name="Old", moneybird_id=1)
-        gone = Contact.objects.create(last_name="Gone", moneybird_id=999)
-        self.administration.get.return_value = [
-            {"id": str(pk), "version": 1} for pk in range(1, 102)
-        ]
-        self.administration.post.side_effect = lambda path, data, timeout: [
-            get_contact_data(pk, lastname="New") for pk in data["ids"]
-        ]
+        self.active = set(range(1, 101))
+        self.archived = {101}
         sync_contacts.call()
         self.assertEqual(self.administration.post.call_count, 2)
         self.assertEqual(Contact.objects.filter(last_name="New").count(), 101)
         known.refresh_from_db()
         self.assertEqual(known.last_name, "New")
-        self.assertTrue(Contact.objects.filter(pk=gone.pk).exists())
+
+    def test_gone_contacts_are_deleted(self):
+        self.active, self.archived, self.listed_merged = {1}, {2}, {3}
+        for pk in (1, 2, 3, 4, 5):
+            Contact.objects.create(moneybird_id=pk)
+        new = Contact.objects.create(last_name="Not on Moneybird yet")
+        used = Contact.objects.get(moneybird_id=5)
+        Ticket.objects.create(description="", contact=used)
+        sync_contacts.call()
+        self.assertEqual(self.get_ids(), {1, 2, 5, new.moneybird_id})
+
+    def test_an_incomplete_list_deletes_nothing(self):
+        self.active = {1, 2}
+        for pk in self.active:
+            Contact.objects.create(moneybird_id=pk)
+        self.administration.get.side_effect = lambda path, **kwargs: (
+            [] if path == "contacts/synchronization" else self.get(path)
+        )
+        sync_contacts.call()
+        self.assertEqual(self.get_ids(), {1, 2})
+
+    def test_a_few_are_looked_up_each_night(self):
+        for pk in (1, 2, 3):
+            Contact.objects.create(moneybird_id=pk)
+        with mock.patch("accounting.tasks.MAX_CHECKED_PER_NIGHT", 2):
+            sync_contacts.call()
+            self.assertEqual(Contact.objects.count(), 1)
+            sync_contacts.call()
+        self.assertFalse(Contact.objects.exists())
+
+    def test_nothing_is_deleted_if_moneybird_fails(self):
+        Contact.objects.create(moneybird_id=1)
+
+        def get(path, **kwargs):
+            if path == "contacts/synchronization":
+                return []
+            raise Administration.Throttled(429)
+
+        self.administration.get.side_effect = get
+        sync_contacts.call()
+        self.assertEqual(self.get_ids(), {1})
 
     def test_one_failure_does_not_stop_the_rest(self):
-        self.administration.get.return_value = [{"id": "1"}, {"id": "2"}]
+        self.active = {1, 2}
+        Contact.objects.create(moneybird_id=3)
+        self.administration.post.side_effect = None
         self.administration.post.return_value = [{"id": "1"}, get_contact_data(2)]
         with self.assertLogs("accounting.tasks", level="ERROR") as logs:
             sync_contacts.call()
         self.assertEqual(len(logs.records), 1)
-        self.assertEqual(Contact.objects.get().moneybird_id, 2)
+        self.assertEqual(self.get_ids(), {2, 3})
 
     def test_failure_is_reported(self):
         self.administration.get.side_effect = Administration.ServerError(500)
