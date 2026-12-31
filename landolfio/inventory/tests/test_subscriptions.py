@@ -155,3 +155,27 @@ class SyncSubscriptionsTest(TestCase):
             sync_subscriptions.call()
         self.administration.get.assert_called_once()
         self.assertEqual(Subscription.objects.count(), 1)
+
+    def test_waits_for_moneybird_after_too_many_requests(self):
+        Subscription.objects.create(reference="V1", moneybird_id=1)
+        self.administration.get.side_effect = [
+            [],
+            Administration.Throttled(429),
+            self.get_data(1, end_date="2026-02-01"),
+        ]
+        with mock.patch("inventory.tasks.time.sleep") as sleep:
+            sync_subscriptions.call()
+        sleep.assert_called_once()
+        self.assertEqual(Subscription.objects.get().end_date, date(2026, 2, 1))
+
+    def test_stops_if_moneybird_keeps_refusing(self):
+        for pk in (1, 2):
+            Subscription.objects.create(reference=f"V{pk}", moneybird_id=pk)
+        throttled = Administration.Throttled(429)
+        self.administration.get.side_effect = [[], throttled, throttled]
+        with (
+            mock.patch("inventory.tasks.time.sleep") as sleep,
+            self.assertLogs("inventory.tasks", level="ERROR"),
+        ):
+            sync_subscriptions.call()
+        sleep.assert_called_once()
