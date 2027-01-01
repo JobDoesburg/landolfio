@@ -39,6 +39,40 @@ def read_moneybird(path, params=None):
         raise ToolError(f"Moneybird gave an error: {e}") from e
 
 
+def find_by_name(name, names, kind):
+    """The id of the only one with this name, or else with this in its name."""
+    found = {pk: n for pk, n in names.items() if name.lower() in n.lower()}
+    exact = [pk for pk, n in found.items() if n.lower() == name.lower()]
+    if len(exact) == 1:
+        return exact[0]
+    if len(found) == 1:
+        return next(iter(found))
+    if not found:
+        raise ToolError(f"There is no {kind} with the name {name}.")
+    options = ", ".join(sorted(set(found.values()))[:30])
+    raise ToolError(f"The {kind} {name} is not clear. Choose one of: {options}.")
+
+
+def get_ledger_accounts():
+    accounts = read_moneybird("ledger_accounts")
+    return {account["id"]: account["name"] for account in accounts}
+
+
+def find_ledger_account(name, accounts):
+    return find_by_name(name, accounts, "ledger account")
+
+
+def describe_line(line, accounts):
+    return {
+        "id": line.get("id"),
+        "description": line.get("description"),
+        "amount": line.get("amount"),
+        "price": line.get("price"),
+        "period": line.get("period"),
+        "ledger_account": accounts.get(line.get("ledger_account_id")),
+    }
+
+
 def join_filters(filters):
     for value in filters.values():
         if "," in str(value) or ":" in str(value):
@@ -141,16 +175,11 @@ def get_invoice(invoice):
     if not invoice.isdecimal():
         raise ToolError("Use the id from search_invoices.")
     data = read_moneybird(f"sales_invoices/{invoice}")
+    accounts = get_ledger_accounts()
     return summarize_invoice(data) | {
-        "lines": [
-            {
-                "description": line.get("description"),
-                "amount": line.get("amount"),
-                "price": line.get("price"),
-                "period": line.get("period"),
-            }
-            for line in data.get("details") or []
-        ],
+        "prices_are_incl_tax": data.get("prices_are_incl_tax"),
+        "is_credit_invoice_for": data.get("original_sales_invoice_id"),
+        "lines": [describe_line(line, accounts) for line in data.get("details") or []],
         "payments": [
             {"date": payment.get("payment_date"), "price": payment.get("price")}
             for payment in data.get("payments") or []
@@ -189,6 +218,7 @@ def search_subscriptions(contact=None, query="", running=False, page=1):
         "page": max(page, 1),
         "subscriptions": [
             {
+                "id": item.pk,
                 "contact": item.contact_id
                 and {"id": item.contact_id, "name": str(item.contact)},
                 "reference": item.reference,

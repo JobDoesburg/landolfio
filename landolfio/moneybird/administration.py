@@ -42,7 +42,7 @@ class Administration(ABC):
         """Do a PATCH request on the Moneybird administration."""
 
     @abstractmethod
-    def delete(self, resource_path: str):
+    def delete(self, resource_path: str, data: dict = None):
         """Do a DELETE request on the Moneybird administration."""
 
     class InvalidResourcePath(Exception):
@@ -216,11 +216,12 @@ class HttpsAdministration(Administration):
         response = self._request("patch", url, data=data)
         return self._process_response(response)
 
-    def delete(self, resource_path: str):
+    def delete(self, resource_path: str, data: dict = None):
         """Do a DELETE on the Moneybird administration."""
         url = self._build_url(resource_path)
         logging.debug(f"DELETE {url}")
-        response = self._request("delete", url)
+        body = {} if data is None else {"data": json.dumps(data)}
+        response = self._request("delete", url, **body)
         return self._process_response(response)
 
 

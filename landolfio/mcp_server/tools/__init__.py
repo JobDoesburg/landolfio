@@ -5,6 +5,7 @@ from mcp_server.tools import (
     bookkeeping,
     invoices,
     moneybird,
+    moneybird_changes,
     notes,
     photos,
     problems,

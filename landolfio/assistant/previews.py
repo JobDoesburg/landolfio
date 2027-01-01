@@ -8,11 +8,17 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact
 from assistant.models import Note, Problem
+from assistant.moneybird_previews import PREVIEWS
 from inventory.models.category import Category, Size
 from inventory.models.collection import Collection
 from inventory.models.location import Location
 from inventory.models.status_type import get_status_labels
-from mcp_server.tools.base import TOOLS, check_value, read_current
+from mcp_server.tools.base import (
+    TOOLS,
+    check_permission,
+    check_value,
+    read_current,
+)
 from tickets.models import TicketType
 
 LABELS = {
@@ -129,7 +135,10 @@ def make_preview(name, arguments, user):
     Raises an error if the arguments are wrong, so that nobody has to look at that.
     """
     tool = TOOLS[name]
+    check_permission(tool, user)
     check_value("arguments", arguments, tool.definition["inputSchema"])
+    if name in PREVIEWS:
+        return {"subject": "", "url": ""} | PREVIEWS[name](**arguments)
     before = read_current(arguments) or {}
     if name == "delete_from_timeline":
         rows = [{"label": _("Delete"), "new": find_event(arguments, before)}]

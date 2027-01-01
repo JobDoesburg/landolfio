@@ -23,6 +23,7 @@ class Conversation(models.Model):
         permissions = [
             ("use_assistant", "Can use the assistant"),
             ("view_bookkeeping", "Can look up the bookkeeping with the assistant"),
+            ("change_moneybird", "Can change Moneybird with the assistant"),
         ]
 
     def __str__(self):

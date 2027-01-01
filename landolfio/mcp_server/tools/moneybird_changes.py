@@ -1,0 +1,692 @@
+"""
+What Claude can change on Moneybird: contacts, mandates, subscriptions, drafts and
+purchases.
+
+Each `prepare_` function checks a change and collects what is there now, so that it can
+also be shown before somebody approves it. Nothing here sends an invoice.
+"""
+
+from decimal import Decimal
+
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+from django_countries import countries
+
+from accounting.models import Contact, Subscription
+from accounting.models.contact import MONEYBIRD_FIELDS
+from accounting.models.subscription import SubscriptionResourceType
+from mcp_server.tools.base import DATE, ToolError, tool
+from mcp_server.tools.bookkeeping import (
+    DOCUMENT_KIND,
+    DOCUMENTS,
+    parse_day,
+    summarize_document,
+)
+from mcp_server.tools.invoices import (
+    PERMISSION as USE_PERMISSION,
+)
+from mcp_server.tools.invoices import (
+    describe_line,
+    find_by_name,
+    find_ledger_account,
+    get_contact_or_error,
+    get_ledger_accounts,
+    read_moneybird,
+    summarize_invoice,
+)
+from moneybird.administration import (
+    Administration,
+    MoneybirdNotConfiguredError,
+    get_moneybird_administration,
+)
+
+PERMISSION = "assistant.change_moneybird"
+CHANGE = {"permission": PERMISSION, "openWorldHint": True}
+CONTACT = {"type": "integer", "description": "Id from search_contacts"}
+MONEYBIRD_ID = {"type": "string", "pattern": "^[0-9]+$"}
+CONTACT_DETAILS = {name: {"type": "string"} for name in MONEYBIRD_FIELDS} | {
+    "country": {"type": "string", "description": "Two letters, such as NL"}
+}
+NEW_LINE = {
+    "description": {"type": "string"},
+    "price": {
+        "type": "number",
+        "description": "Of one, including VAT if prices_are_incl_tax",
+    },
+    "amount": {"type": "string", "description": "Such as 1 or 2.5"},
+    "ledger_account": {"type": "string", "description": "The name of the category"},
+    "tax_rate": {
+        "type": "string",
+        "description": "The name, such as 21% btw, Geen btw or Marge",
+    },
+}
+NEW_LINES = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": NEW_LINE,
+        "required": ["description", "price", "ledger_account", "tax_rate"],
+        "additionalProperties": False,
+    },
+}
+LINES = {
+    "type": "array",
+    "description": "Only the lines to change, add or delete. A line with an id changes "
+    "what is given of an existing line. A new line has no id, and needs a description, "
+    "price, ledger_account and tax_rate",
+    "items": {
+        "type": "object",
+        "properties": {
+            "id": MONEYBIRD_ID,
+            **NEW_LINE,
+            "delete": {"type": "boolean"},
+        },
+        "required": [],
+        "additionalProperties": False,
+    },
+}
+
+
+def change_moneybird(method, path, data=None):
+    """Do a change, which may not be repeated when it is not clear what happened."""
+    try:
+        administration = get_moneybird_administration()
+        return getattr(administration, method)(path, data=data or {})
+    except MoneybirdNotConfiguredError as e:
+        raise ToolError("Moneybird is not configured here.") from e
+    except Administration.Unauthorized as e:
+        raise ToolError("Landolfio may not change this on Moneybird.") from e
+    except (Administration.InvalidData, Administration.NotFound) as e:
+        raise ToolError(f"Moneybird refused this: {e}") from e
+    except Administration.Error as e:
+        raise ToolError(
+            f"Moneybird gave an error: {e}. Check there whether it was processed "
+            "before you try again."
+        ) from e
+
+
+def check_id(value):
+    if not value.isdecimal():
+        raise ToolError("Use an id of Moneybird, not a number or a reference.")
+    return value
+
+
+def check_contact_details(details):
+    for name, value in details.items():
+        if len(value) > 255:
+            raise ToolError(f"{name} is too long.")
+    try:
+        if details.get("email"):
+            validate_email(details["email"])
+    except ValidationError as e:
+        raise ToolError("This is not a valid email address.") from e
+    if details.get("country") and details["country"] not in countries:
+        raise ToolError("Give the country as two letters, such as NL.")
+
+
+def get_country(contact):
+    return contact.country and str(contact.country)
+
+
+def describe_contact(contact):
+    details = {name: getattr(contact, name) for name in MONEYBIRD_FIELDS}
+    return details | {
+        "id": contact.pk,
+        "country": get_country(contact),
+        "has_mandate": contact.has_mandate,
+        "url": contact.moneybird_url,
+    }
+
+
+def push_contact(contact, *fields):
+    try:
+        contact.push_to_moneybird(*fields)
+    except MoneybirdNotConfiguredError as e:
+        raise ToolError("Moneybird is not configured here.") from e
+    except (Administration.InvalidData, Administration.Unauthorized) as e:
+        raise ToolError(f"Moneybird refused this: {e}") from e
+    except Administration.Error as e:
+        raise ToolError(
+            f"Moneybird gave an error: {e}. Check there whether it was processed "
+            "before you try again."
+        ) from e
+    return describe_contact(contact)
+
+
+@tool(
+    "View contact",
+    {"contact": CONTACT},
+    ["contact"],
+    permission=USE_PERMISSION,
+    readOnlyHint=True,
+)
+def get_contact(contact):
+    """The address, phone, email and whether there is a mandate to collect invoices."""
+    return describe_contact(get_contact_or_error(contact))
+
+
+def prepare_new_contact(**details):
+    check_contact_details(details)
+    if not any(
+        details.get(name, "").strip()
+        for name in ("company_name", "first_name", "last_name")
+    ):
+        raise ToolError("Give a name or a company.")
+    email = details.get("email")
+    existing = email and Contact.objects.filter(email__iexact=email).first()
+    if existing:
+        raise ToolError(f"{existing} (id {existing.pk}) already has this email.")
+    return details
+
+
+@tool("Create contact", CONTACT_DETAILS, **CHANGE)
+def create_contact(**details):
+    """
+    Create a customer or supplier on Moneybird and in Landolfio. Search first whether
+    the contact already exists.
+    """
+    return push_contact(Contact(**prepare_new_contact(**details)))
+
+
+def prepare_contact_changes(contact, **details):
+    contact = get_contact_or_error(contact)
+    check_contact_details(details)
+    if not details:
+        raise ToolError("Give what has to change.")
+    return contact
+
+
+@tool(
+    "Change contact",
+    {"contact": CONTACT, **CONTACT_DETAILS},
+    ["contact"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def update_contact(contact, **details):
+    """Change only the given details of a contact, on Moneybird and in Landolfio."""
+    contact = prepare_contact_changes(contact, **details)
+    for name, value in details.items():
+        setattr(contact, name, value)
+    return push_contact(contact, tuple(details))
+
+
+def prepare_mandate(contact, message=""):
+    contact = get_contact_or_error(contact)
+    if contact.has_mandate:
+        raise ToolError("This contact already has a mandate.")
+    if message and not contact.email:
+        raise ToolError("This contact has no email address.")
+    return contact
+
+
+@tool("Make mandate link", {"contact": CONTACT}, ["contact"], **CHANGE)
+def make_mandate_link(contact):
+    """
+    Make a new link with which a customer can give a mandate, to send yourself. It is
+    valid for 14 days. Use this when the old link has expired.
+    """
+    contact = prepare_mandate(contact)
+    path = f"contacts/{contact.moneybird_id}/moneybird_payments_mandate/url"
+    return {"url": change_moneybird("post", path).get("url")}
+
+
+@tool(
+    "Email mandate request",
+    {
+        "contact": CONTACT,
+        "message": {"type": "string", "description": "The text of the email"},
+    },
+    ["contact", "message"],
+    **CHANGE,
+)
+def email_mandate_request(contact, message):
+    """
+    Let Moneybird email the customer a link to give a mandate. Explain in the message
+    that it is done with a payment of 0.15 euros, once.
+    """
+    if not message.strip():
+        raise ToolError("Give the text of the email.")
+    contact = prepare_mandate(contact, message)
+    change_moneybird(
+        "post",
+        f"contacts/{contact.moneybird_id}/moneybird_payments_mandate",
+        {"mandate_request": {"email_message": message}},
+    )
+    return {"is_sent": True, "email": contact.email}
+
+
+@tool(
+    "Search products",
+    {"query": {"type": "string"}, "page": {"type": "integer"}},
+    permission=USE_PERMISSION,
+    readOnlyHint=True,
+    openWorldHint=True,
+)
+def search_products(query="", page=1):
+    """
+    Find products on Moneybird. One with a frequency can be used for a subscription, and
+    decides its price.
+    """
+    params = {"per_page": 50, "page": max(page, 1)}
+    if query:
+        params["query"] = query
+    return [
+        {
+            "id": product["id"],
+            "title": product.get("title"),
+            "description": product.get("description"),
+            "price": product.get("price"),
+            "frequency": product.get("frequency"),
+            "frequency_type": product.get("frequency_type"),
+        }
+        for product in read_moneybird("products", params)
+    ]
+
+
+def describe_subscription(data):
+    subscription = SubscriptionResourceType.save_from_moneybird(data)
+    return {
+        "id": subscription.pk,
+        "contact": str(subscription.contact),
+        "reference": subscription.reference,
+        "start_date": subscription.start_date,
+        "end_date": subscription.end_date,
+        "cancelled_at": subscription.cancelled_at,
+        "url": subscription.moneybird_url,
+    }
+
+
+def prepare_subscription(contact, product, start_date, reference):
+    contact = get_contact_or_error(contact)
+    parse_day(start_date)
+    if not reference.strip():
+        raise ToolError("The reference needs the numbers of the assets.")
+    data = read_moneybird(f"products/{check_id(product)}")
+    if not data.get("frequency_type"):
+        raise ToolError("This product is not for a subscription.")
+    return contact, data
+
+
+@tool(
+    "Start subscription",
+    {
+        "contact": CONTACT,
+        "product": MONEYBIRD_ID | {"description": "Id from search_products"},
+        "start_date": DATE
+        | {"description": "YYYY-MM-DD, the day of the first invoice, after today"},
+        "reference": {
+            "type": "string",
+            "description": "The numbers of the assets, such as V12, B30",
+        },
+    },
+    ["contact", "product", "start_date", "reference"],
+    **CHANGE,
+)
+def start_subscription(contact, product, start_date, reference):
+    """
+    Start a subscription for a renter. Moneybird then sends the invoices by itself, from
+    the start date. Check first that there is no running one for the same assets.
+    """
+    contact, _product = prepare_subscription(contact, product, start_date, reference)
+    data = change_moneybird(
+        "post",
+        "subscriptions",
+        {
+            "subscription": {
+                "contact_id": str(contact.moneybird_id),
+                "product_id": product,
+                "start_date": start_date,
+                "reference": reference,
+            }
+        },
+    )
+    return describe_subscription(data)
+
+
+def prepare_end(subscription, end_date):
+    subscription = Subscription.objects.filter(pk=subscription).first()
+    if subscription is None:
+        raise ToolError("There is no subscription with this id.")
+    day = parse_day(end_date)
+    if subscription.end_date and subscription.end_date <= day:
+        raise ToolError(f"It already ends on {subscription.end_date}.")
+    return subscription
+
+
+@tool(
+    "Stop subscription",
+    {
+        "subscription": {
+            "type": "integer",
+            "description": "Id from search_subscriptions",
+        },
+        "end_date": DATE | {"description": "YYYY-MM-DD, the last day"},
+    },
+    ["subscription", "end_date"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def stop_subscription(subscription, end_date):
+    """
+    Stop a subscription on a day. Until then Moneybird still sends invoices. This cannot
+    be undone here, and returns no deposit.
+    """
+    subscription = prepare_end(subscription, end_date)
+    data = change_moneybird(
+        "delete",
+        f"subscriptions/{subscription.moneybird_id}",
+        {"subscription": {"end_date": end_date}},
+    )
+    result = describe_subscription(data)
+    if str(result["end_date"]) != end_date:
+        result["warning"] = "The end date is different from what was asked. Check it."
+    return result
+
+
+def get_tax_rates(kind):
+    rates = read_moneybird(
+        "tax_rates", {"filter": f"active:true,tax_rate_type:{kind}", "per_page": 100}
+    )
+    return {rate["id"]: rate["name"] for rate in rates}
+
+
+def convert_lines(lines, current, tax_kind):
+    """
+    The lines as Moneybird wants to have them, and for each of them what it was and
+    what it becomes.
+    """
+    if not lines:
+        return [], []
+    accounts = get_ledger_accounts()
+    rates = get_tax_rates(tax_kind)
+    current = {line["id"]: line for line in current}
+    details, changes = [], []
+    for line in lines:
+        old = None
+        detail = {
+            name: str(line[name])
+            for name in ("id", "description", "price", "amount")
+            if name in line
+        }
+        if "id" in line:
+            if line["id"] not in current:
+                raise ToolError(f"There is no line with the id {line['id']}.")
+            old = current[line["id"]]
+        elif line.get("delete"):
+            raise ToolError("Give the id of the line to delete.")
+        elif missing := [
+            name
+            for name in ("description", "price", "ledger_account", "tax_rate")
+            if name not in line
+        ]:
+            raise ToolError(f"A new line needs: {', '.join(missing)}.")
+        if line.get("ledger_account"):
+            account = find_ledger_account(line["ledger_account"], accounts)
+            detail["ledger_account_id"] = account
+        if line.get("tax_rate"):
+            detail["tax_rate_id"] = find_by_name(line["tax_rate"], rates, "tax rate")
+        if line.get("delete"):
+            detail = {"id": line["id"], "_destroy": True}
+        details.append(detail)
+        new = None if line.get("delete") else (old or {"amount": "1"}) | detail
+        changes.append(
+            [
+                data
+                and describe_line(data, accounts)
+                | {"tax_rate": rates.get(data.get("tax_rate_id"))}
+                for data in (old, new)
+            ]
+        )
+    return details, changes
+
+
+def describe_draft(data):
+    accounts = get_ledger_accounts()
+    return summarize_invoice(data) | {
+        "lines": [describe_line(line, accounts) for line in data.get("details") or []]
+    }
+
+
+def prepare_new_invoice(contact, lines, reference=""):
+    contact = get_contact_or_error(contact)
+    if not lines:
+        raise ToolError("An invoice needs lines.")
+    details, changes = convert_lines(lines, [], "sales_invoice")
+    data = {
+        "contact_id": str(contact.moneybird_id),
+        "reference": reference,
+        "prices_are_incl_tax": True,
+        "details_attributes": details,
+    }
+    return contact, data, changes
+
+
+@tool(
+    "Create draft invoice",
+    {"contact": CONTACT, "reference": {"type": "string"}, "lines": NEW_LINES},
+    ["contact", "lines"],
+    **CHANGE,
+)
+def create_draft_invoice(contact, lines, reference=""):
+    """
+    Create a draft of a sales invoice, with prices including VAT. Nothing is sent: a
+    colleague checks and sends it on Moneybird. Look at an earlier invoice of the same
+    kind for the ledger accounts and tax rates.
+    """
+    _contact, data, _changes = prepare_new_invoice(contact, lines, reference)
+    return describe_draft(
+        change_moneybird("post", "sales_invoices", {"sales_invoice": data})
+    )
+
+
+def prepare_draft_changes(invoice, reference=None, lines=()):
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    if data.get("state") != "draft":
+        raise ToolError("Only a draft can be changed. Use a credit invoice instead.")
+    if reference is None and not lines:
+        raise ToolError("Give what has to change.")
+    details, changes = convert_lines(lines, data.get("details") or [], "sales_invoice")
+    changed = {} if reference is None else {"reference": reference}
+    if details:
+        changed["details_attributes"] = details
+    return data, changed, changes
+
+
+@tool(
+    "Change draft invoice",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "reference": {"type": "string"},
+        "lines": LINES,
+    },
+    ["invoice"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def update_draft_invoice(invoice, reference=None, lines=()):
+    """Change a sales invoice that is still a draft. Nothing is sent."""
+    _data, changed, _changes = prepare_draft_changes(invoice, reference, lines)
+    path = f"sales_invoices/{invoice}"
+    return describe_draft(change_moneybird("patch", path, {"sales_invoice": changed}))
+
+
+def prepare_credit(invoice, credited_lines, lines=()):
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    if data.get("state") in ("draft", "scheduled"):
+        raise ToolError("This invoice is not sent yet, so it needs no credit invoice.")
+    current = {line["id"]: line for line in data.get("details") or []}
+    if not credited_lines or not set(credited_lines) <= current.keys():
+        raise ToolError("Give the ids of the lines to credit, from get_invoice.")
+    details, changes = convert_lines(lines, [], "sales_invoice")
+    return data, [current[pk] for pk in credited_lines], details, changes
+
+
+@tool(
+    "Create draft credit invoice",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "credited_lines": {
+            "type": "array",
+            "items": MONEYBIRD_ID,
+            "description": "The ids of the lines to credit, from get_invoice",
+        },
+        "lines": NEW_LINES
+        | {"description": "What is charged on it, such as damage or a last month"},
+    },
+    ["invoice", "credited_lines"],
+    **CHANGE,
+)
+def create_draft_credit_invoice(invoice, credited_lines, lines=()):
+    """
+    Create a draft of a credit invoice for lines of a sent invoice, for example for only
+    the deposit. Check first that there is no credit invoice for it yet, also not a
+    draft. Nothing is sent or paid back: a colleague does that.
+    """
+    _data, _credited, details, _changes = prepare_credit(invoice, credited_lines, lines)
+    draft = change_moneybird(
+        "patch",
+        f"sales_invoices/{invoice}/duplicate_creditinvoice",
+        {"detail_ids": list(credited_lines)},
+    )
+    if not details:
+        return describe_draft(draft)
+    try:
+        draft = change_moneybird(
+            "patch",
+            f"sales_invoices/{draft['id']}",
+            {"sales_invoice": {"details_attributes": details}},
+        )
+    except ToolError as e:
+        return describe_draft(draft) | {
+            "warning": f"The draft exists, but without the extra lines: {e}"
+        }
+    return describe_draft(draft)
+
+
+def prepare_document_changes(
+    kind, document, contact=None, reference=None, date=None, due_date=None, lines=()
+):
+    path = f"documents/{DOCUMENTS[kind]}/{check_id(document)}"
+    data = read_moneybird(path)
+    changed = {}
+    if contact is not None:
+        changed["contact_id"] = str(get_contact_or_error(contact).moneybird_id)
+    if reference is not None:
+        changed["reference"] = reference
+    for name, value in (("date", date), ("due_date", due_date)):
+        if value is not None:
+            changed[name] = parse_day(value).isoformat()
+    details, changes = convert_lines(
+        lines, data.get("details") or [], "purchase_invoice"
+    )
+    if details:
+        changed["details_attributes"] = details
+    if not changed:
+        raise ToolError("Give what has to change.")
+    return path, data, changed, changes
+
+
+@tool(
+    "Change purchase invoice",
+    {
+        "kind": DOCUMENT_KIND,
+        "document": MONEYBIRD_ID | {"description": "Id from search_documents"},
+        "contact": CONTACT | {"description": "The supplier, from search_contacts"},
+        "reference": {"type": "string"},
+        "date": DATE,
+        "due_date": DATE,
+        "lines": LINES,
+    },
+    ["kind", "document"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def update_document(kind, document, **changes):
+    """
+    Change a purchase invoice or receipt, for example the ledger account of a line or
+    the supplier. Be careful with a date, price or tax rate in a quarter of which the
+    VAT return is done: tell that the return may have to be corrected.
+    """
+    path, _data, changed, _lines = prepare_document_changes(kind, document, **changes)
+    data = change_moneybird("patch", path, {kind: changed})
+    accounts = get_ledger_accounts()
+    return summarize_document(kind, data) | {
+        "lines": [describe_line(line, accounts) for line in data.get("details") or []]
+    }
+
+
+def limit_amount(amount, unpaid):
+    if not unpaid:
+        raise ToolError("This is already paid.")
+    return min(amount, unpaid)
+
+
+def prepare_link(transaction, ledger_account=None, invoice=None, document=None):
+    """The transaction, and the type, id, name and amount of what to link to it."""
+    if [ledger_account, invoice, document].count(None) != 2:
+        raise ToolError("Give an invoice, a document or a ledger account.")
+    data = read_moneybird(f"financial_mutations/{check_id(transaction)}")
+    if data.get("state") == "processed":
+        raise ToolError("This transaction is already processed.")
+    amount = abs(Decimal(data.get("amount_open") or data["amount"]))
+    if ledger_account is not None:
+        accounts = get_ledger_accounts()
+        pk = find_ledger_account(ledger_account, accounts)
+        return data, "LedgerAccount", pk, accounts[pk], amount
+    if invoice is not None:
+        found = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+        if found.get("state") == "draft":
+            raise ToolError("This invoice is still a draft.")
+        found = summarize_invoice(found)
+        unpaid = abs(Decimal(found["unpaid"] or 0))
+        name = f"{found['number']} · {found['contact']}"
+        return data, "SalesInvoice", invoice, name, limit_amount(amount, unpaid)
+    for kind, path in DOCUMENTS.items():
+        try:
+            found = read_moneybird(f"documents/{path}/{check_id(document)}")
+        except ToolError as e:
+            if isinstance(e.__cause__, Administration.NotFound):
+                continue
+            raise
+        paid = sum(Decimal(p["price"]) for p in found.get("payments") or [])
+        unpaid = abs(Decimal(found["total_price_incl_tax"]) - paid)
+        found = summarize_document(kind, found)
+        name = f"{found['reference']} · {found['supplier']}"
+        return data, "Document", document, name, limit_amount(amount, unpaid)
+    raise ToolError("This purchase invoice or receipt does not exist.")
+
+
+@tool(
+    "Process bank transaction",
+    {
+        "transaction": MONEYBIRD_ID | {"description": "Id from search_transactions"},
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "document": MONEYBIRD_ID | {"description": "Id from search_documents"},
+        "ledger_account": {"type": "string", "description": "Name of the category"},
+    },
+    ["transaction"],
+    **CHANGE,
+)
+def link_transaction(transaction, **target):
+    """
+    Link a bank transaction to the sales invoice, purchase invoice or ledger account
+    that it is for, for at most what is not paid yet. Only propose it when the name,
+    amount or invoice number shows that they belong together.
+    """
+    _data, kind, pk, _name, amount = prepare_link(transaction, **target)
+    change_moneybird(
+        "patch",
+        f"financial_mutations/{transaction}/link_booking",
+        {
+            "booking_type": kind,
+            "booking_id": pk,
+            "price_base": str(amount),
+        },
+    )
+    data = read_moneybird(f"financial_mutations/{transaction}")
+    return {
+        "id": data["id"],
+        "state": data.get("state"),
+        "not_processed_amount": data.get("amount_open"),
+    }

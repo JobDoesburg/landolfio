@@ -1,0 +1,332 @@
+import json
+from datetime import date
+from unittest import mock
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+
+from accounting.models import Contact, Subscription
+from assistant.previews import make_preview
+from assistant.tests.test_bookkeeping import LEDGER_ACCOUNTS
+from inventory_frontend.tests.base import FrontendTestCase
+from mcp_server.tools import ToolError, call_tool
+from moneybird.administration import Administration
+
+TAX_RATES = [
+    {"id": "21", "name": "21% btw"},
+    {"id": "22", "name": "Geen btw"},
+]
+DEPOSIT = {
+    "id": "11",
+    "description": "Borg",
+    "price": "100.0",
+    "amount": "1 x",
+    "ledger_account_id": "1",
+    "tax_rate_id": "22",
+}
+NOTICE = {
+    "description": "Opzegtermijn",
+    "price": 20,
+    "ledger_account": "Reparaties",
+    "tax_rate": "21%",
+}
+
+
+class MoneybirdChangesTest(FrontendTestCase):
+    def setUp(self):
+        super().setUp()
+        self.responses = {"ledger_accounts": LEDGER_ACCOUNTS, "tax_rates": TAX_RATES}
+        self.administration = mock.Mock(spec=Administration)
+        self.administration.get.side_effect = lambda path, params=None: self.respond(
+            path
+        )
+        for module in (
+            "mcp_server.tools.invoices",
+            "mcp_server.tools.moneybird_changes",
+            "accounting.models.contact",
+        ):
+            patch = mock.patch(
+                f"{module}.get_moneybird_administration",
+                return_value=self.administration,
+            )
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.contact = Contact.objects.create(
+            first_name="Clara",
+            last_name="Schumann",
+            moneybird_id=77,
+            email="clara@example.com",
+        )
+
+    def respond(self, path):
+        if path not in self.responses:
+            raise Administration.NotFound(404)
+        return self.responses[path]
+
+    def call(self, name, **arguments):
+        return json.loads(call_tool(name, arguments, self.user)[0]["text"])
+
+    def preview(self, name, **arguments):
+        preview = make_preview(name, arguments, self.user)
+        self.administration.post.assert_not_called()
+        self.administration.patch.assert_not_called()
+        self.administration.delete.assert_not_called()
+        return preview["subject"], [
+            (row.get("old"), row["new"]) for row in preview["rows"]
+        ]
+
+    def add_invoice(self, **values):
+        self.responses["sales_invoices/5"] = {
+            "id": "5",
+            "invoice_id": "2026-5",
+            "state": "paid",
+            "contact": {"company_name": "Orkest"},
+            "details": [DEPOSIT],
+        } | values
+
+    def test_credit_the_deposit(self):
+        self.add_invoice()
+        arguments = {"invoice": "5", "credited_lines": ["11"], "lines": [NOTICE]}
+        subject, rows = self.preview("create_draft_credit_invoice", **arguments)
+        self.assertEqual(subject, "2026-5 · Orkest")
+        self.assertEqual(rows[0], (None, "1 x × € 100.00 · Borg"))
+        self.assertEqual(
+            rows[1], (None, "1 × € 20.00 · Opzegtermijn · Reparaties · 21% btw")
+        )
+        self.administration.patch.side_effect = [
+            {"id": "6", "state": "draft", "details": [DEPOSIT]},
+            Administration.InvalidData(422, "no"),
+        ]
+        result = self.call("create_draft_credit_invoice", **arguments)
+        first, second = self.administration.patch.call_args_list
+        self.assertEqual(first.args, ("sales_invoices/5/duplicate_creditinvoice",))
+        self.assertEqual(first.kwargs["data"], {"detail_ids": ["11"]})
+        self.assertEqual(second.args, ("sales_invoices/6",))
+        self.assertIn("without the extra lines", result["warning"])
+
+    def test_credit_only_what_was_sent(self):
+        self.add_invoice()
+        with self.assertRaises(ToolError):
+            self.preview(
+                "create_draft_credit_invoice", invoice="5", credited_lines=["12"]
+            )
+        self.add_invoice(state="draft")
+        with self.assertRaises(ToolError):
+            self.preview(
+                "create_draft_credit_invoice", invoice="5", credited_lines=["11"]
+            )
+
+    def test_change_draft(self):
+        self.add_invoice(state="draft", invoice_id=None, reference="V1")
+        arguments = {
+            "invoice": "5",
+            "reference": "V2",
+            "lines": [{"id": "11", "price": 50}, NOTICE, {"id": "11", "delete": True}],
+        }
+        _subject, rows = self.preview("update_draft_invoice", **arguments)
+        self.assertEqual(rows[0], ("V1", "V2"))
+        self.assertEqual(
+            rows[1],
+            (
+                "1 x × € 100.00 · Borg · Borgen · Geen btw",
+                "1 x × € 50.00 · Borg · Borgen · Geen btw",
+            ),
+        )
+        self.administration.patch.return_value = {"id": "5"}
+        self.call("update_draft_invoice", **arguments)
+        data = self.administration.patch.call_args.kwargs["data"]["sales_invoice"]
+        self.assertEqual(
+            data["details_attributes"],
+            [
+                {"id": "11", "price": "50"},
+                {
+                    "description": "Opzegtermijn",
+                    "price": "20",
+                    "ledger_account_id": "2",
+                    "tax_rate_id": "21",
+                },
+                {"id": "11", "_destroy": True},
+            ],
+        )
+
+    def test_sent_invoices_stay_the_same(self):
+        self.add_invoice()
+        with self.assertRaisesMessage(ToolError, "draft"):
+            self.call("update_draft_invoice", invoice="5", reference="V2")
+        self.administration.patch.assert_not_called()
+
+    def test_create_draft(self):
+        arguments = {"contact": self.contact.pk, "lines": [NOTICE], "reference": "V1"}
+        subject, rows = self.preview("create_draft_invoice", **arguments)
+        self.assertIn("clara@example.com", subject)
+        self.assertEqual(len(rows), 2)
+        self.administration.post.return_value = {"id": "5", "state": "draft"}
+        self.call("create_draft_invoice", **arguments)
+        data = self.administration.post.call_args.kwargs["data"]["sales_invoice"]
+        self.assertEqual(data["contact_id"], "77")
+        self.assertTrue(data["prices_are_incl_tax"])
+
+    def test_change_document(self):
+        self.responses["documents/receipts/5"] = {
+            "id": "5",
+            "date": "2026-03-01",
+            "details": [DEPOSIT],
+        }
+        arguments = {
+            "kind": "receipt",
+            "document": "5",
+            "date": "2026-03-02",
+            "contact": self.contact.pk,
+            "lines": [{"id": "11", "ledger_account": "Reparaties"}],
+        }
+        _subject, rows = self.preview("update_document", **arguments)
+        self.assertEqual(rows[0], ("–", str(self.contact)))
+        self.assertIn("Reparaties", rows[2][1])
+        self.administration.patch.return_value = {"id": "5"}
+        self.call("update_document", **arguments)
+        self.assertEqual(
+            self.administration.patch.call_args.kwargs["data"],
+            {
+                "receipt": {
+                    "contact_id": "77",
+                    "date": "2026-03-02",
+                    "details_attributes": [{"id": "11", "ledger_account_id": "2"}],
+                }
+            },
+        )
+
+    def test_start_subscription(self):
+        self.responses["products/3"] = {
+            "id": "3",
+            "title": "Viool",
+            "price": "14.5",
+            "frequency_type": "month",
+        }
+        arguments = {
+            "contact": self.contact.pk,
+            "product": "3",
+            "start_date": "2026-04-01",
+            "reference": "V1, B2",
+        }
+        _subject, rows = self.preview("start_subscription", **arguments)
+        self.assertEqual(rows[0], (None, "Viool · € 14.50"))
+        self.administration.post.return_value = {
+            "id": "8",
+            "contact_id": "77",
+            "reference": "V1, B2",
+            "start_date": "2026-04-01",
+        }
+        result = self.call("start_subscription", **arguments)
+        self.assertEqual(Subscription.objects.get().pk, result["id"])
+        self.responses["products/3"]["frequency_type"] = None
+        with self.assertRaises(ToolError):
+            self.call("start_subscription", **arguments)
+
+    def test_stop_subscription(self):
+        subscription = Subscription.objects.create(
+            reference="V1",
+            contact=self.contact,
+            moneybird_id=8,
+            start_date=date(2026, 1, 1),
+        )
+        arguments = {"subscription": subscription.pk, "end_date": "2026-04-30"}
+        _subject, rows = self.preview("stop_subscription", **arguments)
+        self.assertEqual(rows, [("–", "30 april 2026")])
+        self.administration.delete.return_value = {
+            "id": "8",
+            "contact_id": "77",
+            "reference": "V1",
+            "end_date": "2026-04-01",
+        }
+        result = self.call("stop_subscription", **arguments)
+        self.administration.delete.assert_called_once_with(
+            "subscriptions/8", data={"subscription": {"end_date": "2026-04-30"}}
+        )
+        self.assertIn("warning", result)
+        with self.assertRaisesMessage(ToolError, "already ends"):
+            self.call("stop_subscription", **arguments)
+
+    def test_contacts(self):
+        with self.assertRaisesMessage(ToolError, "already has this email"):
+            self.preview("create_contact", first_name="C", email="Clara@example.com")
+        with self.assertRaises(ToolError):
+            self.preview("create_contact", city="Nijmegen")
+        for wrong in ({"email": "clara"}, {"country": "Nederland"}, {}):
+            with self.subTest(wrong=wrong), self.assertRaises(ToolError):
+                self.preview("update_contact", contact=self.contact.pk, **wrong)
+        _subject, rows = self.preview(
+            "update_contact", contact=self.contact.pk, city="Nijmegen"
+        )
+        self.assertEqual(rows, [("–", "Nijmegen")])
+        with mock.patch.object(Contact, "push_to_moneybird") as push:
+            result = self.call(
+                "update_contact", contact=self.contact.pk, city="Nijmegen"
+            )
+        push.assert_called_once_with(("city",))
+        self.assertEqual(result["city"], "Nijmegen")
+
+    def test_mandates(self):
+        self.administration.post.return_value = {"url": "https://example.com/mandate"}
+        result = self.call("make_mandate_link", contact=self.contact.pk)
+        self.assertEqual(result["url"], "https://example.com/mandate")
+        self.call("email_mandate_request", contact=self.contact.pk, message="Hallo")
+        self.administration.post.assert_called_with(
+            "contacts/77/moneybird_payments_mandate",
+            data={"mandate_request": {"email_message": "Hallo"}},
+        )
+        Contact.objects.update(moneybird_payments_mandate=True)
+        with self.assertRaisesMessage(ToolError, "already has a mandate"):
+            self.call("make_mandate_link", contact=self.contact.pk)
+
+    def test_link_transaction(self):
+        self.responses["financial_mutations/9"] = {
+            "id": "9",
+            "amount": "-100.0",
+            "amount_open": "-100.0",
+            "state": "unprocessed",
+            "message": "Borg terug",
+        }
+        self.responses["documents/receipts/5"] = {
+            "id": "5",
+            "reference": "R5",
+            "total_price_incl_tax": "90.0",
+            "payments": [{"price": "10.0"}],
+        }
+        for target, kind, pk, amount in (
+            ({"ledger_account": "Borgen"}, "LedgerAccount", "1", "100.0"),
+            ({"document": "5"}, "Document", "5", "80.0"),
+        ):
+            with self.subTest(kind=kind):
+                self.administration.reset_mock(side_effect=False)
+                _subject, rows = self.preview(
+                    "link_transaction", transaction="9", **target
+                )
+                self.assertEqual(rows[2], (None, f"€ {float(amount):.2f}"))
+                self.call("link_transaction", transaction="9", **target)
+                self.administration.patch.assert_called_once_with(
+                    "financial_mutations/9/link_booking",
+                    data={
+                        "booking_type": kind,
+                        "booking_id": pk,
+                        "price_base": amount,
+                    },
+                )
+        self.responses["financial_mutations/9"]["state"] = "processed"
+        with self.assertRaises(ToolError):
+            self.preview("link_transaction", transaction="9", ledger_account="Borgen")
+        with self.assertRaises(ToolError):
+            self.preview("link_transaction", transaction="9")
+
+    def test_unclear_errors(self):
+        self.administration.post.side_effect = Administration.ConnectionError("x")
+        with self.assertRaisesMessage(ToolError, "Check there"):
+            self.call("make_mandate_link", contact=self.contact.pk)
+
+    def test_permission(self):
+        colleague = get_user_model().objects.create_user("colleague")
+        for codename in ("use_assistant", "view_bookkeeping"):
+            colleague.user_permissions.add(Permission.objects.get(codename=codename))
+        arguments = {"contact": self.contact.pk}
+        for function in (make_preview, call_tool):
+            with self.assertRaisesMessage(ToolError, "permission"):
+                function("make_mandate_link", arguments, colleague)
