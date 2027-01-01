@@ -1,0 +1,16 @@
+{% load i18n %}
+<section class="assistant-start" data-assistant-start>
+    <div{% if not open_points %} hidden{% endif %}>
+        <h3 class="h6">{% translate "Still open here" %}</h3>
+        <ul class="list-unstyled mb-0">
+            {% for problem in open_points %}<li><i class="fas fa-triangle-exclamation fa-fw text-warning" aria-hidden="true"></i><span>{{ problem.description }}</span></li>{% endfor %}
+        </ul>
+    </div>
+    <form hx-post="{% url 'assistant:ask' %}" hx-target="#assistant-conversation" hx-disabled-elt="find button">
+        {% translate "Find out what still has to be done here" as question %}
+        <input type="hidden" name="text" value="{{ question }}">
+        <input type="hidden" name="new">
+        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-magnifying-glass me-2" aria-hidden="true"></i>{{ question }}</button>
+    </form>
+    <p class="text-secondary small mb-0">{% translate "Or ask something yourself. Nothing changes before you approve it." %}</p>
+</section>

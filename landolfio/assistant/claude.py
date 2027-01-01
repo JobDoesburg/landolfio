@@ -79,6 +79,9 @@ only about one part of it.
 about. Then say what is right, what is not and what you could not check, and then what \
 you propose and why that solves it. When only a fact was asked, give that first, and \
 keep the rest to what is not right.
+- When the user asks what still has to be done on a page, keep it short: what is going \
+on, what is not right and what you propose to solve it. Do not repeat what is right or \
+what the page already shows. When nothing has to be done, say that and how you know.
 - When the user asks whether something is settled, say yes or no and how it was settled, \
 also when you propose to close the ticket.
 - When you find something wrong about another customer or asset than the question is \

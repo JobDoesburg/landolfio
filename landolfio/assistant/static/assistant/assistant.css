@@ -81,6 +81,22 @@ body:has(.assistant-button) .to-top {
     flex: none;
 }
 
+.assistant-start {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.assistant-start li {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.assistant-start li i {
+    flex-shrink: 0;
+    line-height: 1.5;
+}
+
 .assistant-question {
     align-self: flex-end;
     background: var(--app-accent-soft);

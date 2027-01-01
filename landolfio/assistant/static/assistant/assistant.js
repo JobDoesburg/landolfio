@@ -47,7 +47,9 @@
 
     function load() {
         failed.hidden = true;
-        return htmx.ajax('GET', panel.dataset.url, {target: conversation, swap: 'innerHTML'});
+        return htmx.ajax('GET', panel.dataset.url, {
+            target: conversation, swap: 'innerHTML', values: {page: currentPage()},
+        });
     }
 
     function showFull() {
@@ -91,6 +93,24 @@
         if (!form || form.querySelector('[type=submit]').disabled) return;
         form.elements.text.value = text;
         form.requestSubmit();
+    }
+
+    function showRequirements() {
+        const start = conversation.querySelector('[data-assistant-start]');
+        if (!start) return;
+        start.querySelectorAll('[data-from-page]').forEach(item => item.remove());
+        const list = start.querySelector('ul');
+        document.querySelectorAll('main [data-requirement]:not([data-state="done"])').forEach(requirement => {
+            const item = window.landolfio.element('li');
+            item.dataset.fromPage = '';
+            const icon = requirement.querySelector('i').cloneNode();
+            icon.classList.replace('mt-1', 'fa-fw');
+            const text = window.landolfio.element('span', '', `${requirement.dataset.requirement}: `);
+            text.append(requirement.querySelector('span').cloneNode(true));
+            item.append(icon, text);
+            list.append(item);
+        });
+        list.parentElement.hidden = !list.children.length;
     }
 
     const isBusy = () => Boolean(conversation.querySelector('.assistant-busy'));
@@ -189,6 +209,8 @@
         }
     });
 
+    document.querySelector('main').addEventListener('htmx:afterSettle', showRequirements);
+
     panel.addEventListener('htmx:configRequest', event => {
         event.detail.parameters.page = currentPage();
     });
@@ -215,6 +237,7 @@
             link.target = '_blank';
             link.rel = 'noopener';
         });
+        showRequirements();
         const messages = getMessages();
         messages.scrollTop = position ?? messages.scrollHeight;
         if ('pageChanged' in messages.dataset) isOutdated = true;
