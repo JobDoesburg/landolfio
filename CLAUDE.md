@@ -13,6 +13,7 @@ uv run pre-commit install
 cd landolfio
 export DJANGO_SETTINGS_MODULE=website.settings.development
 uv run python ./manage.py migrate
+uv run python ./manage.py compilemessages
 uv run python ./manage.py runserver
 ```
 
@@ -30,6 +31,12 @@ uv run python ./manage.py runserver
 cd landolfio
 uv run python ./manage.py makemigrations
 uv run python ./manage.py migrate
+```
+
+**Translations** (needs gettext; the compiled `django.mo` files are not in git):
+```bash
+cd landolfio
+uv run python ./manage.py compilemessages
 ```
 
 **Testing:**
