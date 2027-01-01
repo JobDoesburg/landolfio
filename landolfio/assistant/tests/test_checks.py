@@ -113,6 +113,16 @@ class CheckTest(CheckTestCase):
         self.assertEqual(self.find(), [("without_subscription", ["C188"])])
         self.assertIn("Clara Schumann", Problem.objects.get().description)
 
+    def test_subscription_that_still_has_to_start(self):
+        self.rent_out(self.create_asset("V1"), self.clara)
+        self.create_asset("V2").create_status_change("issued_rent", date(2026, 2, 20))
+        next_week = timezone.localdate() + timedelta(days=7)
+        subscription = self.subscribe("V1, V2", start_date=next_week)
+        self.assertEqual(self.find(), [])
+        subscription.contact = self.robert
+        subscription.save()
+        self.assertEqual(self.find(), [("without_subscription", ["V1"])])
+
     def test_other_renter(self):
         self.rent_out(self.create_asset("V1"), self.robert)
         self.subscribe("V1")

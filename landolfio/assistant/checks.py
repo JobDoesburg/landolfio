@@ -66,15 +66,31 @@ def get_running():
     return Q(end_date=None) | Q(end_date__gte=today)
 
 
+def group_by_asset(subscriptions):
+    links = AssetSubscription.objects.filter(subscription__in=subscriptions)
+    grouped = defaultdict(list)
+    for link in links.select_related("subscription__contact"):
+        grouped[link.asset_id].append(link.subscription)
+    return grouped
+
+
 def get_rented_by_subscription():
     """The running subscriptions of each asset."""
     today = timezone.localdate()
-    running = Subscription.objects.filter(get_running(), start_date__lte=today)
-    links = AssetSubscription.objects.filter(subscription__in=running)
-    subscriptions = defaultdict(list)
-    for link in links.select_related("subscription__contact"):
-        subscriptions[link.asset_id].append(link.subscription)
-    return subscriptions
+    return group_by_asset(
+        Subscription.objects.filter(get_running(), start_date__lte=today)
+    )
+
+
+def get_upcoming_subscriptions():
+    """
+    The subscriptions of each asset that still have to start.
+
+    A new renter pays the first period with a separate invoice, so the subscription
+    only starts after that.
+    """
+    today = timezone.localdate()
+    return group_by_asset(Subscription.objects.filter(start_date__gt=today))
 
 
 def get_assets():
@@ -109,7 +125,15 @@ def find_not_rented():
 def find_without_subscription():
     subscriptions = get_rented_by_subscription()
     assets = get_assets().filter(effective_status=AssetStates.ISSUED_RENT)
-    assets = list(assets.exclude(pk__in=subscriptions))
+    upcoming = get_upcoming_subscriptions()
+    assets = [
+        asset
+        for asset in assets.exclude(pk__in=subscriptions)
+        if not any(
+            asset.latest_contact_id in (None, subscription.contact_id)
+            for subscription in upcoming[asset.pk]
+        )
+    ]
     contacts = Contact.objects.in_bulk({a.latest_contact_id for a in assets} - {None})
     for asset in assets:
         contact = contacts.get(asset.latest_contact_id)
