@@ -265,6 +265,7 @@ class MoneybirdChangesTest(FrontendTestCase):
         self.assertEqual(result["invoices"]["invoices"][0]["state"], "late")
         self.assertEqual(result["tickets"][0]["description"], "Snaar")
         self.assertEqual(float(result["deposit_on_invoices"]), 100)
+        self.assertEqual(result["invoices_with_deposit"][0]["id"], "5")
         self.assertIn("error", result["contracts"])
 
     def test_contract(self):

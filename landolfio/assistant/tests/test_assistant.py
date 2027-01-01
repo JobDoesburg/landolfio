@@ -31,12 +31,18 @@ def use(name, pk="call_1", **arguments):
 
 @override_settings(ASSISTANT_ENABLED=True)
 class AssistantTestCase(FrontendTestCase):
+    needs_explanation = False
+
     def setUp(self):
         super().setUp()
         self.violin = self.create_asset("V1", location=self.shop)
         patch = mock.patch("assistant.claude.ask_claude", side_effect=self.answer)
         self.ask_claude = patch.start()
         self.addCleanup(patch.stop)
+        if not self.needs_explanation:
+            patch = mock.patch("assistant.claude.is_explained", return_value=True)
+            patch.start()
+            self.addCleanup(patch.stop)
         self.answers = []
         self.requests = []
 
@@ -211,6 +217,55 @@ class ConversationTest(AssistantTestCase):
         self.answers.append([say("Hallo")])
         response = self.finish(self.post("retry", self.conversation.pk))
         self.assertContains(response, "Hallo")
+
+
+class ExplanationTest(AssistantTestCase):
+    needs_explanation = True
+    change = use("add_remark", number="V1", remark="Kras")
+    explanation = use(
+        "explain_situation",
+        "call_2",
+        situation="De viool is **terug**.",
+        checks=[
+            {"subject": "Borg", "state": "open", "finding": "Nog niet teruggestort."}
+        ],
+        plan="Ik zet de kras erbij.",
+    )
+
+    def test_shown_above_the_change(self):
+        response = self.ask("Zet erbij", [self.change, self.explanation])
+        self.assertEqual(response.context["waiting_count"], 1)
+        html = response.content.decode()
+        self.assertIn("<strong>terug</strong>", html)
+        self.assertLess(html.index("teruggestort"), html.index("Kras</dd>"))
+        self.answers.append([say("Klaar")])
+        self.decide("approve", call=ToolCall.objects.get(name="add_remark").pk)
+        self.assertEqual(self.get_remarks(), ["Kras"])
+
+    def test_change_without_explanation_is_refused(self):
+        response = self.ask("Zet erbij", [self.change], [self.explanation, self.change])
+        self.assertEqual(response.context["waiting_count"], 1)
+        self.assertTrue(self.requests[1][-1]["content"][0]["is_error"])
+        self.assertNotContains(response, 'fa-triangle-exclamation fa-fw" aria-hidden')
+
+    def test_incomplete_explanation_does_not_count(self):
+        empty = use("explain_situation", "call_2", situation="", checks=[], plan="x")
+        response = self.ask("Zet erbij", [empty, self.change], [say("Goed")])
+        self.assertEqual(response.context["state"], "idle")
+
+    def test_every_question_needs_an_explanation(self):
+        self.ask("Zet erbij", [self.explanation, self.change])
+        response = self.ask("Nog een", [self.change], [say("Goed")])
+        self.assertEqual(response.context["state"], "idle")
+
+    def test_other_question_while_waiting(self):
+        self.ask("Zet erbij", [self.explanation, self.change])
+        response = self.ask("Waarom?", [say("Daarom")])
+        self.assertContains(response, "Daarom")
+
+    def test_learning_needs_no_explanation(self):
+        response = self.ask("Leer", [use("remember", text="CS is een cellostok")])
+        self.assertEqual(response.context["state"], "waiting")
 
 
 class NewConversationTest(AssistantTestCase):

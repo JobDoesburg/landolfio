@@ -852,3 +852,27 @@ msgid "sends %(count)s email"
 msgid_plural "sends %(count)s emails"
 msgstr[0] "verstuurt %(count)s e-mail"
 msgstr[1] "verstuurt %(count)s e-mails"
+
+msgid "Explanation"
+msgstr "Uitleg"
+
+msgid "The situation"
+msgstr "De situatie"
+
+msgid "Checked"
+msgstr "Nagelopen"
+
+msgid "Right"
+msgstr "In orde"
+
+msgid "Solved by the proposal"
+msgstr "Lost dit voorstel op"
+
+msgid "Still open"
+msgstr "Nog open"
+
+msgid "Not known"
+msgstr "Niet bekend"
+
+msgid "The proposal"
+msgstr "Het voorstel"

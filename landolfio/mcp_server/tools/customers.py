@@ -135,10 +135,12 @@ def get_customer(contact):
     now, tickets, subscriptions, contracts, the newest invoices and the deposit. Start
     with this for a question about a customer, instead of looking up each part. The
     deposit is what was charged minus what was returned on invoices, as of last night.
+    Each sent invoice with a deposit has what is not paid yet. For a return, that is what
+    was not paid out or settled yet. Drafts are only in the invoices.
     """
     found = get_contact_or_error(contact)
-    deposit = Invoice.objects.filter(contact_moneybird_id=found.moneybird_id).aggregate(
-        total=Sum("deposit")
+    deposits = Invoice.objects.filter(contact_moneybird_id=found.moneybird_id).exclude(
+        deposit=0
     )
     tickets = Ticket.objects.filter(contact=found).order_by("closed", "-date_created")
     return describe_contact(found) | {
@@ -148,7 +150,16 @@ def get_customer(contact):
         "subscriptions": search_subscriptions(contact=contact),
         "contracts": look_up(search_contracts, contact),
         "invoices": look_up(search_invoices, contact),
-        "deposit_on_invoices": deposit["total"] or 0,
+        "deposit_on_invoices": deposits.aggregate(total=Sum("deposit"))["total"] or 0,
+        "invoices_with_deposit": [
+            {
+                "id": str(invoice.moneybird_id),
+                "date": invoice.date,
+                "deposit": invoice.deposit,
+                "unpaid": invoice.unpaid,
+            }
+            for invoice in deposits
+        ],
     }
 
 

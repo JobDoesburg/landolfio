@@ -24,7 +24,10 @@
         {% else %}
             {% if message.text %}<div class="assistant-answer">{{ message.text|as_answer }}</div>{% endif %}
             {% for call in message.calls.all %}
-                {% if call.preview %}
+                {% if call|is_hidden %}
+                {% elif call|is_explanation %}
+                    {% include "assistant/explanation.html" %}
+                {% elif call.preview %}
                     {% include "assistant/change.html" %}
                 {% else %}
                     <div class="assistant-call">
