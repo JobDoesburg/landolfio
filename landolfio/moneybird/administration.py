@@ -45,6 +45,14 @@ class Administration(ABC):
     def delete(self, resource_path: str, data: dict = None):
         """Do a DELETE request on the Moneybird administration."""
 
+    @abstractmethod
+    def download(self, resource_path: str) -> bytes:
+        """Get the content of a file on the Moneybird administration."""
+
+    @abstractmethod
+    def upload(self, resource_path: str, file: tuple):
+        """Send a file, as its name and content, to the Moneybird administration."""
+
     class InvalidResourcePath(Exception):
         """The given resource path is invalid."""
 
@@ -163,6 +171,7 @@ class HttpsAdministration(Administration):
     """The HTTPS implementation of the MoneyBird Administration interface."""
 
     timeout = (5, 15)
+    file_timeout = (5, 60)
 
     def __init__(self, key, administration_id: int):
         """Create a new MoneyBird administration connection."""
@@ -222,6 +231,24 @@ class HttpsAdministration(Administration):
         logging.debug(f"DELETE {url}")
         body = {} if data is None else {"data": json.dumps(data)}
         response = self._request("delete", url, **body)
+        return self._process_response(response)
+
+    def download(self, resource_path: str) -> bytes:
+        """Get the content of a file, which Moneybird redirects to."""
+        url = self._build_url(resource_path)
+        logging.debug(f"GET {url}")
+        response = self._request("get", url, timeout=self.file_timeout)
+        if response.status_code != 200:
+            self._process_response(response)
+        return response.content
+
+    def upload(self, resource_path: str, file: tuple):
+        """Send a file, as its name and content."""
+        url = self._build_url(resource_path)
+        logging.debug(f"POST {url} with {file[0]}")
+        response = self._request(
+            "post", url, files={"file": file}, timeout=self.file_timeout
+        )
         return self._process_response(response)
 
 

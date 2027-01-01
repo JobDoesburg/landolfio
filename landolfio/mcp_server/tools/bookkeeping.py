@@ -37,6 +37,8 @@ MONTHS = {
     "description": "Whole months, at most 12: this_month, prev_month, this_quarter, "
     "prev_quarter, this_year, prev_year or 202601..202603",
 }
+MAX_EVENTS = 50
+EVENT_KINDS = ("Contact", "SalesInvoice", "Document", "FinancialMutation")
 DOCUMENT_KIND = {"type": "string", "enum": list(DOCUMENTS)}
 
 
@@ -185,6 +187,7 @@ def summarize_transaction(data, accounts):
         "not_processed_amount": data.get("amount_open"),
         "linked_to": [
             {
+                "booking": payment.get("id"),
                 "type": payment.get("invoice_type"),
                 "id": payment.get("invoice_id"),
                 "price": payment.get("price"),
@@ -193,6 +196,7 @@ def summarize_transaction(data, accounts):
         ]
         + [
             {
+                "booking": booking.get("id"),
                 "ledger_account": accounts.get(booking.get("ledger_account_id")),
                 "description": booking.get("description"),
                 "price": booking.get("price"),
@@ -367,3 +371,69 @@ def search_bookings(period, contact=None, ledger_account=None, page=1):
             for booking in bookings
         ],
     }
+
+
+def get_user_names():
+    try:
+        users = read_moneybird(
+            "users",
+            {
+                "include_inactive": "true",
+                "include_accountants": "true",
+                "include_api_users": "true",
+            },
+        )
+    except ToolError:
+        return {}
+    return {user["id"]: user["name"] for user in users}
+
+
+@tool(
+    "View history",
+    {
+        "kind": {
+            "type": "string",
+            "enum": list(EVENT_KINDS),
+            "description": "The newest changes of this kind. Document is a purchase "
+            "invoice or receipt, and FinancialMutation a bank transaction",
+        },
+        "contact": {"type": "integer", "description": "Id from search_contacts"},
+        "id": {
+            "type": "string",
+            "description": "Only of this one: the id on Moneybird of an invoice, "
+            "document or transaction",
+        },
+    },
+    permission=PERMISSION,
+    readOnlyHint=True,
+    openWorldHint=True,
+)
+def get_history(kind=None, contact=None, **chosen):
+    """
+    Who changed what on Moneybird, with the newest 50 first. Give a kind, a contact or
+    an id. Changes of Landolfio itself are under the name of its API user.
+    """
+    params = {"per_page": MAX_EVENTS}
+    if kind:
+        params["entity_type"] = kind
+    if "id" in chosen:
+        if not chosen["id"].isdecimal():
+            raise ToolError("Use the id on Moneybird.")
+        params["entity_id"] = chosen["id"]
+    elif contact is not None:
+        params["entity_id"] = str(get_contact_or_error(contact).moneybird_id)
+    if len(params) == 1:
+        raise ToolError("Give a kind, a contact or an id.")
+    events = read_moneybird("events", params)
+    names = get_user_names() if events else {}
+    return [
+        {
+            "at": event.get("created_at"),
+            "by": names.get(event.get("user_id"), "unknown"),
+            "action": event.get("action"),
+            "kind": event.get("entity_type"),
+            "id": event.get("entity_id"),
+            "changes": event.get("data") or {},
+        }
+        for event in events
+    ]

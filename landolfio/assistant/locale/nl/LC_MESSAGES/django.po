@@ -685,3 +685,108 @@ msgstr "Hoort bij"
 
 msgid "Amount"
 msgstr "Bedrag"
+
+msgid "Create product"
+msgstr "Product aanmaken"
+
+msgid "Change product"
+msgstr "Product wijzigen"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Frequency"
+msgstr "Frequentie"
+
+msgid "VAT"
+msgstr "Btw"
+
+msgid "day"
+msgstr "dag"
+
+msgid "week"
+msgstr "week"
+
+msgid "month"
+msgstr "maand"
+
+msgid "quarter"
+msgstr "kwartaal"
+
+msgid "year"
+msgstr "jaar"
+
+msgid "View subscription"
+msgstr "Abonnement bekijken"
+
+msgid "Change rate of subscription"
+msgstr "Tarief van abonnement wijzigen"
+
+msgid "Charge extra with subscription"
+msgstr "Extra bedrag bij abonnement"
+
+msgid "Settle credit invoice"
+msgstr "Creditfactuur verrekenen"
+
+msgid "Undo link of bank transaction"
+msgstr "Koppeling van banktransactie losmaken"
+
+msgid "Make customer portal link"
+msgstr "Link naar klantportaal maken"
+
+msgid "Separate invoice"
+msgstr "Losse factuur"
+
+msgid "Moneybird makes one for the difference in price until the next period"
+msgstr "Moneybird maakt er een voor het prijsverschil tot de volgende periode"
+
+msgid "Settle with"
+msgstr "Verrekenen met"
+
+msgid "Find double contacts"
+msgstr "Dubbele contacten zoeken"
+
+msgid "Archive contact"
+msgstr "Contact archiveren"
+
+msgid "Create purchase invoice"
+msgstr "Inkoopfactuur aanmaken"
+
+msgid "View attachments"
+msgstr "Bijlagen bekijken"
+
+msgid "Add attachment"
+msgstr "Bijlage toevoegen"
+
+msgid "Delete draft invoice"
+msgstr "Conceptfactuur verwijderen"
+
+msgid "Pause reminders"
+msgstr "Herinneringen pauzeren"
+
+msgid "Mark invoice as uncollectible"
+msgstr "Factuur oninbaar melden"
+
+msgid "View history"
+msgstr "Geschiedenis bekijken"
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "automatic"
+msgstr "automatisch"
+
+msgid "paused"
+msgstr "gepauzeerd"
+
+msgid "Unpaid"
+msgstr "Openstaand"
+
+msgid "Reminders"
+msgstr "Herinneringen"
+
+msgid "Uncollectible from"
+msgstr "Oninbaar vanaf"
+
+msgid "Used in Landolfio"
+msgstr "Gebruikt in Landolfio"

@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact
 from mcp_server.tools import moneybird_changes as changes
+from mcp_server.tools import moneybird_contacts, moneybird_documents
 from mcp_server.tools.bookkeeping import summarize_document
 from mcp_server.tools.invoices import summarize_invoice
 
@@ -23,6 +24,14 @@ LABELS = {
     "country": gettext_lazy("Country"),
     "phone": gettext_lazy("Phone"),
     "email": gettext_lazy("Email"),
+}
+
+FREQUENCIES = {
+    "day": gettext_lazy("day"),
+    "week": gettext_lazy("week"),
+    "month": gettext_lazy("month"),
+    "quarter": gettext_lazy("quarter"),
+    "year": gettext_lazy("year"),
 }
 
 
@@ -99,6 +108,41 @@ def preview_mandate(contact, message=""):
     }
 
 
+def show_product(product):
+    frequency = "–"
+    if product["frequency_type"]:
+        unit = FREQUENCIES[product["frequency_type"]]
+        frequency = f"{product['frequency'] or 1} × {unit}"
+    return {
+        _("Name"): product["title"] or "–",
+        _("Description"): product["description"] or "–",
+        _("Price"): show_price(product["price"]),
+        _("Frequency"): frequency,
+        _("Category"): product["ledger_account"] or "–",
+        _("VAT"): product["tax_rate"] or "–",
+    }
+
+
+def preview_new_product(**values):
+    _data, _old, product = changes.prepare_product(**values)
+    return {
+        "rows": [make_row(label, new) for label, new in show_product(product).items()]
+    }
+
+
+def preview_product(product, **values):
+    _data, old, new = changes.prepare_product(product, **values)
+    before = show_product(old)
+    return {
+        "subject": old["title"] or old["description"],
+        "rows": [
+            make_row(label, value, before[label])
+            for label, value in show_product(new).items()
+            if value != before[label]
+        ],
+    }
+
+
 def preview_new_subscription(contact, product, start_date, reference):
     contact, data = changes.prepare_subscription(
         contact, product, start_date, reference
@@ -115,11 +159,50 @@ def preview_new_subscription(contact, product, start_date, reference):
     }
 
 
-def preview_end(subscription, end_date):
-    subscription = changes.prepare_end(subscription, end_date)
+def preview_portal(contact):
+    contact = changes.get_contact_or_error(contact)
+    return {"subject": show_contact(contact), "url": contact.moneybird_url, "rows": []}
+
+
+def describe_subscription(subscription):
     return {
         "subject": f"{subscription.contact} · {subscription.reference}",
         "url": subscription.moneybird_url,
+    }
+
+
+def preview_rate(subscription, product):
+    subscription, old, new, _data = changes.prepare_rate(subscription, product)
+    names = [
+        f"{data.get('title') or data.get('description')} · {show_price(data['price'])}"
+        for data in (new, old)
+    ]
+    note = _("Moneybird makes one for the difference in price until the next period")
+    return describe_subscription(subscription) | {
+        "rows": [
+            make_row(_("Product"), *names),
+            make_row(_("Separate invoice"), note),
+        ]
+    }
+
+
+def preview_charge(subscription, product, description, price=None):
+    subscription, product, data = changes.prepare_charge(
+        subscription, product, description, price
+    )
+    return describe_subscription(subscription) | {
+        "rows": [
+            make_row(_("Description"), description),
+            make_row(_("Price"), show_price(data["price"])),
+            make_row(_("Category"), product["ledger_account"] or "–"),
+            make_row(_("VAT"), product["tax_rate"] or "–"),
+        ]
+    }
+
+
+def preview_end(subscription, end_date):
+    subscription = changes.prepare_end(subscription, end_date)
+    return describe_subscription(subscription) | {
         "rows": [
             make_row(
                 _("End date"), show_date(end_date), show_date(subscription.end_date)
@@ -175,6 +258,16 @@ def preview_credit(invoice, credited_lines, lines=()):
     return describe_invoice(data) | {"rows": [*rows, *get_line_rows(line_changes)]}
 
 
+def preview_settlement(invoice):
+    data, original, amount = changes.prepare_settlement(invoice)
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Settle with"), changes.get_invoice_name(original)),
+            make_row(_("Amount"), show_price(amount)),
+        ]
+    }
+
+
 def preview_document(kind, document, **values):
     _path, data, changed, line_changes = changes.prepare_document_changes(
         kind, document, **values
@@ -202,20 +295,105 @@ def preview_document(kind, document, **values):
     }
 
 
+def describe_transaction(data):
+    parts = [show_date(data.get("date")), show_price(data["amount"])]
+    return {
+        "subject": " · ".join(filter(None, [*parts, data.get("contra_account_name")]))
+    }
+
+
 def preview_link(transaction, **target):
     data, _kind, _pk, name, amount = changes.prepare_link(transaction, **target)
-    sender = data.get("contra_account_name") or ""
-    return {
-        "subject": " · ".join(
-            filter(
-                None,
-                [show_date(data.get("date")), show_price(data["amount"]), sender],
-            )
-        ),
+    return describe_transaction(data) | {
         "rows": [
             make_row(_("Description"), data.get("message") or "–"),
             make_row(_("Belongs to"), name),
             make_row(_("Amount"), show_price(amount)),
+        ],
+    }
+
+
+def preview_unlink(transaction, booking):
+    data, _kind, name, amount = changes.prepare_unlink(transaction, booking)
+    return describe_transaction(data) | {
+        "rows": [
+            make_row(_("Description"), data.get("message") or "–"),
+            make_row(_("Belongs to"), "–", name),
+            make_row(_("Amount"), show_price(amount)),
+        ],
+    }
+
+
+def preview_new_document(kind, contact, date, lines, reference="", due_date=None):
+    contact, _data, line_changes = moneybird_documents.prepare_document(
+        kind, contact, date, lines, reference, due_date
+    )
+    rows = [make_row(_("Date"), show_date(date))]
+    if due_date:
+        rows.append(make_row(_("Due date"), show_date(due_date)))
+    if reference:
+        rows.append(make_row(_("Reference"), reference))
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [*rows, *get_line_rows(line_changes)],
+    }
+
+
+def preview_attachment(kind, document, asset, photo):
+    data, _attachment = moneybird_documents.prepare_attachment(
+        kind, document, asset, photo
+    )
+    subject, url = moneybird_documents.describe_target(kind, data)
+    return {
+        "subject": subject,
+        "url": url,
+        "rows": [make_row(_("Photo"), f"{asset} · {photo}")],
+    }
+
+
+def preview_deletion(invoice):
+    data = changes.prepare_deletion(invoice)
+    accounts = changes.get_ledger_accounts()
+    lines = data.get("details") or []
+    return describe_invoice(data) | {
+        "rows": list(
+            get_line_rows(
+                (changes.describe_line(line, accounts), None) for line in lines
+            )
+        )
+    }
+
+
+def preview_pause(invoice, is_paused):
+    data = changes.prepare_pause(invoice, is_paused)
+    states = [_("automatic"), _("paused")]
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Unpaid"), show_price(data.get("total_unpaid"))),
+            make_row(_("Reminders"), states[is_paused], states[not is_paused]),
+        ]
+    }
+
+
+def preview_uncollectible(invoice, date):
+    data = changes.read_unpaid_invoice(invoice)
+    changes.parse_day(date)
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Unpaid"), show_price(data.get("total_unpaid"))),
+            make_row(_("Uncollectible from"), show_date(date)),
+        ]
+    }
+
+
+def preview_archive(contact):
+    contact = moneybird_contacts.prepare_archive(contact)
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [
+            make_row(_("Used in Landolfio"), _("yes") if contact.is_used else _("no"))
         ],
     }
 
@@ -225,8 +403,21 @@ PREVIEWS = {
     "update_contact": preview_contact,
     "make_mandate_link": preview_mandate,
     "email_mandate_request": preview_mandate,
+    "create_product": preview_new_product,
+    "update_product": preview_product,
     "start_subscription": preview_new_subscription,
     "stop_subscription": preview_end,
+    "change_subscription_product": preview_rate,
+    "add_subscription_charge": preview_charge,
+    "make_portal_link": preview_portal,
+    "settle_credit_invoice": preview_settlement,
+    "unlink_transaction": preview_unlink,
+    "create_document": preview_new_document,
+    "add_attachment": preview_attachment,
+    "delete_draft_invoice": preview_deletion,
+    "pause_reminders": preview_pause,
+    "mark_as_uncollectible": preview_uncollectible,
+    "archive_contact": preview_archive,
     "create_draft_invoice": preview_new_invoice,
     "update_draft_invoice": preview_draft,
     "create_draft_credit_invoice": preview_credit,

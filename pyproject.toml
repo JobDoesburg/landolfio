@@ -35,6 +35,7 @@ dependencies = [
     "django-oauth-toolkit>=3.4.2",
     "anthropic>=2.0",
     "markdown>=3.11.5",
+    "pypdfium2>=5.16.1",
 ]
 
 [dependency-groups]
