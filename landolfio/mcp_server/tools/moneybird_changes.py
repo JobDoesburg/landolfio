@@ -3,7 +3,7 @@ What Claude can change on Moneybird: contacts, mandates, products, subscriptions
 drafts and purchases.
 
 Each `prepare_` function checks a change and collects what is there now, so that it can
-also be shown before somebody approves it. Nothing here sends an invoice.
+also be shown before somebody approves it.
 """
 
 from decimal import Decimal
@@ -758,8 +758,8 @@ def prepare_new_invoice(contact, lines, reference=""):
 )
 def create_draft_invoice(contact, lines, reference=""):
     """
-    Create a draft of a sales invoice, with prices including VAT. Nothing is sent: a
-    colleague checks and sends it on Moneybird. Look at an earlier invoice of the same
+    Create a draft of a sales invoice, with prices including VAT. Nothing is sent: that
+    is a separate step with send_invoice. Look at an earlier invoice of the same
     kind for the ledger accounts and tax rates.
     """
     _contact, data, _changes = prepare_new_invoice(contact, lines, reference)
@@ -829,7 +829,8 @@ def create_draft_credit_invoice(invoice, credited_lines, lines=()):
     """
     Create a draft of a credit invoice for lines of a sent invoice, for example for only
     the deposit. Check first that there is no credit invoice for it yet, also not a
-    draft. Nothing is sent or paid back: a colleague does that.
+    draft. Nothing is sent, which is a separate step with send_invoice. Nothing is paid
+    back: a colleague does that.
     """
     _data, _credited, details, _changes = prepare_credit(invoice, credited_lines, lines)
     draft = change_moneybird(
@@ -875,6 +876,69 @@ def delete_draft_invoice(invoice):
     prepare_deletion(invoice)
     change_moneybird("delete", f"sales_invoices/{invoice}")
     return {"id": invoice, "is_deleted": True}
+
+
+def prepare_sending(invoice, method, total):
+    """The draft, and the address if Moneybird emails it."""
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    if data.get("state") != "draft":
+        raise ToolError("Only a draft can be sent.")
+    if Decimal(data["total_price_incl_tax"]) != Decimal(str(total)):
+        raise ToolError("The total is different. Look at the draft again.")
+    if method == "manual":
+        return data, None
+    contact = data.get("contact") or {}
+    email = contact.get("send_invoices_to_email") or contact.get("email")
+    if not email:
+        raise ToolError("This contact has no email address.")
+    return data, email
+
+
+@tool(
+    "Send invoice",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "method": {
+            "type": "string",
+            "enum": ["manual", "email"],
+            "description": "manual sends no email: Moneybird only makes the invoice "
+            "final, and the user gives it to the customer. With email, Moneybird emails "
+            "it to the customer right away",
+        },
+        "total": {
+            "type": "number",
+            "description": "The total_incl_tax of the draft that you looked at",
+        },
+        "message": {
+            "type": "string",
+            "description": "The text of the email, only if it is not the usual text",
+        },
+    },
+    ["invoice", "method", "total"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def send_invoice(invoice, method, total, message=""):
+    """
+    Make a draft invoice or credit invoice final, so that it gets its number and date.
+    This cannot be undone. Use manual unless the user asks for an email, and say clearly
+    whether an email goes out. Look at the contact, lines and total of the draft first.
+    """
+    _data, email = prepare_sending(invoice, method, total)
+    sending = {"delivery_method": "Manual"}
+    if email:
+        sending = {"delivery_method": "Email", "email_address": email}
+        if message.strip():
+            sending["email_message"] = message
+    path = f"sales_invoices/{invoice}"
+    change_moneybird(
+        "patch", f"{path}/send_invoice", {"sales_invoice_sending": sending}
+    )
+    data = read_moneybird(path)
+    return summarize_invoice(data) | {
+        "is_emailed_to": email,
+        "customer_url": data.get("url"),
+    }
 
 
 def read_unpaid_invoice(invoice):
