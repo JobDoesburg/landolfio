@@ -3632,6 +3632,11 @@ msgstr "Nieuwe klant: niet gevonden in Moneybird. Je kunt gewoon doorgaan."
 msgid "Not linked to a customer in Moneybird yet"
 msgstr "Nog niet gekoppeld aan een klant in Moneybird"
 
+#: new_rental_customers/requirements.py
+#, python-format
+msgid "Not on the rental agreement: %(names)s"
+msgstr "Niet op het huurcontract: %(names)s"
+
 msgid "through Claude"
 msgstr "via Claude"
 

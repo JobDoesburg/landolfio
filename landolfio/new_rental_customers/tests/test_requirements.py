@@ -93,11 +93,17 @@ class RequirementsTest(FrontendTestCase):
 
     def test_contract_for_other_instruments(self):
         self.create_asset("C9")
-        self.add_estimate(1, "C9")
+        self.add_estimate(1, "C9", estimate_date="2020-01-01", sent_at="2020-01-01")
         self.assertEqual(self.check(0)[0], "missing")
-        line = {"description": "Huur viool V1"}
-        self.add_estimate(2, None, details=[line], sent_at="2026-02-01")
-        self.assertEqual(self.check(0), ("done", "2026-2, verstuurd op 01-02-2026"))
+        self.add_estimate(2, "C9")
+        sent = "verstuurd op 21-02-2026\nNiet op het huurcontract:"
+        self.assertEqual(self.check(0), ("check", f"2026-2 · C9, {sent} S2, V1"))
+        lines = [{"description": "V11: 4/4 viool"}, {"description": "S2: strijkstok"}]
+        self.add_estimate(3, "", details=lines)
+        self.assertEqual(self.check(0), ("check", f"2026-3, {sent} V1"))
+        lines = [{"description": "V1: 4/4 viool"}, {"description": "S2: strijkstok"}]
+        self.add_estimate(4, None, details=lines, sent_at="2026-02-01")
+        self.assertEqual(self.check(0), ("done", "2026-4, verstuurd op 01-02-2026"))
 
     def test_subscription(self):
         self.add_subscription(
