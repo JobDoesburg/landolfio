@@ -3750,3 +3750,36 @@ msgstr "Overig"
 
 msgid "through Moneybird"
 msgstr "via Moneybird"
+
+#, python-format
+msgid "signed on %(date)s"
+msgstr "getekend op %(date)s"
+
+msgid "not signed yet"
+msgstr "nog niet getekend"
+
+msgid "Invoices"
+msgstr "Facturen"
+
+#, python-format
+msgid "Draft of € %(amount)s is not sent yet"
+msgstr "Concept van € %(amount)s is nog niet verstuurd"
+
+#, python-format
+msgid "€ %(amount)s is not paid out to the customer yet"
+msgstr "€ %(amount)s is nog niet uitbetaald aan de klant"
+
+#, python-format
+msgid "€ %(amount)s is not paid in time, the oldest was due on %(date)s"
+msgstr "€ %(amount)s is niet op tijd betaald, de oudste had op %(date)s betaald moeten zijn"
+
+#, python-format
+msgid "€ %(amount)s still has to be paid, that is not late yet"
+msgstr "€ %(amount)s staat nog open, dat is nog niet te laat"
+
+msgid "Everything is paid."
+msgstr "Alles is betaald."
+
+#, python-format
+msgid "Returned on the invoice of %(date)s, but not paid out yet"
+msgstr "Terugbetaling staat op de factuur van %(date)s, maar is nog niet uitbetaald"

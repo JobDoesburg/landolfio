@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import timedelta
+from decimal import Decimal
 
 from django.utils import timezone
 from django.utils.dateparse import parse_date
@@ -22,6 +23,8 @@ PAGE_SIZE = 100
 # The papers are sometimes made before the customer fills in the form
 BEFORE_REGISTRATION = timedelta(days=14)
 WITHDRAWN = ("rejected", "archived")
+SIGNED = ("accepted", "billed")
+UNPAID = "draft|open|pending_payment|late|reminded"
 
 DONE = "done"
 CHECK = "check"
@@ -41,14 +44,17 @@ def format_date(day):
     return f"{day:%d-%m-%Y}"
 
 
-def fetch_documents(administration, kind, contact):
-    """All invoices or estimates of a contact."""
+def fetch_documents(administration, kind, contact, states=None):
+    """The invoices or estimates of a contact."""
     documents, page = [], 1
+    filters = f"contact_id:{contact.moneybird_id}"
+    if states:
+        filters += f",state:{states}"
     while True:
         found = administration.get(
             kind,
             params={
-                "filter": f"contact_id:{contact.moneybird_id}",
+                "filter": filters,
                 "per_page": PAGE_SIZE,
                 "page": page,
             },
@@ -70,8 +76,27 @@ def get_start(ticket):
     return min(created, ticket.date_received or created) - BEFORE_REGISTRATION
 
 
-def check_contract(contact, assets, start, administration, withdrawn=WITHDRAWN):
-    """Rental agreements are estimates on Moneybird."""
+def describe_contract(data):
+    """When an agreement was sent and signed."""
+    name = " · ".join(filter(None, [data["estimate_id"], data["reference"]]))
+    if not data["sent_at"]:
+        return _("%(name)s is not sent yet.") % {"name": name or _("The draft")}
+    text = _("%(name)s, sent on %(date)s") % {
+        "name": name,
+        "date": format_date(parse_date(data["sent_at"][:10])),
+    }
+    if data["accepted_at"]:
+        day = parse_date(data["accepted_at"][:10])
+        text += ", " + _("signed on %(date)s") % {"date": format_date(day)}
+    return text
+
+
+def check_contract(contact, assets, start, administration, is_over=False):
+    """
+    Rental agreements are estimates on Moneybird.
+
+    After the rental, the agreement may already be archived, and nobody has to sign it.
+    """
     label = _("Rental agreement")
     numbers = get_asset_numbers()
     asset_ids = {asset.pk for asset in assets}
@@ -88,7 +113,7 @@ def check_contract(contact, assets, start, administration, withdrawn=WITHDRAWN):
     estimates = [
         (get_linked(data), data)
         for data in fetch_documents(administration, "estimates", contact)
-        if data["state"] not in withdrawn
+        if data["state"] not in (("rejected",) if is_over else WITHDRAWN)
     ]
     estimates = [item for item in estimates if item[0] or is_recent(item[1])]
     if not estimates:
@@ -101,18 +126,14 @@ def check_contract(contact, assets, start, administration, withdrawn=WITHDRAWN):
             item[1]["estimate_date"] or "",
         ),
     )
-    name = " · ".join(filter(None, [data["estimate_id"], data["reference"]]))
-    if data["sent_at"]:
-        text = _("%(name)s, sent on %(date)s") % {
-            "name": name,
-            "date": format_date(parse_date(data["sent_at"][:10])),
-        }
-    else:
-        text = _("%(name)s is not sent yet.") % {"name": name or _("The draft")}
+    text = describe_contract(data)
+    is_signed = is_over or data["accepted_at"] or data["state"] in SIGNED
+    if data["sent_at"] and not is_signed:
+        text += ", " + _("not signed yet")
     missing = ", ".join(asset.name for asset in assets if asset.pk not in linked)
     if missing:
         text += "\n" + _("Not on the rental agreement: %(names)s") % {"names": missing}
-    state = DONE if data["sent_at"] and not missing else CHECK
+    state = DONE if data["sent_at"] and is_signed and not missing else CHECK
     return Requirement(label, state, text, get_document_url("estimates", data))
 
 
@@ -188,6 +209,57 @@ def check_deposit(ticket, administration):
     return Requirement(
         label, DONE, f"{text}, {paid}", get_document_url("sales_invoices", data)
     )
+
+
+def check_invoices(contact, administration):
+    """What is not sent, paid or paid out yet, of all invoices of a contact."""
+    label = _("Invoices")
+    today = timezone.localdate()
+    invoices = fetch_documents(administration, "sales_invoices", contact, UNPAID)
+    drafts, late, waiting, to_return = [], [], [], []
+    for data in invoices:
+        unpaid = Decimal(data["total_unpaid"])
+        due = parse_date(data["due_date"] or "")
+        if not unpaid:
+            continue
+        if data["state"] == "draft":
+            drafts.append((unpaid, data))
+        elif unpaid < 0:
+            to_return.append((unpaid, data))
+        elif due and due < today:
+            late.append((unpaid, data))
+        else:
+            waiting.append((unpaid, data))
+
+    def get_total(items):
+        return number_format(abs(sum(unpaid for unpaid, _data in items)), 2)
+
+    texts = [
+        _("Draft of € %(amount)s is not sent yet")
+        % {"amount": number_format(unpaid, 2)}
+        for unpaid, _data in drafts
+    ]
+    if to_return:
+        texts.append(
+            _("€ %(amount)s is not paid out to the customer yet")
+            % {"amount": get_total(to_return)}
+        )
+    if late:
+        oldest = min(parse_date(data["due_date"]) for _unpaid, data in late)
+        texts.append(
+            _("€ %(amount)s is not paid in time, the oldest was due on %(date)s")
+            % {"amount": get_total(late), "date": format_date(oldest)}
+        )
+    wrong = drafts + to_return + late
+    if waiting:
+        text = _("€ %(amount)s still has to be paid, that is not late yet")
+        texts.append(text % {"amount": get_total(waiting)})
+    if not texts:
+        texts.append(_("Everything is paid."))
+    url = get_document_url("sales_invoices", wrong[0][1]) if wrong else None
+    if len(wrong) > 1:
+        url = contact.moneybird_url
+    return Requirement(label, CHECK if wrong else DONE, "\n".join(texts), url)
 
 
 def look_up(label, check, *args, **kwargs):
