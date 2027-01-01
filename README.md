@@ -89,7 +89,7 @@ export MONEYBIRD_ADMINISTRATION_ID=...
 
 - Users who are not a superuser need the permission `assistant.use_assistant`, and `assistant.view_bookkeeping` for purchases, bank transactions and reports. To change something on Moneybird, such as contacts, mandates, products, subscriptions, invoices, purchases and bank links, they need `assistant.change_moneybird`.
 - The check for mistakes runs every hour when the task worker and the scheduler run. Otherwise, use "Check now" on `/assistant/problems/`.
-- `ASSISTANT_AUTOMATIC_TICKETS=True` (an environment variable) creates tickets for new problems. It is off by default.
+- `ASSISTANT_AUTOMATIC_TICKETS=True` (an environment variable) creates tickets for new problems, except for differences with Moneybird in what is sold or amortized. It is off by default.
 - The assistant proposes to remember what it learns, for everybody. `/assistant/memory/` shows it, to correct or delete.
 - Conversations, including data of customers, are sent to Anthropic, and through the AI gateway when `ANTHROPIC_BASE_URL` is set.
 

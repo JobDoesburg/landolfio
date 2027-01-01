@@ -11,6 +11,8 @@ from moneybird.administration import Administration
 
 INVOICES_PER_REQUEST = 100
 THROTTLE_SECONDS = 5 * 60 + 5
+# Moneybird allows 150 requests per 5 minutes, and users need some of them too
+PAUSE_SECONDS = 4
 TIMEOUT = (5, 60)
 NOT_SENT = ("draft", "scheduled")
 # Withheld costs are sometimes booked on the account of the deposits too
@@ -76,7 +78,9 @@ def update_invoices(administration):
     changed = sorted(
         (pk for pk in versions if known.get(pk) != versions[pk]), reverse=True
     )
-    for ids in batched(changed, INVOICES_PER_REQUEST):
+    for index, ids in enumerate(batched(changed, INVOICES_PER_REQUEST)):
+        if index:
+            time.sleep(PAUSE_SECONDS)
         invoices = fetch_invoices(administration, [str(pk) for pk in ids])
         Invoice.objects.bulk_create(
             [

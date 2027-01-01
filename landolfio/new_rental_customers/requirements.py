@@ -268,6 +268,8 @@ def look_up(label, check, *args, **kwargs):
         return check(*args, get_moneybird_administration(), **kwargs)
     except Administration.Unauthorized:
         text = _("Landolfio has no access to this on Moneybird.")
+    except Administration.Throttled:
+        text = _("Moneybird gets too many requests now. Try again in five minutes.")
     except (Administration.Error, MoneybirdNotConfiguredError):
         text = _("Moneybird could not be reached.")
     return Requirement(label, UNKNOWN, text)

@@ -97,6 +97,46 @@ class CheckTest(CheckTestCase):
         self.create_asset("V2")
         self.assertEqual(self.find(), [])
 
+    def test_different_disposal(self):
+        for number, (name, status, disposal) in enumerate(
+            [
+                ("V1", "sold", None),
+                ("V2", "available", "divested"),
+                ("V3", "sold", "out_of_use"),
+                ("V4", "sold", "divested"),
+                ("V5", "amortized", "out_of_use"),
+                ("V6", "available", ""),
+            ]
+        ):
+            moneybird_id = number + 1
+            self.create_asset(
+                name, status, moneybird_asset_id=moneybird_id, disposal=disposal
+            )
+        self.create_asset("V7", "sold")
+        self.assertCountEqual(
+            self.find(), [("different_disposal", [name]) for name in ("V1", "V2", "V3")]
+        )
+        texts = [problem.description for problem in get_open_problems()]
+        self.assertIn(
+            "V1 heeft de status verkocht, maar is op Moneybird niet afgestoten.", texts
+        )
+        self.assertIn(
+            "V3 heeft de status verkocht, maar is op Moneybird afgestoten met als "
+            "reden: buiten gebruik.",
+            texts,
+        )
+        Asset.objects.filter(name="V1").update(disposal="divested")
+        self.assertEqual(len(self.find()), 2)
+
+    @override_settings(ASSISTANT_AUTOMATIC_TICKETS=True)
+    def test_no_automatic_tickets_for_different_disposals(self):
+        self.create_asset("V1", "sold", moneybird_asset_id=1)
+        update_problems()
+        Problem.objects.update(first_seen=timezone.now() - timedelta(days=2))
+        check_for_problems.call()
+        self.assertEqual(len(get_open_problems()), 1)
+        self.assertFalse(Ticket.objects.exists())
+
     def test_subscription_but_not_rented(self):
         self.create_asset("VI1434")
         self.create_asset("V323", status="sold")

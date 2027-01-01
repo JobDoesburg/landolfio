@@ -167,5 +167,7 @@ class RequirementsTest(FrontendTestCase):
         self.assertContains(response, "geen toegang")
         self.assertContains(response, "gefactureerd op")
         self.assertNotContains(response, "dit ticket kan dicht")
+        self.documents["estimates"] = Administration.Throttled(429)
+        self.assertContains(self.client.get(url), "te veel verzoeken")
         self.ticket.close()
         self.assertNotContains(self.client.get(self.ticket.get_absolute_url()), url)

@@ -3783,3 +3783,26 @@ msgstr "Alles is betaald."
 #, python-format
 msgid "Returned on the invoice of %(date)s, but not paid out yet"
 msgstr "Terugbetaling staat op de factuur van %(date)s, maar is nog niet uitbetaald"
+
+msgid "out of use"
+msgstr "buiten gebruik"
+
+msgid "divested"
+msgstr "verkocht"
+
+#, python-format
+msgid "%(asset)s has the status %(status)s, but on Moneybird it is disposed of as %(reason)s."
+msgstr "%(asset)s heeft de status %(status)s, maar is op Moneybird afgestoten met als reden: %(reason)s."
+
+#, python-format
+msgid "%(asset)s has the status %(status)s, but on Moneybird it is not disposed of."
+msgstr "%(asset)s heeft de status %(status)s, maar is op Moneybird niet afgestoten."
+
+msgid "Sold or amortized, but not the same on Moneybird"
+msgstr "Verkocht of afgeschreven, maar anders op Moneybird"
+
+msgid "Read the timeline to find out which one is right. Then correct the status, or how it is disposed of on Moneybird."
+msgstr "Lees de tijdlijn om te zien wat er klopt. Verbeter dan de status, of hoe het op Moneybird is afgestoten."
+
+msgid "Moneybird gets too many requests now. Try again in five minutes."
+msgstr "Moneybird krijgt nu te veel verzoeken. Probeer het over vijf minuten opnieuw."
