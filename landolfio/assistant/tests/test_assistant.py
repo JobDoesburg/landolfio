@@ -344,6 +344,7 @@ class ClaudeTest(FrontendTestCase):
         names = {tool["name"] for tool in get_tools(read_only=True)}
         self.assertIn("get_asset", names)
         self.assertFalse(names & {"change_status", "remember", "open_page"})
+        self.assertFalse(names & {"get_report", "search_transactions"})
 
     @override_settings(ANTHROPIC_API_KEY="wrong", ASSISTANT_ENABLED=True)
     def test_errors_of_claude(self):
