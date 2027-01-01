@@ -24,6 +24,7 @@ from inventory.services import set_property_value
 from inventory_frontend.filters import SORT_OPTIONS, AssetFilter
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.queries import WARNINGS, with_holder
+from inventory_frontend.rental_file import get_rental
 from inventory_frontend.search import find_contacts
 from inventory_frontend.views.assets import get_timeline
 from mcp_server.tools.base import DATE, IDS, ToolError, raise_form_errors, tool
@@ -108,6 +109,25 @@ def describe_event(event):
     if contact:
         details["contact"] = str(contact)
     return details
+
+
+def describe_rental_of(asset):
+    rental = get_rental(asset)
+    if rental is None or not rental.is_relevant:
+        return None
+    found = (
+        [rental.check_assets(), rental.check_subscription()] if rental.contact else []
+    )
+    return {
+        "customer": rental.contact and str(rental.contact),
+        "customer_id": rental.contact and rental.contact.pk,
+        "since": rental.since,
+        "returned_on": rental.returned_on,
+        "found": [
+            {"label": item.label, "state": item.state, "text": item.text}
+            for item in found
+        ],
+    }
 
 
 def describe_asset(asset):
@@ -274,9 +294,12 @@ def search_assets(properties=None, page=1, **filters):
 def get_asset(number):
     """
     Everything about one asset: its details, properties, value, who has it, and the
-    timeline with status changes, remarks and tickets.
+    timeline with status changes, remarks and tickets. For an asset that is rented out,
+    or of which the last rental is not arranged completely, it also has what was found
+    about that rental. Look at the customer for the contract and the deposit.
     """
-    return describe_asset(get_asset_or_error(number))
+    asset = get_asset_or_error(number)
+    return describe_asset(asset) | {"rental": describe_rental_of(asset)}
 
 
 @tool(

@@ -15,6 +15,8 @@ TIMEOUT = (5, 60)
 NOT_SENT = ("draft", "scheduled")
 # Withheld costs are sometimes booked on the account of the deposits too
 DEPOSIT = re.compile(r"borg|kaution|deposit", re.IGNORECASE)
+# A smaller amount is a correction, rather than a deposit that we still have
+MIN_DEPOSIT = Decimal(25)
 PATH = "sales_invoices/synchronization"
 
 logger = logging.getLogger(__name__)

@@ -9,7 +9,6 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import timedelta
-from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Max, Q, Sum
@@ -18,6 +17,7 @@ from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from accounting.invoices import MIN_DEPOSIT
 from accounting.models import Contact, Invoice, Subscription
 from assistant.models import Problem
 from assistant.solutions import (
@@ -27,17 +27,20 @@ from assistant.solutions import (
     solve_without_subscription,
 )
 from inventory.models.asset import ISSUED_STATES, Asset, AssetStates
-from inventory.models.asset_on_document_line import AssetSubscription
 from inventory.models.remarks import Remark
 from inventory.models.status_type import StatusType, get_status_labels
 from inventory.numbers import get_asset_numbers, match_numbers
+from inventory.subscriptions import (
+    get_rented_by_subscription,
+    get_upcoming_subscriptions,
+    is_not_ended,
+)
 from inventory_frontend.queries import with_current_status
 from inventory_frontend.rentals import describe_renters, get_open_renters
 from tickets.models import Ticket, TicketType
 
 RENTAL_WORDS = re.compile(r"\b(verhuurd|gehuurd|huurt|huurder)\b", re.IGNORECASE)
 TICKET_TYPE = "Controle"
-MIN_DEPOSIT = Decimal(25)
 # The deposit can be on an invoice before there is a subscription
 NEW_RENTER = timedelta(days=14)
 
@@ -59,38 +62,6 @@ class Found:
             "ticket": self.ticket,
             "solution": self.solution,
         }
-
-
-def get_running():
-    today = timezone.localdate()
-    return Q(end_date=None) | Q(end_date__gte=today)
-
-
-def group_by_asset(subscriptions):
-    links = AssetSubscription.objects.filter(subscription__in=subscriptions)
-    grouped = defaultdict(list)
-    for link in links.select_related("subscription__contact"):
-        grouped[link.asset_id].append(link.subscription)
-    return grouped
-
-
-def get_rented_by_subscription():
-    """The running subscriptions of each asset."""
-    today = timezone.localdate()
-    return group_by_asset(
-        Subscription.objects.filter(get_running(), start_date__lte=today)
-    )
-
-
-def get_upcoming_subscriptions():
-    """
-    The subscriptions of each asset that still have to start.
-
-    A new renter pays the first period with a separate invoice, so the subscription
-    only starts after that.
-    """
-    today = timezone.localdate()
-    return group_by_asset(Subscription.objects.filter(start_date__gt=today))
 
 
 def get_assets():
@@ -184,7 +155,7 @@ def find_other_renter():
 def find_unknown_numbers():
     numbers = get_asset_numbers()
     today = timezone.localdate()
-    running = Subscription.objects.filter(get_running(), start_date__lte=today)
+    running = Subscription.objects.filter(is_not_ended(), start_date__lte=today)
     for subscription in running.select_related("contact").prefetch_related("assets"):
         unknown = match_numbers(subscription.reference, numbers)[1]
         if subscription.assets.all() and not unknown:
@@ -293,7 +264,7 @@ def find_processed_registrations():
 
 def find_unreturned_deposits():
     """Customers who have nothing of us anymore, while we still have their deposit."""
-    renters = Subscription.objects.filter(get_running()).exclude(contact=None)
+    renters = Subscription.objects.filter(is_not_ended()).exclude(contact=None)
     holders = get_assets().filter(
         effective_status__in=ISSUED_STATES, latest_contact_id__isnull=False
     )

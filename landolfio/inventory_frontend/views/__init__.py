@@ -1,4 +1,10 @@
-from .assets import AssetCreateView, AssetDeleteView, AssetDetailView, AssetUpdateView
+from .assets import (
+    AssetCreateView,
+    AssetDeleteView,
+    AssetDetailView,
+    AssetRentalView,
+    AssetUpdateView,
+)
 from .attachments import (
     AttachmentDeleteView,
     AttachmentDownloadView,
@@ -82,6 +88,7 @@ __all__ = [
     "AssetListView",
     "AssetMoneybirdPanelView",
     "AssetRefreshMoneybirdView",
+    "AssetRentalView",
     "AssetUnlinkMoneybirdView",
     "AssetUpdateMoneybirdView",
     "AssetUpdateView",

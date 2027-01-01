@@ -13,6 +13,7 @@ from .views import (
     AssetListView,
     AssetMoneybirdPanelView,
     AssetRefreshMoneybirdView,
+    AssetRentalView,
     AssetUnlinkMoneybirdView,
     AssetUpdateMoneybirdView,
     AssetUpdateView,
@@ -194,6 +195,7 @@ urlpatterns = [
         AttachmentDownloadZipView.as_view(),
         name="attachment_download_zip",
     ),
+    path("asset/<uuid:pk>/rental/", AssetRentalView.as_view(), name="asset_rental"),
     path(
         "asset/<uuid:pk>/moneybird-panel/",
         AssetMoneybirdPanelView.as_view(),

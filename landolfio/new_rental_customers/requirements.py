@@ -3,7 +3,6 @@
 from dataclasses import dataclass
 from datetime import timedelta
 
-from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.formats import number_format
@@ -11,6 +10,7 @@ from django.utils.translation import gettext as _
 
 from accounting.invoices import get_deposit, get_deposit_accounts
 from inventory.numbers import get_asset_numbers, match_numbers
+from inventory.subscriptions import is_not_ended
 from moneybird.administration import (
     Administration,
     MoneybirdNotConfiguredError,
@@ -70,12 +70,11 @@ def get_start(ticket):
     return min(created, ticket.date_received or created) - BEFORE_REGISTRATION
 
 
-def check_contract(ticket, assets, administration):
+def check_contract(contact, assets, start, administration, withdrawn=WITHDRAWN):
     """Rental agreements are estimates on Moneybird."""
     label = _("Rental agreement")
     numbers = get_asset_numbers()
     asset_ids = {asset.pk for asset in assets}
-    start = get_start(ticket)
 
     def get_linked(data):
         lines = [line["description"] or "" for line in data["details"]]
@@ -88,8 +87,8 @@ def check_contract(ticket, assets, administration):
 
     estimates = [
         (get_linked(data), data)
-        for data in fetch_documents(administration, "estimates", ticket.contact)
-        if data["state"] not in WITHDRAWN
+        for data in fetch_documents(administration, "estimates", contact)
+        if data["state"] not in withdrawn
     ]
     estimates = [item for item in estimates if item[0] or is_recent(item[1])]
     if not estimates:
@@ -117,13 +116,24 @@ def check_contract(ticket, assets, administration):
     return Requirement(label, state, text, get_document_url("estimates", data))
 
 
-def check_subscription(ticket, assets):
+def describe_subscription(subscription):
+    start, end = subscription.start_date, subscription.end_date
+    if start and start > timezone.localdate():
+        text = _("%(name)s, starts on %(date)s")
+    elif start:
+        text = _("%(name)s, active since %(date)s")
+    else:
+        text = "%(name)s"
+    text %= {"name": subscription.reference, "date": start and format_date(start)}
+    if end:
+        text += ", " + _("stops on %(date)s") % {"date": format_date(end)}
+    return text
+
+
+def check_subscription(contact, assets):
     label = _("Subscription")
-    today = timezone.localdate()
     subscriptions = list(
-        ticket.contact.subscriptions.filter(
-            Q(end_date=None) | Q(end_date__gte=today)
-        ).prefetch_related("assets")
+        contact.subscriptions.filter(is_not_ended()).prefetch_related("assets")
     )
     if not subscriptions:
         return Requirement(label, MISSING, _("There is no active subscription."))
@@ -134,19 +144,7 @@ def check_subscription(ticket, assets):
         for subscription in subscriptions
     }
     matching = [item for item in subscriptions if rented[item] & asset_ids]
-    texts = []
-    for subscription in matching or subscriptions:
-        start, end = subscription.start_date, subscription.end_date
-        if start and start > today:
-            text = _("%(name)s, starts on %(date)s")
-        elif start:
-            text = _("%(name)s, active since %(date)s")
-        else:
-            text = "%(name)s"
-        text %= {"name": subscription.reference, "date": start and format_date(start)}
-        if end:
-            text += ", " + _("stops on %(date)s") % {"date": format_date(end)}
-        texts.append(text)
+    texts = [describe_subscription(item) for item in matching or subscriptions]
     url = (matching or subscriptions)[0].moneybird_url
 
     missing = asset_ids.difference(*rented.values())
@@ -192,21 +190,26 @@ def check_deposit(ticket, administration):
     )
 
 
+def look_up(label, check, *args, **kwargs):
+    """One that cannot be looked up on Moneybird does not hide the others."""
+    try:
+        return check(*args, get_moneybird_administration(), **kwargs)
+    except Administration.Unauthorized:
+        text = _("Landolfio has no access to this on Moneybird.")
+    except (Administration.Error, MoneybirdNotConfiguredError):
+        text = _("Moneybird could not be reached.")
+    return Requirement(label, UNKNOWN, text)
+
+
+def look_up_contract(contact, assets, start, **kwargs):
+    label = _("Rental agreement")
+    return look_up(label, check_contract, contact, assets, start, **kwargs)
+
+
 def get_requirements(ticket):
-    """Each requirement, where one that cannot be looked up does not hide the others."""
     assets = list(ticket.assets.order_by("name"))
-
-    def look_up(label, check, *args):
-        try:
-            return check(ticket, *args, get_moneybird_administration())
-        except Administration.Unauthorized:
-            text = _("Landolfio has no access to this on Moneybird.")
-        except (Administration.Error, MoneybirdNotConfiguredError):
-            text = _("Moneybird could not be reached.")
-        return Requirement(label, UNKNOWN, text)
-
     return [
-        look_up(_("Rental agreement"), check_contract, assets),
-        check_subscription(ticket, assets),
-        look_up(_("Deposit"), check_deposit),
+        look_up_contract(ticket.contact, assets, get_start(ticket)),
+        check_subscription(ticket.contact, assets),
+        look_up(_("Deposit"), check_deposit, ticket),
     ]

@@ -4,11 +4,12 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.core.exceptions import ValidationError
-from django.http import QueryDict
-from django.shortcuts import redirect
+from django.http import Http404, QueryDict
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from django.views import View
 from django.views.generic import CreateView, DetailView
 from django.views.generic.edit import DeleteView, UpdateView
 
@@ -29,6 +30,7 @@ from inventory_frontend.context_processors import is_customer_mode
 from inventory_frontend.filters import parse_decimal
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.queries import warning_condition, with_holder
+from inventory_frontend.rental_file import get_rental
 from inventory_frontend.status_actions import ARCHIVED_STATES, get_quick_actions
 from inventory_frontend.templatetags.inventory_tags import get_status_types
 from inventory_frontend.views.lists import (
@@ -38,6 +40,7 @@ from inventory_frontend.views.lists import (
 )
 from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
 from inventory_frontend.views.photos import get_photos_to_check
+from new_rental_customers.requirements import DONE
 
 
 def get_timeline(asset):
@@ -194,6 +197,8 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             context["needs_new_photos"] or not context["photos"]
         )
         context["holder"] = Contact.objects.filter(pk=asset.holder_id).first()
+        rental = get_rental(asset)
+        context["shows_rental"] = rental is not None and rental.is_relevant
         return context
 
     def post(self, request, *args, **kwargs):
@@ -305,6 +310,27 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
                 valid = False
                 messages.error(request, f"{prop.name}: {' '.join(e.messages)}")
         return valid
+
+
+class AssetRentalView(StaffViewMixin, View):
+    """What is arranged for a rental, which takes a while to look up on Moneybird."""
+
+    def get(self, request, pk):
+        asset = get_object_or_404(with_holder(Asset.objects.all()), pk=pk)
+        rental = get_rental(asset)
+        if rental is None:
+            raise Http404
+        requirements = rental.get_requirements()
+        return render(
+            request,
+            "partials/asset_rental.html",
+            {
+                "asset": asset,
+                "rental": rental,
+                "requirements": requirements,
+                "is_ready": all(item.state == DONE for item in requirements),
+            },
+        )
 
 
 class AssetCreateView(StaffViewMixin, CreateView):

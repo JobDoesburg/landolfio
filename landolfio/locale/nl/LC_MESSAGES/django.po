@@ -3194,6 +3194,66 @@ msgstr "Er zijn geen apps gekoppeld."
 msgid "Language"
 msgstr "Taal"
 
+msgid "Back from"
+msgstr "Terug van"
+
+#, python-format
+msgid "%(name)s, still runs since %(date)s"
+msgstr "%(name)s, loopt nog sinds %(date)s"
+
+msgid "Renting"
+msgstr "Verhuur"
+
+msgid "Everything is arranged."
+msgstr "Alles is geregeld."
+
+msgid "The status does not say who rents this."
+msgstr "Bij de status staat niet wie dit huurt."
+
+msgid "No deposit found on the invoices until last night."
+msgstr "Geen borg gevonden op de facturen tot en met afgelopen nacht."
+
+msgid "We have no deposit anymore."
+msgstr "Er is geen borg meer van deze klant."
+
+msgid "The invoices are not fetched from Moneybird yet."
+msgstr "De facturen zijn nog niet opgehaald uit Moneybird."
+
+msgid "no return found on the invoices"
+msgstr "geen terugbetaling gevonden op de facturen"
+
+#, python-format
+msgid "and %(count)s more"
+msgstr "en nog %(count)s"
+
+#, python-format
+msgid "%(name)s is on the same subscription, but has the status %(status)s"
+msgstr "%(name)s staat op hetzelfde abonnement, maar heeft de status %(status)s"
+
+#, python-format
+msgid "%(name)s has the status %(status)s"
+msgstr "%(name)s heeft de status %(status)s"
+
+#, python-format
+msgid "%(name)s is back since %(date)s"
+msgstr "%(name)s is terug sinds %(date)s"
+
+#, python-format
+msgid "%(name)s was never set to rented out"
+msgstr "%(name)s is nooit op verhuurd gezet"
+
+#, python-format
+msgid "%(name)s is still with the customer"
+msgstr "%(name)s is nog bij de klant"
+
+#, python-format
+msgid "%(contact)s has a subscription for this too: %(subscription)s"
+msgstr "%(contact)s heeft hier ook een abonnement voor: %(subscription)s"
+
+#, python-format
+msgid "€ %(amount)s, invoiced on %(date)s"
+msgstr "€ %(amount)s, gefactureerd op %(date)s"
+
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
 
