@@ -5,8 +5,9 @@ ENV PYTHONUNBUFFERED=1
 
 # gcc + libpq-dev + python3-dev: needed to compile uWSGI from its sdist.
 # curl + ca-certificates: needed by the compose healthcheck.
+# gettext: needed by compilemessages.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gcc libpq-dev python3-dev curl ca-certificates \
+    && apt-get install -y --no-install-recommends gcc libpq-dev python3-dev curl ca-certificates gettext \
     && rm -rf /var/lib/apt/lists/*
 
 # Install uv
@@ -37,6 +38,7 @@ ENV DJANGO_MEDIA_URL=/media/
 
 RUN mkdir -p $DJANGO_STATIC_ROOT $DJANGO_MEDIA_ROOT \
     && touch /var/log/django.log /var/log/uwsgi.log \
+    && python manage.py compilemessages --ignore .venv \
     && python manage.py collectstatic --noinput \
     && chown -R nobody:nogroup $DJANGO_MEDIA_ROOT /var/log/django.log /var/log/uwsgi.log
 

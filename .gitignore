@@ -34,6 +34,7 @@ pip-log.txt
 pip-delete-this-directory.txt
 
 # Django stuff:
+*.mo
 *.log
 local_settings.py
 db.sqlite3

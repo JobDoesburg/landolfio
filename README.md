@@ -35,6 +35,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- gettext (`brew install gettext` or `apt install gettext`), for the translations
 - PostgreSQL (optional - SQLite used by default in development)
 
 ### Initial Setup
@@ -58,6 +59,9 @@ export DJANGO_SETTINGS_MODULE=website.settings.development
 
 # Initialize database
 uv run python ./manage.py migrate
+
+# Compile the translations, also after every change of a django.po
+uv run python ./manage.py compilemessages
 
 # (Optional) Load sample data
 uv run python ./manage.py loaddata assets
