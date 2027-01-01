@@ -156,9 +156,8 @@ jobs:
           fi
 
       - name: "Prune old images"
-        # Runs only after the new stack is healthy, so the rollback image
-        # is kept around during the risky window. Without this, GHCR image
-        # layers accumulate on the VM and eventually fill the disk mid-pull.
+        # Runs only after the new stack is healthy. Older images stay on GHCR
+        # for a rollback; keeping them here fills the disk on a busy day.
         run: |
           set -euo pipefail
-          docker image prune -af --filter "until=168h"
+          docker image prune -af
