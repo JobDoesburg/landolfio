@@ -8,13 +8,14 @@ from django.contrib.auth.models import Permission
 from django.core.files.base import ContentFile
 from PIL import Image
 
-from accounting.models import Contact, Subscription
+from accounting.models import Contact, Invoice, Subscription
 from assistant.previews import make_preview
 from assistant.tests.test_bookkeeping import LEDGER_ACCOUNTS
 from inventory.models.attachment import Attachment
 from inventory_frontend.tests.base import FrontendTestCase
 from mcp_server.tools import ToolError, call_tool
 from moneybird.administration import Administration
+from tickets.models import Ticket
 
 TAX_RATES = [
     {"id": "21", "name": "21% btw"},
@@ -158,6 +159,134 @@ class MoneybirdChangesTest(FrontendTestCase):
         with self.assertRaisesMessage(ToolError, "draft"):
             self.call("update_draft_invoice", invoice="5", reference="V2")
         self.administration.patch.assert_not_called()
+
+    def test_send_manually(self):
+        self.add_invoice(
+            state="draft",
+            invoice_id=None,
+            total_price_incl_tax="100.0",
+            contact_id="77",
+            contact={"company_name": "Orkest", "email": "orkest@example.com"},
+        )
+        arguments = {"invoice": "5", "method": "manual", "total": 100}
+        preview = make_preview("send_invoice", arguments, self.user)
+        self.assertFalse(preview["is_email"])
+        self.assertIn("geen e-mail", preview["notice"])
+        self.assertNotIn("orkest@example.com", str(preview))
+        self.assertEqual(preview["rows"][-1]["new"], "€ 100.00")
+        self.assertIsNone(self.call("send_invoice", **arguments)["is_emailed_to"])
+        self.administration.patch.assert_called_once_with(
+            "sales_invoices/5/send_invoice",
+            data={"sales_invoice_sending": {"delivery_method": "Manual"}},
+        )
+
+    def test_send_by_email(self):
+        contact = {"company_name": "Orkest", "email": "orkest@example.com"}
+        self.add_invoice(
+            state="draft",
+            total_price_incl_tax="100.0",
+            contact=contact | {"send_invoices_to_email": "geld@example.com"},
+        )
+        arguments = {"invoice": "5", "method": "email", "total": 100, "message": "Hoi"}
+        preview = make_preview("send_invoice", arguments, self.user)
+        self.assertTrue(preview["is_email"])
+        self.assertEqual(preview["rows"][0]["new"], "geld@example.com")
+        self.assertEqual(preview["rows"][1]["new"], "Hoi")
+        self.call("send_invoice", **arguments)
+        self.assertEqual(
+            self.administration.patch.call_args.kwargs["data"],
+            {
+                "sales_invoice_sending": {
+                    "delivery_method": "Email",
+                    "email_address": "geld@example.com",
+                    "email_message": "Hoi",
+                }
+            },
+        )
+
+    def test_send_only_what_was_seen(self):
+        arguments = {"invoice": "5", "method": "email", "total": 100}
+        for values, error in (
+            ({"state": "open"}, "Only a draft"),
+            ({"state": "draft", "total_price_incl_tax": "120.0"}, "total"),
+            ({"state": "draft"}, "no email address"),
+        ):
+            self.add_invoice(**{"total_price_incl_tax": "100.0"} | values)
+            with (
+                self.subTest(error=error),
+                self.assertRaisesMessage(ToolError, error),
+            ):
+                self.call("send_invoice", **arguments)
+        self.administration.patch.assert_not_called()
+
+    def test_notes(self):
+        notes = [
+            {"note": "Betaalt later", "user_id": "9", "todo": False},
+            {"note": None, "todo_type": "sales_invoice_due"},
+        ]
+        self.responses["users"] = [{"id": "9", "name": "Robert"}]
+        self.add_invoice(notes=notes)
+        (note,) = self.call("get_invoice", invoice="5")["notes"]
+        self.assertEqual((note["text"], note["by"]), ("Betaalt later", "Robert"))
+
+        self.responses["contacts/77"] = {"id": "77"}
+        arguments = {"contact": self.contact.pk, "text": "Gebeld"}
+        _subject, rows = self.preview("add_moneybird_note", **arguments)
+        self.assertEqual(rows, [(None, "Gebeld")])
+        self.call("add_moneybird_note", **arguments)
+        self.administration.post.assert_called_once_with(
+            "contacts/77/notes", data={"note": {"note": "Gebeld"}}
+        )
+        self.administration.post.reset_mock()
+        self.responses["estimates/3"] = {"id": "3", "estimate_id": "OFF-1"}
+        self.responses["documents/receipts/4"] = {"id": "4", "reference": "B1"}
+        for kind, document, name in (
+            ("sales_invoice", "5", "2026-5"),
+            ("contract", "3", "OFF-1"),
+            ("receipt", "4", "B1"),
+        ):
+            with self.subTest(kind=kind):
+                subject, _rows = self.preview(
+                    "add_moneybird_note", kind=kind, document=document, text="Gebeld"
+                )
+                self.assertIn(name, subject)
+        for wrong in ({}, {"kind": "receipt"}, {"contact": 1, "document": "5"}):
+            with self.subTest(wrong=wrong), self.assertRaises(ToolError):
+                self.preview("add_moneybird_note", text="Gebeld", **wrong)
+
+    def test_customer(self):
+        self.responses["contacts/77"] = {"id": "77", "notes": []}
+        self.responses["sales_invoices"] = [{"id": "5", "state": "late"}]
+        Invoice.objects.create(
+            moneybird_id=5, version=1, contact_moneybird_id=77, deposit=100, unpaid=0
+        )
+        Ticket.objects.create(description="Snaar", contact=self.contact)
+        result = self.call("get_customer", contact=self.contact.pk)
+        self.assertEqual(result["invoices"]["invoices"][0]["state"], "late")
+        self.assertEqual(result["tickets"][0]["description"], "Snaar")
+        self.assertEqual(float(result["deposit_on_invoices"]), 100)
+        self.assertEqual(result["invoices_with_deposit"][0]["id"], "5")
+        self.assertIn("error", result["contracts"])
+
+    def test_contract(self):
+        contract = {
+            "id": "3",
+            "estimate_id": "OFF-1",
+            "state": "accepted",
+            "sent_at": "2026-12-01",
+            "pre_text": "Huurovereenkomst",
+            "details": [{"description": "V1", "price": "20.0"}],
+        }
+        self.responses |= {"estimates": [contract], "estimates/3": contract}
+        found = self.call("search_contracts", contact=self.contact.pk)["contracts"]
+        self.assertEqual(found[0]["sent_at"], "2026-12-01")
+        result = self.call("get_contract", contract="3")
+        self.assertEqual(result["text_before_lines"], "Huurovereenkomst")
+
+    def test_invoice_by_number(self):
+        self.responses["sales_invoices/find_by_invoice_id/2026-5"] = {"id": "5"}
+        found = self.call("search_invoices", invoice_number="2026-5")["invoices"]
+        self.assertEqual(found[0]["id"], "5")
 
     def test_create_draft(self):
         arguments = {"contact": self.contact.pk, "lines": [NOTICE], "reference": "V1"}

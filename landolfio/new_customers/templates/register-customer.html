@@ -4,6 +4,12 @@
 {% block title %}{% translate "Register as customer" %} · {% endblock %}
 
 {% block header %}
+    <form method="post" action="{% url 'set_language' %}" class="language-choice">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        {% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
+        {% for language in languages %}<button type="submit" name="language" value="{{ language.code }}" lang="{{ language.code }}" class="btn btn-sm {% if language.code == LANGUAGE_CODE %}btn-dark{% else %}btn-light{% endif %}"{% if language.code == LANGUAGE_CODE %} aria-current="true"{% endif %}>{{ language.name_local|capfirst }}</button>{% endfor %}
+    </form>
     <h1>{% block heading %}{% translate "Register as customer" %}{% endblock %}</h1>
     <p>{% block intro %}{% translate "Fill in your details, so we can arrange everything for you." %}{% endblock %}</p>
 {% endblock %}
@@ -27,13 +33,13 @@
                 <div class="col-12">{% bootstrap_field contact.address_1 placeholder="" wrapper_class="" %}</div>
                 <div class="col-5 col-sm-4">{% bootstrap_field contact.zip_code placeholder="" wrapper_class="" %}</div>
                 <div class="col-7 col-sm-8">{% bootstrap_field contact.city placeholder="" wrapper_class="" %}</div>
+                <div class="col-12">{% bootstrap_field contact.country placeholder="" wrapper_class="" %}</div>
             </div>
             <details class="more-fields" {% if contact.has_optional_details %}open{% endif %}>
-                <summary><i class="fas fa-plus me-2"></i>{% translate "Company, extra address line or another country" %}</summary>
+                <summary><i class="fas fa-plus me-2"></i>{% translate "Company or extra address line" %}</summary>
                 <div class="row g-3 mt-0">
                     <div class="col-12">{% bootstrap_field contact.company_name placeholder="" wrapper_class="" %}</div>
-                    <div class="col-sm-6">{% bootstrap_field contact.address_2 placeholder="" wrapper_class="" %}</div>
-                    <div class="col-sm-6">{% bootstrap_field contact.country placeholder="" wrapper_class="" %}</div>
+                    <div class="col-12">{% bootstrap_field contact.address_2 placeholder="" wrapper_class="" %}</div>
                 </div>
             </details>
         </section>

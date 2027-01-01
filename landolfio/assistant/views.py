@@ -73,10 +73,12 @@ class AssistantMixin(PermissionRequiredMixin):
                 == 1,
             }
             if state == "waiting":
-                context["waiting_count"] = (
-                    get_last_message(conversation)
-                    .calls.filter(state=ToolCall.State.WAITING)
-                    .count()
+                waiting = get_last_message(conversation).calls.filter(
+                    state=ToolCall.State.WAITING
+                )
+                context["waiting_count"] = len(waiting)
+                context["email_count"] = sum(
+                    bool(call.preview.get("is_email")) for call in waiting
                 )
             if is_new and state == "idle":
                 context["page_to_open"] = self.get_page_to_open(conversation)

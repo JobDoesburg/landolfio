@@ -187,8 +187,8 @@ msgstr "Er klopt nog iets niet. Kijk bij de rode velden."
 msgid "Your details"
 msgstr "Uw gegevens"
 
-msgid "Company, extra address line or another country"
-msgstr "Bedrijf, extra adresregel of ander land"
+msgid "Company or extra address line"
+msgstr "Bedrijf of extra adresregel"
 
 msgid "Payment and remarks"
 msgstr "Betaling en opmerkingen"
@@ -236,6 +236,15 @@ msgstr "aanmeldsleutel"
 #: new_customers/models.py
 msgid "The same for a form that is sent twice on a day."
 msgstr "Hetzelfde voor een formulier dat op een dag twee keer is verstuurd."
+
+msgid "Choose a country"
+msgstr "Kies een land"
+
+msgid "language"
+msgstr "taal"
+
+msgid "In which the customer filled in the form."
+msgstr "Waarin de klant het formulier heeft ingevuld."
 
 #~ msgid "Confirm your mandate"
 #~ msgstr "Bevestig uw mandaat"

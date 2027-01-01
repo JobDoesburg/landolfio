@@ -80,6 +80,7 @@ def summarize_assets(assets):
             "status": asset.current_status,
             "status_since": asset.status_since,
             "holder": str(holders[asset.holder_id]) if asset.holder_id else None,
+            "holder_id": asset.holder_id,
             "location": locations.get(asset.location_id),
             "location_nr": asset.location_nr,
             "collection": asset.collection.name,

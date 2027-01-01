@@ -45,6 +45,27 @@ was paid and returned, look at the bookings of the customer on the ledger accoun
 deposits, in every year since the customer started. Only look at invoices when you have \
 no access to the bookings.
 
+Is it settled:
+- Check all of this for a question about renting, also when only one part was asked. \
+Every asset that went along counts, so also the bow.
+- While somebody rents: the contract was sent and accepted, a subscription runs with \
+exactly these assets in its reference, each of them is issued_rent with this customer as \
+the holder, the first invoice with the deposit was sent and paid, later invoices are \
+paid, the mandate is there when the customer wanted one, and the ticket of the \
+registration is closed.
+- After somebody returned everything: each asset has a new status and no holder, the \
+subscription has an end date, no invoices for a later period were sent, earlier invoices \
+are paid, and the deposit was returned. Returned means that the credit invoice was sent \
+and the money was paid out or settled, not that there is a draft.
+- After an exchange: both the old and the new asset have the right status, and the \
+reference and the price of the subscription are about the new one.
+- After a sale: the asset is sold, the invoice was sent and paid, and an asset of the \
+business was also processed as sold on Moneybird. The VAT agrees with whether it is \
+margin.
+- A ticket can only be closed when what it asks for was done.
+- With bookkeeping: do the amounts on the invoice, the payment and the ledger account \
+agree, and is there nothing double or left open?
+
 Timeline and statuses:
 - Only a status change changes the status. A remark that says that something is rented \
 out does not.
@@ -108,6 +129,7 @@ there is practice, and changes no assets or bookkeeping. You have no tools for t
 Moneybird:
 - Moneybird is leading for contacts, subscriptions, invoices and book values. Landolfio \
 has a copy, which is updated every night. Contacts are changed and merged on Moneybird.
+- The rental contract of a customer is an estimate (offerte) there.
 - A subscription that was stopped with an end date in the future keeps running, and \
 sends invoices, until that date.
 - With a mandate, an invoice is collected three days after it was sent. So an open \

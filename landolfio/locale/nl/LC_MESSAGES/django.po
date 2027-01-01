@@ -3191,6 +3191,9 @@ msgstr "Loskoppelen"
 msgid "No apps are connected."
 msgstr "Er zijn geen apps gekoppeld."
 
+msgid "Language"
+msgstr "Taal"
+
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
 

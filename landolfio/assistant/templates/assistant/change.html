@@ -2,6 +2,7 @@
 <div class="assistant-change" data-state="{{ call.state }}">
     <strong>{{ call.name|tool_title }}</strong>
     {% if call.preview.subject %}<div>{% if call.preview.url %}<a href="{{ call.preview.url }}">{{ call.preview.subject }}</a>{% else %}{{ call.preview.subject }}{% endif %}</div>{% endif %}
+    {% if call.preview.notice %}<div class="assistant-notice{% if call.preview.is_email %} is-email{% endif %}"><i class="fas {% if call.preview.is_email %}fa-envelope{% else %}fa-hand{% endif %} fa-fw" aria-hidden="true"></i> {{ call.preview.notice }}</div>{% endif %}
     {% if call.preview.rows %}
         <dl>
             {% for row in call.preview.rows %}
@@ -13,7 +14,7 @@
     {% if call.state == "waiting" %}
         <form class="d-flex gap-2" hx-post="{% url 'assistant:decide' conversation.pk %}" hx-target="#assistant-conversation">
             <input type="hidden" name="call" value="{{ call.pk|unlocalize }}">
-            <button type="submit" class="btn btn-sm btn-primary" name="decision" value="approve">{% translate "Do this" %}</button>
+            <button type="submit" class="btn btn-sm btn-primary" name="decision" value="approve">{% if call.preview.button %}{{ call.preview.button }}{% else %}{% translate "Do this" %}{% endif %}</button>
             <button type="submit" class="btn btn-sm btn-light" name="decision" value="decline">{% translate "Do not do this" %}</button>
         </form>
     {% elif call.state == "failed" %}

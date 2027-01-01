@@ -1,0 +1,231 @@
+# What customers see: the registration pages and their emails
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "New customer"
+msgstr "Neuer Kunde"
+
+msgid "Register as customer"
+msgstr "Als Kunde anmelden"
+
+msgid "Register as rental customer"
+msgstr "Als Mieter anmelden"
+
+msgid "Fill in your details, so we can arrange everything for you."
+msgstr "Geben Sie Ihre Daten ein, dann regeln wir alles für Sie."
+
+msgid "Did you get an instrument from us?"
+msgstr "Haben Sie ein Instrument von uns bekommen?"
+
+msgid ""
+"Fill in your details, then we will take care of the rest. It takes about two"
+" minutes."
+msgstr ""
+"Geben Sie Ihre Daten ein, dann kümmern wir uns um den Rest. Es dauert etwa "
+"zwei Minuten."
+
+msgid "Your instruments"
+msgstr "Ihre Instrumente"
+
+msgid ""
+"We do not know this number. Is it right? You can also just submit the form."
+msgstr ""
+"Diese Nummer kennen wir nicht. Stimmt sie? Sie können das Formular auch "
+"einfach absenden."
+
+msgid "Something is not right yet. Look at the fields in red."
+msgstr "Etwas stimmt noch nicht. Bitte prüfen Sie die roten Felder."
+
+msgid "Your details"
+msgstr "Ihre Daten"
+
+msgid "Company or extra address line"
+msgstr "Firma oder Adresszusatz"
+
+msgid "Payment and remarks"
+msgstr "Zahlung und Bemerkungen"
+
+msgid "Submit"
+msgstr "Absenden"
+
+msgid "Numbers of the instruments and bows"
+msgstr "Nummern der Instrumente und Bögen"
+
+msgid ""
+"Put a comma in between, for example C123, CS45. You find the numbers on the "
+"instruments and bows, or on their labels."
+msgstr ""
+"Trennen Sie sie mit einem Komma, zum Beispiel C123, CS45. Die Nummern stehen"
+" auf den Instrumenten und Bögen oder auf den Etiketten."
+
+msgid "Date received"
+msgstr "Erhalten am"
+
+msgid "Received from"
+msgstr "Erhalten von"
+
+msgid ""
+"Only if you got the instruments from your teacher or another contact person."
+msgstr ""
+"Nur ausfüllen, wenn Sie die Instrumente über Ihre Lehrkraft oder eine andere"
+" Kontaktperson bekommen haben."
+
+msgid "Request reduced liability"
+msgstr "Haftungsbegrenzung beantragen"
+
+msgid ""
+"With reduced liability, your liability to material damages will be "
+"restricted to €50 per incident (with exception of bow hair, strings and "
+"bridges)."
+msgstr ""
+"Mit der Haftungsbegrenzung ist Ihre Haftung für Sachschäden auf 50 € pro "
+"Vorfall beschränkt (ausgenommen Bogenhaare, Saiten und Stege)."
+
+msgid "Pay by SEPA direct debit"
+msgstr "Per SEPA-Lastschrift bezahlen"
+
+msgid ""
+"All invoices are then collected from your bank account automatically. After "
+"submitting you approve this through your own bank, by paying €0.15 once."
+msgstr ""
+"Alle Rechnungen werden dann automatisch von Ihrem Konto abgebucht. Nach dem "
+"Absenden stimmen Sie dem über Ihre eigene Bank zu, indem Sie einmalig 0,15 €"
+" bezahlen."
+
+msgid "Remarks"
+msgstr "Bemerkungen"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "first name"
+msgstr "Vorname"
+
+msgid "last name"
+msgstr "Nachname"
+
+msgid "email"
+msgstr "E-Mail"
+
+msgid "phone"
+msgstr "Telefonnummer"
+
+msgid "zip code"
+msgstr "Postleitzahl"
+
+msgid "city"
+msgstr "Ort"
+
+msgid "company name"
+msgstr "Firmenname"
+
+msgid "country"
+msgstr "Land"
+
+msgid "Street and house number"
+msgstr "Straße und Hausnummer"
+
+msgid "Extra address line"
+msgstr "Adresszusatz"
+
+msgid "Choose a country"
+msgstr "Land auswählen"
+
+msgid "This cannot contain a link."
+msgstr "Hier darf kein Link stehen."
+
+msgid "Something went wrong. Please contact us."
+msgstr "Etwas ist schiefgegangen. Bitte kontaktieren Sie uns."
+
+msgid "Any questions?"
+msgstr "Haben Sie Fragen?"
+
+msgid "Registration received"
+msgstr "Anmeldung erhalten"
+
+msgid "Thank you, we have received everything"
+msgstr "Vielen Dank, wir haben alles erhalten"
+
+msgid "One more step: approve the direct debit"
+msgstr "Noch ein Schritt: der Lastschrift zustimmen"
+
+msgid ""
+"You do this through your own bank, by paying €0.15 once. After that your "
+"invoices are paid automatically."
+msgstr ""
+"Das machen Sie über Ihre eigene Bank, indem Sie einmalig 0,15 € bezahlen. "
+"Danach werden Ihre Rechnungen automatisch bezahlt."
+
+msgid "Approve through your bank"
+msgstr "Über Ihre Bank zustimmen"
+
+msgid "We will contact you to arrange the direct debit."
+msgstr "Wir kontaktieren Sie, um die Lastschrift einzurichten."
+
+msgid "You do not have to do anything else. We will contact you."
+msgstr "Sie müssen nichts weiter tun. Wir melden uns bei Ihnen."
+
+#, python-format
+msgid "We sent an overview to %(email)s."
+msgstr "Wir haben eine Übersicht an %(email)s gesendet."
+
+msgid ""
+"It also contains the button for your bank, so you can do that later too."
+msgstr ""
+"Darin finden Sie auch die Schaltfläche für Ihre Bank, Sie können das also "
+"auch später erledigen."
+
+msgid "Your registration at VOF Doesburg"
+msgstr "Ihre Anmeldung bei VOF Doesburg"
+
+msgid "Direct debit at VOF Doesburg"
+msgstr "Lastschrift bei VOF Doesburg"
+
+#, python-format
+msgid "Dear %(name)s,"
+msgstr "Guten Tag %(name)s,"
+
+msgid "Thank you for your registration. This is what we received from you:"
+msgstr ""
+"Vielen Dank für Ihre Anmeldung. Diese Angaben haben wir von Ihnen erhalten:"
+
+msgid "Instrument"
+msgstr "Instrument"
+
+msgid "Received on"
+msgstr "Erhalten am"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Phone"
+msgstr "Telefon"
+
+msgid "Is something not right? Please let us know at"
+msgstr "Stimmt etwas nicht? Schreiben Sie uns bitte an"
+
+msgid "Approve the direct debit"
+msgstr "Der Lastschrift zustimmen"
+
+msgid ""
+"You want to pay by direct debit. You approve this through your own bank, by "
+"paying €0.15 once. If you already did this, you do not have to do anything."
+msgstr ""
+"Sie möchten per Lastschrift bezahlen. Dem stimmen Sie über Ihre eigene Bank "
+"zu, indem Sie einmalig 0,15 € bezahlen. Haben Sie das schon getan? Dann "
+"müssen Sie nichts tun."
+
+msgid "This link works for 14 days."
+msgstr "Dieser Link ist 14 Tage gültig."
+
+msgid "Kind regards,"
+msgstr "Mit freundlichen Grüßen"

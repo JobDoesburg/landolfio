@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path, re_path
 from django.views.generic.base import RedirectView
+from django.views.i18n import set_language
 from django_drf_filepond import urls as filepond_urls
 from django_otp_webauthn.views import (
     BeginCredentialAuthenticationView,
@@ -53,6 +54,7 @@ urlpatterns = [
     path("admin/", RedirectView.as_view(url="/admin/"), name="admin"),
     path("", RedirectView.as_view(url="/new/"), name="home"),
 ]
+urlpatterns += (path("customer/language/", set_language, name="set_language"),)
 urlpatterns += (path("customer/", include("new_customers.urls")),)
 urlpatterns += (path("customer/rental/", include("new_rental_customers.urls")),)
 
