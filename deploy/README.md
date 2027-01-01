@@ -70,7 +70,7 @@ human approval.
 | `SENTRY_DSN` | Sentry DSN for error reporting. |
 | `MONEYBIRD_API_KEY` | Moneybird API token. |
 | `MONEYBIRD_WEBHOOK_TOKEN` | Moneybird webhook signing token. |
-| `ANTHROPIC_API_KEY` | Claude API key for the assistant. Without it, the assistant is hidden. |
+| `ANTHROPIC_API_KEY` | Key for the assistant: a virtual API key of the AI gateway in Pangolin, or a Claude API key when `ANTHROPIC_BASE_URL` is empty. Without it, the assistant is hidden. |
 | `NINOX_API_TOKEN` | Ninox API token. |
 | `AWS_ACCESS_KEY_ID` | AWS access key for S3 media bucket. |
 | `AWS_SECRET_ACCESS_KEY` | AWS secret access key. |
@@ -88,6 +88,7 @@ human approval.
 | `MONEYBIRD_WEBHOOK_ID` | `…` | Moneybird webhook ID. |
 | `MONEYBIRD_MARGIN_ASSETS_LEDGER_ACCOUNT_ID` | `…` | Ledger account for margin assets. |
 | `MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID` | `…` | Ledger account for non-margin assets. |
+| `ANTHROPIC_BASE_URL` | `https://ai.vofdoesburg.nl` | Optional: the AI gateway for the assistant, without `/v1`. Empty means directly to Anthropic. Change it together with `ANTHROPIC_API_KEY`, as both are used from the next deploy. |
 | `ASSISTANT_AUTOMATIC_TICKETS` | `True` | Optional: create tickets for new problems. |
 | `NINOX_TEAM_ID` | `…` | Ninox team ID. |
 | `NINOX_DATABASE_ID` | `…` | Ninox database ID. |

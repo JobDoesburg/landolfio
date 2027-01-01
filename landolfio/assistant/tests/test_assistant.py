@@ -30,6 +30,10 @@ def use(name, pk="call_1", **arguments):
 
 
 @override_settings(ASSISTANT_ENABLED=True)
+def make_rate_limit(message):
+    return anthropic.RateLimitError(message, response=mock.Mock(), body=None)
+
+
 class AssistantTestCase(FrontendTestCase):
     needs_explanation = False
 
@@ -497,6 +501,11 @@ class ClaudeTest(FrontendTestCase):
         for error, text in (
             (anthropic.APITimeoutError(request=mock.Mock()), "op tijd"),
             (TypeError(), "ANTHROPIC_API_KEY"),
+            (make_rate_limit("Rate limit reached"), "te druk"),
+            (
+                make_rate_limit("AI usage budget exceeded for this request"),
+                "Het budget voor de assistent is op",
+            ),
         ):
             with (
                 self.subTest(text=text),

@@ -79,6 +79,9 @@ The assistant needs an API key from the [Claude Console](https://platform.claude
 ```bash
 export ANTHROPIC_API_KEY=...
 
+# Optional, to use an AI gateway with a virtual API key instead of Anthropic directly.
+export ANTHROPIC_BASE_URL=https://ai.example.com
+
 # Optional, to look up invoices. Approved changes on Moneybird are real, also in development.
 export MONEYBIRD_API_KEY=...
 export MONEYBIRD_ADMINISTRATION_ID=...
@@ -88,7 +91,7 @@ export MONEYBIRD_ADMINISTRATION_ID=...
 - The check for mistakes runs every hour when the task worker and the scheduler run. Otherwise, use "Check now" on `/assistant/problems/`.
 - `ASSISTANT_AUTOMATIC_TICKETS=True` (an environment variable) creates tickets for new problems. It is off by default.
 - The assistant proposes to remember what it learns, for everybody. `/assistant/memory/` shows it, to correct or delete.
-- Conversations, including data of customers, are sent to Anthropic.
+- Conversations, including data of customers, are sent to Anthropic, and through the AI gateway when `ANTHROPIC_BASE_URL` is set.
 
 ### Common Commands
 

@@ -282,6 +282,9 @@ msgid "There is no valid API key for Claude. Set ANTHROPIC_API_KEY."
 msgstr ""
 "Er is geen geldige API-sleutel voor Claude. Stel ANTHROPIC_API_KEY in."
 
+msgid "The budget for the assistant is used up. Ask an administrator."
+msgstr "Het budget voor de assistent is op. Vraag een beheerder."
+
 msgid "Claude is too busy now. Try again in a minute."
 msgstr "Claude is nu te druk. Probeer het over een minuut opnieuw."
 
