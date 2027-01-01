@@ -6,6 +6,7 @@ from itertools import groupby
 from auditlog.models import LogEntry
 from django.contrib.contenttypes.models import ContentType
 from django.db.models import Q
+from django.db.models.functions import TruncDate
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -17,6 +18,7 @@ from audit.changes import get_changes
 from inventory.models.asset import Asset
 from inventory.models.remarks import Remark
 from inventory.models.status_change import StatusChange
+from inventory_frontend.queries import with_current_status
 from tickets.models import Ticket
 
 Action = LogEntry.Action
@@ -194,8 +196,8 @@ class ChangeFilter:
             condition = Q()
             for field in fields:
                 condition |= Q(**{f"{field}__icontains": word})
-            queryset = queryset.filter(condition)
-        return queryset.distinct()
+            queryset = queryset.filter(condition).distinct()
+        return queryset
 
     def get_older_of_assets(self, start, start_day):
         assets = self.search(Asset.objects.filter(created_at__lt=start), "name")
@@ -223,18 +225,15 @@ class ChangeFilter:
         logged = set(logged)
         return [
             *(
-                (timezone.localdate(created_at), str(pk), "asset", 0)
-                for pk, created_at in assets.order_by().values_list("pk", "created_at")
+                (day, str(pk), "asset", 0)
+                for pk, day in assets.order_by().values_list(
+                    "pk", TruncDate("created_at")
+                )
             ),
             *(
-                (
-                    min(day, timezone.localdate(created_at)),
-                    str(asset),
-                    "statuschange",
-                    pk,
-                )
-                for pk, asset, day, created_at in statuses.order_by().values_list(
-                    "pk", "asset", "status_date", "created_at"
+                (min(day, created_on), str(asset), "statuschange", pk)
+                for pk, asset, day, created_on in statuses.order_by().values_list(
+                    "pk", "asset", "status_date", TruncDate("created_at")
                 )
             ),
             *(
@@ -261,8 +260,10 @@ class ChangeFilter:
         if self.asset:
             tickets = tickets.filter(assets=self.asset)
         return [
-            (timezone.localdate(created_at), "", "ticket", pk)
-            for pk, created_at in tickets.order_by().values_list("pk", "date_created")
+            (day, "", "ticket", pk)
+            for pk, day in tickets.order_by().values_list(
+                "pk", TruncDate("date_created")
+            )
         ]
 
 
@@ -301,6 +302,7 @@ def describe_entries(entries):
         for entry in entries
     )
     return {
+        "id": f"change-{first.pk}",
         "asset_pk": subject if isinstance(subject, str) else None,
         "title": first.object_repr,
         "url": (
@@ -363,10 +365,13 @@ def describe_older(items):
     for (day, asset_pk, ticket_pk), group in groupby(
         items, key=lambda item: (item[0], item[1], "" if item[1] else item[3])
     ):
+        group = list(group)
         ticket = tickets[ticket_pk] if ticket_pk else None
         creator = ticket and ticket.created_by
+        _day, _pk, model, pk = group[0]
         groups.append(
             {
+                "id": f"{model}-{pk or asset_pk}",
                 "asset_pk": asset_pk or None,
                 "title": str(ticket or ""),
                 "url": ticket.get_absolute_url() if ticket else "",
@@ -384,7 +389,7 @@ def add_assets(groups):
     pks = {group["asset_pk"] for group in groups if group["asset_pk"]}
     assets = {
         str(asset.pk): asset
-        for asset in Asset.objects.filter(pk__in=pks)
+        for asset in with_current_status(Asset.objects.filter(pk__in=pks))
         .select_related("category", "collection", "size")
         .prefetch_related("attachments")
         .defer("moneybird_data", "raw_data")
