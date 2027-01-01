@@ -98,7 +98,6 @@ class TicketAdmin(AutocompleteFilterMixin, ObjectActionsMixin, admin.ModelAdmin)
         "assets",
         "contact",
         "created_by",
-        "assigned_to",
     ]
 
     readonly_fields = [
