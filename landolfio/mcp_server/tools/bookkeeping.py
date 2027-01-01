@@ -185,6 +185,7 @@ def summarize_transaction(data, accounts):
         "not_processed_amount": data.get("amount_open"),
         "linked_to": [
             {
+                "booking": payment.get("id"),
                 "type": payment.get("invoice_type"),
                 "id": payment.get("invoice_id"),
                 "price": payment.get("price"),
@@ -193,6 +194,7 @@ def summarize_transaction(data, accounts):
         ]
         + [
             {
+                "booking": booking.get("id"),
                 "ledger_account": accounts.get(booking.get("ledger_account_id")),
                 "description": booking.get("description"),
                 "price": booking.get("price"),

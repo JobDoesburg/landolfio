@@ -715,3 +715,30 @@ msgstr "kwartaal"
 
 msgid "year"
 msgstr "jaar"
+
+msgid "View subscription"
+msgstr "Abonnement bekijken"
+
+msgid "Change rate of subscription"
+msgstr "Tarief van abonnement wijzigen"
+
+msgid "Charge extra with subscription"
+msgstr "Extra bedrag bij abonnement"
+
+msgid "Settle credit invoice"
+msgstr "Creditfactuur verrekenen"
+
+msgid "Undo link of bank transaction"
+msgstr "Koppeling van banktransactie losmaken"
+
+msgid "Make customer portal link"
+msgstr "Link naar klantportaal maken"
+
+msgid "Separate invoice"
+msgstr "Losse factuur"
+
+msgid "Moneybird makes one for the difference in price until the next period"
+msgstr "Moneybird maakt er een voor het prijsverschil tot de volgende periode"
+
+msgid "Settle with"
+msgstr "Verrekenen met"

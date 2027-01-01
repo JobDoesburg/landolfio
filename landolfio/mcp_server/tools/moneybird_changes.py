@@ -10,6 +10,7 @@ from decimal import Decimal
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from django.utils import timezone
 from django_countries import countries
 
 from accounting.models import Contact, Subscription
@@ -43,6 +44,7 @@ from moneybird.administration import (
 PERMISSION = "assistant.change_moneybird"
 CHANGE = {"permission": PERMISSION, "openWorldHint": True}
 CONTACT = {"type": "integer", "description": "Id from search_contacts"}
+SUBSCRIPTION = {"type": "integer", "description": "Id from search_subscriptions"}
 MONEYBIRD_ID = {"type": "string", "pattern": "^[0-9]+$"}
 CONTACT_DETAILS = {name: {"type": "string"} for name in MONEYBIRD_FIELDS} | {
     "country": {"type": "string", "description": "Two letters, such as NL"}
@@ -281,6 +283,16 @@ def email_mandate_request(contact, message):
     return {"is_sent": True, "email": contact.email}
 
 
+@tool("Make customer portal link", {"contact": CONTACT}, ["contact"], **CHANGE)
+def make_portal_link(contact):
+    """
+    Make a link with which a customer sees the own invoices and subscriptions, to send
+    yourself. It is valid for 1 hour, and everybody who has it can use it.
+    """
+    contact = get_contact_or_error(contact)
+    return {"url": read_moneybird(f"customer_contact_portal/{contact.moneybird_id}")}
+
+
 def describe_product(data, accounts, rates):
     return {
         "id": data["id"],
@@ -467,10 +479,161 @@ def start_subscription(contact, product, start_date, reference):
     return describe_subscription(data)
 
 
-def prepare_end(subscription, end_date):
-    subscription = Subscription.objects.filter(pk=subscription).first()
+def get_subscription_or_error(pk):
+    subscription = Subscription.objects.filter(pk=pk).first()
     if subscription is None:
         raise ToolError("There is no subscription with this id.")
+    return subscription
+
+
+def read_running_products(subscription):
+    """The products that a subscription has now or is going to have."""
+    data = read_moneybird(f"subscriptions/{subscription.moneybird_id}")
+    today = timezone.localdate().isoformat()
+    if data.get("end_date") and data["end_date"] < today:
+        raise ToolError(f"This subscription ended on {data['end_date']}.")
+    return [
+        item
+        for item in data.get("subscription_products") or []
+        if not item.get("end_date") or item["end_date"] >= today
+    ]
+
+
+@tool(
+    "View subscription",
+    {"subscription": SUBSCRIPTION},
+    ["subscription"],
+    permission=USE_PERMISSION,
+    readOnlyHint=True,
+    openWorldHint=True,
+)
+def get_subscription(subscription):
+    """
+    The products and prices of a subscription, and the extra charges that are not on an
+    invoice yet.
+    """
+    subscription = get_subscription_or_error(subscription)
+    path = f"subscriptions/{subscription.moneybird_id}"
+    data = read_moneybird(path)
+    return describe_subscription(data) | {
+        "products": [
+            {
+                "id": item.get("product_id"),
+                "title": item["product"].get("title"),
+                "price": item["product"].get("price"),
+                "amount": item.get("amount"),
+                "discount": item.get("discount"),
+                "start_date": item.get("start_date"),
+                "end_date": item.get("end_date"),
+            }
+            for item in data.get("subscription_products") or []
+        ],
+        "extra_charges": [
+            {name: charge.get(name) for name in ("description", "amount", "price")}
+            for charge in read_moneybird(f"{path}/additional_charges")
+        ],
+    }
+
+
+def prepare_rate(subscription, product):
+    subscription = get_subscription_or_error(subscription)
+    running = read_running_products(subscription)
+    if len(running) != 1:
+        raise ToolError(
+            "This subscription does not have exactly one product. Change it on "
+            "Moneybird."
+        )
+    new = read_moneybird(f"products/{check_id(product)}")
+    if not new.get("frequency_type"):
+        raise ToolError("This product is not for a subscription.")
+    old = running[0]
+    if old["product_id"] == new["id"]:
+        raise ToolError("The subscription already has this product.")
+    data = {"product_id": product}
+    data |= {name: old[name] for name in ("amount", "discount") if old.get(name)}
+    return subscription, old["product"], new, data
+
+
+@tool(
+    "Change rate of subscription",
+    {
+        "subscription": SUBSCRIPTION,
+        "product": MONEYBIRD_ID | {"description": "Id from search_products"},
+    },
+    ["subscription", "product"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def change_subscription_product(subscription, product):
+    """
+    Give a running subscription another product, from now on. Moneybird then makes a
+    separate invoice for the difference in price until the next period; it is not known
+    whether that one is sent right away, so say so. The reference stays the same: when
+    the renter gets another instrument, a colleague has to change it on Moneybird, or
+    stop this subscription and start a new one.
+    """
+    subscription, _old, _new, data = prepare_rate(subscription, product)
+    return describe_subscription(
+        change_moneybird(
+            "patch",
+            f"subscriptions/{subscription.moneybird_id}",
+            {"subscription": data},
+        )
+    )
+
+
+def prepare_charge(subscription, product, description, price=None):
+    subscription = get_subscription_or_error(subscription)
+    if not read_running_products(subscription):
+        raise ToolError("This subscription is not running.")
+    if not description.strip():
+        raise ToolError("Give a description.")
+    found = read_moneybird(f"products/{check_id(product)}")
+    data = {
+        "product_id": product,
+        "amount": "1",
+        "period": "this_month",
+        "description": description,
+        "price": str(found["price"] if price is None else price),
+    }
+    return (
+        subscription,
+        describe_product(found, get_ledger_accounts(), get_tax_rates("sales_invoice")),
+        data,
+    )
+
+
+@tool(
+    "Charge extra with subscription",
+    {
+        "subscription": SUBSCRIPTION,
+        "product": MONEYBIRD_ID
+        | {
+            "description": "Id from search_products. It decides the ledger account and "
+            "the tax rate"
+        },
+        "description": {"type": "string", "description": "The text on the invoice"},
+        "price": {"type": "number", "description": "If not that of the product"},
+    },
+    ["subscription", "product", "description"],
+    **CHANGE,
+)
+def add_subscription_charge(subscription, product, description, price=None):
+    """
+    Charge something once, such as strings or damage, together with the next invoice of
+    a running subscription. Moneybird sends that invoice by itself, and this cannot be
+    undone here. Check with get_subscription that it is not charged already.
+    """
+    subscription, _product, data = prepare_charge(
+        subscription, product, description, price
+    )
+    path = f"subscriptions/{subscription.moneybird_id}/additional_charges"
+    charge = change_moneybird("post", path, data)
+    return {name: charge.get(name) for name in ("id", "description", "price", "period")}
+
+
+def prepare_end(subscription, end_date):
+    subscription = get_subscription_or_error(subscription)
     day = parse_day(end_date)
     if subscription.end_date and subscription.end_date <= day:
         raise ToolError(f"It already ends on {subscription.end_date}.")
@@ -480,10 +643,7 @@ def prepare_end(subscription, end_date):
 @tool(
     "Stop subscription",
     {
-        "subscription": {
-            "type": "integer",
-            "description": "Id from search_subscriptions",
-        },
+        "subscription": SUBSCRIPTION,
         "end_date": DATE | {"description": "YYYY-MM-DD, the last day"},
     },
     ["subscription", "end_date"],
@@ -687,6 +847,48 @@ def create_draft_credit_invoice(invoice, credited_lines, lines=()):
     return describe_draft(draft)
 
 
+def prepare_settlement(invoice):
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    original = data.get("original_sales_invoice_id")
+    if not original:
+        raise ToolError("This is not a credit invoice for another invoice.")
+    original = read_moneybird(f"sales_invoices/{original}")
+    if {"draft", "scheduled"} & {data.get("state"), original.get("state")}:
+        raise ToolError("Both invoices have to be sent first.")
+    total = Decimal(data["total_price_incl_tax"])
+    if total >= 0 or Decimal(data.get("total_unpaid") or 0) != total:
+        raise ToolError("A part of this credit invoice is already paid or settled.")
+    if Decimal(original.get("total_unpaid") or 0) < -total:
+        raise ToolError(
+            "Less than this is unpaid on the original invoice, so the customer has to "
+            "get money back instead."
+        )
+    return data, original, -total
+
+
+@tool(
+    "Settle credit invoice",
+    {"invoice": MONEYBIRD_ID | {"description": "Id of the credit invoice"}},
+    ["invoice"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def settle_credit_invoice(invoice):
+    """
+    Settle a sent credit invoice with the unpaid invoice that it is for, so that neither
+    stays open. Not for an invoice that was paid, such as most deposits: then the
+    customer has to get the money back.
+    """
+    _credit, original, _amount = prepare_settlement(invoice)
+    change_moneybird(
+        "patch", f"sales_invoices/{invoice}/register_payment_creditinvoice"
+    )
+    return [
+        summarize_invoice(read_moneybird(f"sales_invoices/{pk}"))
+        for pk in (invoice, original["id"])
+    ]
+
+
 def prepare_document_changes(
     kind, document, contact=None, reference=None, date=None, due_date=None, lines=()
 ):
@@ -745,6 +947,35 @@ def limit_amount(amount, unpaid):
     return min(amount, unpaid)
 
 
+def describe_transaction(pk):
+    data = read_moneybird(f"financial_mutations/{pk}")
+    return {
+        "id": data["id"],
+        "state": data.get("state"),
+        "not_processed_amount": data.get("amount_open"),
+    }
+
+
+def find_document(document):
+    for kind, path in DOCUMENTS.items():
+        try:
+            return kind, read_moneybird(f"documents/{path}/{check_id(document)}")
+        except ToolError as e:
+            if not isinstance(e.__cause__, Administration.NotFound):
+                raise
+    raise ToolError("This purchase invoice or receipt does not exist.")
+
+
+def get_document_name(kind, data):
+    document = summarize_document(kind, data)
+    return f"{document['reference']} · {document['supplier']}"
+
+
+def get_invoice_name(data):
+    invoice = summarize_invoice(data)
+    return f"{invoice['number']} · {invoice['contact']}"
+
+
 def prepare_link(transaction, ledger_account=None, invoice=None, document=None):
     """The transaction, and the type, id, name and amount of what to link to it."""
     if [ledger_account, invoice, document].count(None) != 2:
@@ -761,23 +992,14 @@ def prepare_link(transaction, ledger_account=None, invoice=None, document=None):
         found = read_moneybird(f"sales_invoices/{check_id(invoice)}")
         if found.get("state") == "draft":
             raise ToolError("This invoice is still a draft.")
-        found = summarize_invoice(found)
-        unpaid = abs(Decimal(found["unpaid"] or 0))
-        name = f"{found['number']} · {found['contact']}"
+        unpaid = abs(Decimal(found.get("total_unpaid") or 0))
+        name = get_invoice_name(found)
         return data, "SalesInvoice", invoice, name, limit_amount(amount, unpaid)
-    for kind, path in DOCUMENTS.items():
-        try:
-            found = read_moneybird(f"documents/{path}/{check_id(document)}")
-        except ToolError as e:
-            if isinstance(e.__cause__, Administration.NotFound):
-                continue
-            raise
-        paid = sum(Decimal(p["price"]) for p in found.get("payments") or [])
-        unpaid = abs(Decimal(found["total_price_incl_tax"]) - paid)
-        found = summarize_document(kind, found)
-        name = f"{found['reference']} · {found['supplier']}"
-        return data, "Document", document, name, limit_amount(amount, unpaid)
-    raise ToolError("This purchase invoice or receipt does not exist.")
+    kind, found = find_document(document)
+    paid = sum(Decimal(p["price"]) for p in found.get("payments") or [])
+    unpaid = abs(Decimal(found["total_price_incl_tax"]) - paid)
+    name = get_document_name(kind, found)
+    return data, "Document", document, name, limit_amount(amount, unpaid)
 
 
 @tool(
@@ -807,9 +1029,49 @@ def link_transaction(transaction, **target):
             "price_base": str(amount),
         },
     )
-    data = read_moneybird(f"financial_mutations/{transaction}")
-    return {
-        "id": data["id"],
-        "state": data.get("state"),
-        "not_processed_amount": data.get("amount_open"),
-    }
+    return describe_transaction(transaction)
+
+
+def prepare_unlink(transaction, booking):
+    """The transaction, and the type, name and amount of what to unlink from it."""
+    data = read_moneybird(f"financial_mutations/{check_id(transaction)}")
+    for found in data.get("ledger_account_bookings") or []:
+        if found["id"] == booking:
+            name = get_ledger_accounts().get(found.get("ledger_account_id"))
+            return data, "LedgerAccountBooking", name, found["price"]
+    for found in data.get("payments") or []:
+        if found["id"] == booking:
+            kind, pk = found.get("invoice_type"), found.get("invoice_id")
+            name = f"{kind} {pk}"
+            if kind == "SalesInvoice":
+                name = get_invoice_name(read_moneybird(f"sales_invoices/{pk}"))
+            elif kind == "Document":
+                name = get_document_name(*find_document(pk))
+            return data, "Payment", name, found["price"]
+    raise ToolError("This is not linked to the transaction.")
+
+
+@tool(
+    "Undo link of bank transaction",
+    {
+        "transaction": MONEYBIRD_ID | {"description": "Id from search_transactions"},
+        "booking": MONEYBIRD_ID
+        | {"description": "The booking in linked_to of the transaction"},
+    },
+    ["transaction", "booking"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def unlink_transaction(transaction, booking):
+    """
+    Undo that a bank transaction is linked to an invoice, document or ledger account.
+    An invoice is then unpaid again. Link the transaction to the right one afterwards,
+    and be careful when it is from a quarter or year that is finished.
+    """
+    _data, kind, _name, _amount = prepare_unlink(transaction, booking)
+    change_moneybird(
+        "delete",
+        f"financial_mutations/{transaction}/unlink_booking",
+        {"booking_type": kind, "booking_id": booking},
+    )
+    return describe_transaction(transaction)
