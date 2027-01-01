@@ -1924,6 +1924,31 @@ msgstr "Alleen voor mij"
 msgid "Search by name, instrument or text"
 msgstr "Zoek op naam, instrument of tekst"
 
+msgid "Longest not changed"
+msgstr "Langst niet gewijzigd"
+
+msgid "Last changed first"
+msgstr "Laatst gewijzigd eerst"
+
+msgid "Overdue first, then newest"
+msgstr "Verlopen eerst, dan nieuwste"
+
+msgid "First to return"
+msgstr "Eerst aan de beurt"
+
+msgid "Last closed first"
+msgstr "Laatst gesloten eerst"
+
+msgid "Ticket type"
+msgstr "Soort ticket"
+
+msgid "All types"
+msgstr "Alle soorten"
+
+#, python-format
+msgid "changed on %(date)s"
+msgstr "gewijzigd op %(date)s"
+
 #: inventory_frontend/templates/tickets.html:38
 msgid "No tickets found"
 msgstr "Geen tickets gevonden"
