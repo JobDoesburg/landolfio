@@ -11,6 +11,7 @@ from inventory_frontend.rental_file import get_rental
 from inventory_frontend.tests.base import FrontendTestCase
 from mcp_server.tools import call_tool
 from moneybird.administration import Administration
+from new_rental_customers.models import NewRentalCustomer
 
 
 class RentalFileTest(FrontendTestCase):
@@ -21,8 +22,11 @@ class RentalFileTest(FrontendTestCase):
         self.violin = self.create_asset("V1")
         self.bow = self.create_asset("S2")
         self.estimates = []
+        self.invoices = []
         self.administration = mock.Mock()
-        self.administration.get.side_effect = lambda *args, **kwargs: self.estimates
+        self.administration.get.side_effect = lambda kind, **kwargs: (
+            self.estimates if kind == "estimates" else self.invoices
+        )
         patcher = mock.patch(
             "new_rental_customers.requirements.get_moneybird_administration",
             return_value=self.administration,
@@ -60,17 +64,27 @@ class RentalFileTest(FrontendTestCase):
         link_subscriptions()
         return subscription
 
-    def add_deposit(self, amount, contact=None, day=date(2026, 2, 20)):
+    def add_deposit(self, amount, contact=None, day=date(2026, 2, 20), unpaid=0):
         Invoice.objects.create(
             moneybird_id=Invoice.objects.count() + 1,
             version=1,
             contact_moneybird_id=(contact or self.clara).moneybird_id,
             date=day,
             deposit=amount,
-            unpaid=0,
+            unpaid=unpaid,
         )
 
-    def add_estimate(self, state="accepted"):
+    def add_open_invoice(self, unpaid, due_date, state="open"):
+        pk = len(self.invoices) + 1
+        self.invoices.append(
+            {"id": pk, "total_unpaid": unpaid, "due_date": due_date, "state": state}
+        )
+
+    def get_item(self, label):
+        items = self.get_rental().get_requirements()
+        return next((item for item in items if item.label == label), None)
+
+    def add_estimate(self, state="accepted", accepted_at=None):
         self.estimates.append(
             {
                 "id": "1",
@@ -79,6 +93,7 @@ class RentalFileTest(FrontendTestCase):
                 "state": state,
                 "estimate_date": "2026-02-20",
                 "sent_at": "2026-02-20",
+                "accepted_at": accepted_at,
                 "details": [{"description": "V1: viool"}],
             }
         )
@@ -95,7 +110,7 @@ class RentalFileTest(FrontendTestCase):
         self.subscribe("V1, S2")
         self.add_deposit(100)
         self.add_estimate()
-        self.assertEqual(self.get_states(), ["done"] * 4)
+        self.assertEqual(self.get_states(), ["done"] * 5)
         self.assertEqual(self.get_rental().check_assets().text, "S2, V1")
         url = self.url("asset_rental", self.violin.pk)
         self.assertContains(self.client.get(self.violin.get_absolute_url()), url)
@@ -106,7 +121,9 @@ class RentalFileTest(FrontendTestCase):
 
     def test_not_arranged(self):
         self.rent_out(self.violin, contact=self.clara)
-        self.assertEqual(self.get_states(), ["done", "missing", "missing", "unknown"])
+        self.assertEqual(
+            self.get_states(), ["done", "missing", "missing", "unknown", "done"]
+        )
         self.add_deposit(100, self.robert)
         self.assertEqual(self.get_states()[3], "check")
 
@@ -142,9 +159,13 @@ class RentalFileTest(FrontendTestCase):
         rental = self.get_rental()
         self.assertEqual(rental.returned_on, date(2026, 5, 1))
         self.assertIn("S2 is nog bij de klant", rental.check_assets().text)
-        self.assertEqual(self.get_states(), ["check", "done", "missing", "done"])
+        self.assertEqual(
+            self.get_states(), ["check", "done", "missing", "done", "done"]
+        )
         self.take_back(self.bow)
-        self.assertEqual(self.get_states(), ["done", "done", "missing", "missing"])
+        self.assertEqual(
+            self.get_states(), ["done", "done", "missing", "missing", "done"]
+        )
         url = self.url("asset_rental", self.violin.pk)
         page = self.violin.get_absolute_url()
         self.assertContains(self.client.get(page), url)
@@ -176,7 +197,7 @@ class RentalFileTest(FrontendTestCase):
         self.rent_out(bigger, contact=self.clara, day=date(2026, 5, 1))
         self.subscribe("V3, S2", start=date(2026, 5, 20))
         self.assertEqual(self.get_states()[0], "done")
-        self.assertEqual(self.get_states()[2:], ["missing", "done"])
+        self.assertEqual(self.get_states()[2:4], ["missing", "done"])
         old.end_date = date(2026, 5, 2)
         old.save()
         self.assertFalse(self.get_rental().is_relevant)
@@ -226,6 +247,78 @@ class RentalFileTest(FrontendTestCase):
         self.rent_out(self.violin, contact=self.clara)
         self.assertEqual(self.get_states()[1], "unknown")
         self.administration.get.assert_not_called()
+
+    def test_signed_agreement(self):
+        self.rent_out(self.violin, contact=self.clara)
+        self.add_estimate(state="late")
+        item = self.get_item("Huurcontract")
+        self.assertEqual(item.state, "check")
+        self.assertIn("nog niet getekend", item.text)
+        self.estimates.clear()
+        self.add_estimate(accepted_at="2026-02-24")
+        item = self.get_item("Huurcontract")
+        self.assertEqual(item.state, "done")
+        self.assertIn("getekend op 24-02-2026", item.text)
+
+    def test_nobody_has_to_sign_after_the_rental(self):
+        self.rent_out(self.violin, contact=self.clara)
+        self.take_back(self.violin)
+        self.add_estimate(state="late")
+        self.assertEqual(self.get_item("Huurcontract").state, "done")
+
+    def test_mandate(self):
+        label = "Automatische incasso"
+        self.rent_out(self.violin, contact=self.clara)
+        self.assertIsNone(self.get_item(label))
+        ticket = NewRentalCustomer.objects.create(
+            contact=self.clara, wants_sepa_mandate=False
+        )
+        self.assertIsNone(self.get_item(label))
+        ticket.wants_sepa_mandate = True
+        ticket.save()
+        item = self.get_item(label)
+        self.assertEqual((item.state, item.url), ("check", ticket.get_absolute_url()))
+        self.clara.moneybird_payments_mandate = True
+        self.clara.save()
+        self.assertEqual(self.get_item(label).state, "done")
+        self.take_back(self.violin)
+        self.assertIsNone(self.get_item(label))
+
+    def test_invoices(self):
+        self.rent_out(self.violin, contact=self.clara)
+        today = timezone.localdate()
+        self.add_open_invoice("21.0", str(today))
+        item = self.get_item("Facturen")
+        self.assertEqual(item.state, "done")
+        self.assertIn("nog niet te laat", item.text)
+        self.assertEqual(
+            self.administration.get.call_args.kwargs["params"]["filter"],
+            f"contact_id:{self.clara.moneybird_id},"
+            "state:draft|open|pending_payment|late|reminded",
+        )
+        self.add_open_invoice("21.0", "2026-03-14", "late")
+        self.add_open_invoice("20.5", "2026-04-14", "reminded")
+        item = self.get_item("Facturen")
+        self.assertEqual(item.state, "check")
+        self.assertIn("€ 41,50 is niet op tijd betaald", item.text)
+        self.assertIn("14-03-2026", item.text)
+
+    def test_deposit_is_not_paid_out(self):
+        self.rent_out(self.violin, contact=self.clara)
+        self.add_deposit(100)
+        self.take_back(self.violin)
+        self.add_open_invoice("-100.0", None, "draft")
+        self.assertIn("Concept van € -100,00", self.get_item("Facturen").text)
+        self.invoices.clear()
+        self.add_open_invoice("-100.0", "2026-06-01", "late")
+        self.assertIn("nog niet uitbetaald", self.get_item("Facturen").text)
+        self.add_deposit(-100, day=date(2026, 5, 2), unpaid=-100)
+        item = self.get_rental().check_deposit()
+        self.assertEqual(item.state, "check")
+        self.assertIn("nog niet uitbetaald", item.text)
+        self.assertTrue(self.get_rental().is_relevant)
+        Invoice.objects.update(unpaid=0)
+        self.assertFalse(self.get_rental().is_relevant)
 
     def test_assistant(self):
         self.rent_out(self.violin, contact=self.clara)

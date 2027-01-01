@@ -21,6 +21,7 @@ from inventory.models.status_type import get_status_labels
 from inventory.subscriptions import is_not_ended
 from inventory_frontend.queries import MAX_DAYS_SUBSCRIPTION_STARTS_EARLY, with_holder
 from inventory_frontend.status_actions import ARCHIVED_STATES
+from new_rental_customers.models import NewRentalCustomer
 from new_rental_customers.requirements import (
     BEFORE_REGISTRATION,
     CHECK,
@@ -28,9 +29,11 @@ from new_rental_customers.requirements import (
     MISSING,
     UNKNOWN,
     Requirement,
+    check_invoices,
     check_subscription,
     describe_subscription,
     format_date,
+    look_up,
     look_up_contract,
 )
 
@@ -185,14 +188,22 @@ class Rental:
         if not Invoice.objects.exists():
             text = _("The invoices are not fetched from Moneybird yet.")
             return Requirement(label, UNKNOWN, text)
-        deposit = Invoice.objects.filter(
+        invoices = Invoice.objects.filter(
             contact_moneybird_id=self.contact.moneybird_id
-        ).aggregate(total=Sum("deposit"), date=Max("date", filter=Q(deposit__gt=0)))
+        )
+        deposit = invoices.aggregate(
+            total=Sum("deposit"), date=Max("date", filter=Q(deposit__gt=0))
+        )
         total = deposit["total"] or 0
         if total < MIN_DEPOSIT or not deposit["date"]:
             if self.is_rented:
                 text = _("No deposit found on the invoices until last night.")
                 return Requirement(label, CHECK, text)
+            to_return = invoices.filter(deposit__lt=0, unpaid__lt=0).first()
+            if to_return:
+                text = _("Returned on the invoice of %(date)s, but not paid out yet")
+                text %= {"date": format_date(to_return.date)}
+                return Requirement(label, CHECK, text, self.contact.moneybird_url)
             return Requirement(label, DONE, _("We have no deposit anymore."))
         text = _("€ %(amount)s, invoiced on %(date)s") % {
             "amount": number_format(total, 2),
@@ -214,9 +225,28 @@ class Rental:
             text = _("This contact is not on Moneybird yet.")
             return Requirement(_("Rental agreement"), UNKNOWN, text)
         start = (self.since or timezone.localdate()) - BEFORE_REGISTRATION
-        # After the rental, the agreement may already be archived
-        withdrawn = {} if self.is_rented else {"withdrawn": ("rejected",)}
-        return look_up_contract(self.contact, [self.asset], start, **withdrawn)
+        is_over = not self.is_rented
+        return look_up_contract(self.contact, [self.asset], start, is_over=is_over)
+
+    def check_mandate(self):
+        """Only if the customer chose direct debit on the form, or has it."""
+        label = _("Direct debit")
+        if self.contact.has_mandate:
+            return [Requirement(label, DONE, _("Mandate is active"))]
+        ticket = (
+            NewRentalCustomer.objects.filter(contact=self.contact)
+            .order_by("-date_created")
+            .first()
+        )
+        if ticket is None or not ticket.wants_sepa_mandate:
+            return []
+        text = _("Wanted, but there is no mandate yet")
+        return [Requirement(label, CHECK, text, ticket.get_absolute_url())]
+
+    def check_invoices(self):
+        if not self.contact.moneybird_id:
+            return []
+        return [look_up(_("Invoices"), check_invoices, self.contact)]
 
     def get_known_requirements(self):
         """What we know without looking it up on Moneybird."""
@@ -229,6 +259,9 @@ class Rental:
         requirements = self.get_known_requirements()
         if self.contact:
             requirements.insert(1, self.check_contract())
+            if self.is_rented:
+                requirements += self.check_mandate()
+            requirements += self.check_invoices()
         return requirements
 
     @property
