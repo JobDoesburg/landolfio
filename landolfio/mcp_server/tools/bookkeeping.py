@@ -10,10 +10,12 @@ from mcp_server.tools.base import DATE, ToolError, tool
 from mcp_server.tools.invoices import (
     PAGE_SIZE,
     describe_line,
+    describe_notes,
     find_ledger_account,
     get_contact_name,
     get_contact_or_error,
     get_ledger_accounts,
+    get_user_names,
     join_filters,
     read_moneybird,
 )
@@ -131,7 +133,7 @@ def search_documents(
     openWorldHint=True,
 )
 def get_document(kind, document):
-    """The lines, ledger accounts and payments of a purchase invoice or receipt."""
+    """The lines, ledger accounts, payments and notes of a purchase invoice or receipt."""
     if not document.isdecimal():
         raise ToolError("Use the id from search_documents.")
     data = read_moneybird(f"documents/{DOCUMENTS[kind]}/{document}")
@@ -148,6 +150,7 @@ def get_document(kind, document):
             }
             for payment in data.get("payments") or []
         ],
+        "notes": describe_notes(data),
     }
 
 
@@ -371,21 +374,6 @@ def search_bookings(period, contact=None, ledger_account=None, page=1):
             for booking in bookings
         ],
     }
-
-
-def get_user_names():
-    try:
-        users = read_moneybird(
-            "users",
-            {
-                "include_inactive": "true",
-                "include_accountants": "true",
-                "include_api_users": "true",
-            },
-        )
-    except ToolError:
-        return {}
-    return {user["id"]: user["name"] for user in users}
 
 
 @tool(

@@ -9,7 +9,7 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact
 from mcp_server.tools import moneybird_changes as changes
-from mcp_server.tools import moneybird_contacts, moneybird_documents
+from mcp_server.tools import customers, moneybird_contacts, moneybird_documents
 from mcp_server.tools.bookkeeping import summarize_document
 from mcp_server.tools.invoices import summarize_invoice
 
@@ -105,6 +105,7 @@ def preview_mandate(contact, message=""):
         "subject": show_contact(contact),
         "url": contact.moneybird_url,
         "rows": rows,
+        "is_email": bool(message),
     }
 
 
@@ -365,6 +366,57 @@ def preview_deletion(invoice):
     }
 
 
+def preview_sending(invoice, method, total, message=""):
+    data, email = changes.prepare_sending(invoice, method, total)
+    accounts = changes.get_ledger_accounts()
+    rows = []
+    if email:
+        rows = [
+            make_row(_("Email to"), email),
+            make_row(_("Text"), message.strip() or _("The usual text of Moneybird")),
+        ]
+    rows += [
+        make_row(_("Line"), show_line(changes.describe_line(line, accounts)))
+        for line in data.get("details") or []
+    ]
+    rows.append(make_row(_("Total"), show_price(data["total_price_incl_tax"])))
+    contact = Contact.objects.filter(moneybird_id=data.get("contact_id")).first()
+    if contact and contact.has_mandate and Decimal(data["total_price_incl_tax"]) > 0:
+        rows.append(
+            make_row(
+                _("Mandate"), _("Moneybird can collect this from the bank account")
+            )
+        )
+    return describe_invoice(data) | {
+        "rows": rows,
+        "is_email": bool(email),
+        "notice": (
+            _("An email goes to the customer right away.")
+            if email
+            else _("No email goes out. You give the invoice to the customer yourself.")
+        ),
+        "button": _("Send the email") if email else _("Mark as sent manually"),
+    }
+
+
+def preview_note(text, **target):
+    _path, data = customers.prepare_note(text, **target)
+    if "contact" in target:
+        contact = Contact.objects.get(pk=target["contact"])
+        subject, url = show_contact(contact), contact.moneybird_url
+    elif target["kind"] == "sales_invoice":
+        subject, url = describe_invoice(data).values()
+    elif target["kind"] == "contract":
+        contract = customers.summarize_contract(data)
+        name = contract["number"] or _("Draft")
+        subject, url = f"{name} · {contract['contact']}", contract["url"]
+    else:
+        document = summarize_document(target["kind"], data)
+        subject = f"{document['reference'] or '–'} · {document['supplier']}"
+        url = document["url"]
+    return {"subject": subject, "url": url, "rows": [make_row(_("Note"), text)]}
+
+
 def preview_pause(invoice, is_paused):
     data = changes.prepare_pause(invoice, is_paused)
     states = [_("automatic"), _("paused")]
@@ -415,6 +467,8 @@ PREVIEWS = {
     "create_document": preview_new_document,
     "add_attachment": preview_attachment,
     "delete_draft_invoice": preview_deletion,
+    "send_invoice": preview_sending,
+    "add_moneybird_note": preview_note,
     "pause_reminders": preview_pause,
     "mark_as_uncollectible": preview_uncollectible,
     "archive_contact": preview_archive,

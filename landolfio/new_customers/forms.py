@@ -1,8 +1,11 @@
 import logging
 import re
 
+from django.conf import settings
 from django.forms import Textarea, models
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
+from django_countries import countries
 
 from accounting.models import Contact
 from new_customers.models import NewCustomer
@@ -51,11 +54,18 @@ class NewContactForm(models.ModelForm):
         self.fields["address_2"].label = _("Extra address line")
         self.fields["zip_code"].widget.attrs["autocapitalize"] = "characters"
         self.fields["phone"].widget.input_type = "tel"
+        if get_language() != settings.LANGUAGE_CODE:
+            # They may well live elsewhere, so do not assume the Netherlands
+            self.initial["country"] = ""
+            self.fields["country"].choices = [
+                ("", _("Choose a country")),
+                *countries,
+            ]
 
     @property
     def has_optional_details(self):
         """Whether one of the fields that are hidden at first needs attention."""
-        names = ("company_name", "address_2", "country")
+        names = ("company_name", "address_2")
         return any(
             self[name].errors
             or (self[name].value() or "") != (self[name].initial or "")

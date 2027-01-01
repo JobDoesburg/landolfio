@@ -19,7 +19,7 @@
                         {{ problem.description }}
                         <div class="small">
                             {% for asset in problem.assets %}<a class="me-2" href="{{ asset.get_absolute_url }}">{{ asset.name }}</a>{% endfor %}
-                            {% if problem.contact.moneybird_url %}<a class="me-2" href="{{ problem.contact.moneybird_url }}">{{ problem.contact }}</a>{% endif %}
+                            {% if problem.contact.moneybird_url %}<a class="me-2" href="{{ problem.contact.moneybird_url }}" target="_blank" rel="noopener">{{ problem.contact }}</a>{% endif %}
                             <span class="text-secondary">{% blocktranslate with date=problem.first_seen|date:"j F" %}since {{ date }}{% endblocktranslate %}</span>
                         </div>
                         {% if problem.solution %}

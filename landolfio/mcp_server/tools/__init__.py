@@ -3,6 +3,7 @@
 from mcp_server.tools import (
     assets,
     bookkeeping,
+    customers,
     invoices,
     moneybird,
     moneybird_changes,
