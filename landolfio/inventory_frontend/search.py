@@ -11,7 +11,7 @@ from django.db.models import (
     When,
     prefetch_related_objects,
 )
-from django.db.models.functions import Length, Upper
+from django.db.models.functions import Coalesce, Length, Replace, Upper
 from django.utils.translation import gettext as _
 
 from accounting.models.contact import Contact
@@ -31,6 +31,8 @@ CONTACT_OF_SUBSCRIPTION_FIELDS = tuple(
     f"subscription__contact__{field}" for field in CONTACT_FIELDS
 )
 SNIPPET_LENGTH = 60
+PHONE_PATTERN = re.compile(r"\+?\d(?:[\s\-./()]*\d){2,}")
+PHONE_SEPARATORS = (" ", "-", ".", "/", "(", ")", "+")
 
 
 def _contains(fields, word):
@@ -78,9 +80,31 @@ def search_assets(query, public=False):
     return Asset.objects.filter(every_word | Q(name__icontains=join_number(query)))
 
 
+def _has_phone_number(text):
+    """
+    Contacts with this part of a phone number, however it was typed.
+
+    So 06 12 and +31 6 12 both find 06-12345678 and 0031 (0)6 12345678.
+    """
+    digits = re.sub(r"\D", "", text)
+    country_code = r"0031|31|0" if text.startswith("+") else r"0031|31(?=0?6)|0"
+    if prefix := re.match(rf"({country_code})0?", digits):
+        return Q(phone_digits__regex=rf"^(0031|31|0)?0?{digits[prefix.end():]}")
+    return Q(phone_digits__contains=digits)
+
+
 def find_contacts(query):
-    """Find contacts for which every word of the query is in a name."""
-    contacts = Contact.objects.all()
+    """Find contacts for which every word of the query is in a name or phone number."""
+    phone_digits = Coalesce("phone", Value(""))
+    for separator in PHONE_SEPARATORS:
+        phone_digits = Replace(phone_digits, Value(separator), Value(""))
+    contacts = Contact.objects.alias(phone_digits=phone_digits)
+    if phone := PHONE_PATTERN.search(query):
+        in_name = Q()
+        for word in phone[0].split():
+            in_name &= _contains(CONTACT_FIELDS, word)
+        contacts = contacts.filter(_has_phone_number(phone[0]) | in_name)
+        query = query.replace(phone[0], " ")
     for word in query.split():
         contacts = contacts.filter(_contains(CONTACT_FIELDS, word))
     return contacts

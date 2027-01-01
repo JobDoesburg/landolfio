@@ -3578,3 +3578,28 @@ msgstr "Onbekend"
 
 msgid "Looking this up on Moneybird..."
 msgstr "Opzoeken op Moneybird..."
+
+#: inventory_frontend/templates/hand_out.html
+msgid "Already in Moneybird"
+msgstr "Staat al in Moneybird"
+
+#: inventory_frontend/templates/hand_out.html
+msgid "We know this customer, but not in Moneybird yet"
+msgstr "Deze klant kennen we al, maar staat nog niet in Moneybird"
+
+#: inventory_frontend/templates/hand_out.html
+msgid ""
+"Choose the customer from the list. Not in it? Then just continue: this is a "
+"new customer, who is not in Moneybird yet."
+msgstr ""
+"Kies de klant uit de lijst. Staat die er niet bij? Ga dan gewoon door: dit is "
+"een nieuwe klant, die nog niet in Moneybird staat."
+
+#: inventory_frontend/templates/hand_out.html
+msgid "New customer: not found in Moneybird. You can just continue."
+msgstr "Nieuwe klant: niet gevonden in Moneybird. Je kunt gewoon doorgaan."
+
+#: inventory_frontend/templates/hand_out.html
+#: inventory_frontend/templates/partials/handed_out.html
+msgid "Not linked to a customer in Moneybird yet"
+msgstr "Nog niet gekoppeld aan een klant in Moneybird"

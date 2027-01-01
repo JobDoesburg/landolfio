@@ -3,6 +3,7 @@ from datetime import date
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
+from accounting.models import Contact
 from inventory.models.asset import Asset
 from inventory.numbers import find_assets_by_number
 from inventory_frontend.forms.fields import HTML5DateInput
@@ -21,9 +22,16 @@ class HandOutForm(forms.Form):
     comments = forms.CharField(
         required=False,
         max_length=200,
-        widget=forms.TextInput(attrs={"class": "form-control", "autocomplete": "off"}),
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "autocomplete": "off",
+                "data-autocomplete": "contact",
+            }
+        ),
         label=_("Name or phone number of the customer"),
     )
+    contact_id = forms.IntegerField(required=False, widget=forms.HiddenInput())
     note = forms.CharField(
         required=False,
         max_length=1000,
@@ -62,7 +70,14 @@ class HandOutForm(forms.Form):
         if not assets and not self.errors:
             self.add_error("numbers", _("Type the number of the instrument."))
         data["handed_out"] = assets
+        customer, note = (data.get(name, "").strip() for name in ("comments", "note"))
+        data["has_customer"] = bool(customer)
+        data["contact"] = (
+            Contact.objects.filter(pk=data.get("contact_id")).first()
+            if customer
+            else None
+        )
         data["all_comments"] = "\n".join(
-            filter(None, (data.get(name, "").strip() for name in ("comments", "note")))
+            filter(None, ("" if data["contact"] else customer, note))
         )
         return data

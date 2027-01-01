@@ -325,7 +325,10 @@ class ContactAutocompleteView(StaffViewMixin, View):
                 {
                     "id": contact.pk,
                     "name": str(contact),
-                    "description": contact.city or "",
+                    "description": " · ".join(
+                        filter(None, (contact.phone, contact.city))
+                    ),
+                    "on_moneybird": contact.moneybird_id is not None,
                 }
                 for contact in find_contacts(query)[:10]
             ],

@@ -23,6 +23,7 @@ from inventory_frontend.rentals import (
     confirm_rental,
     describe_outcome,
     describe_renters,
+    get_contact,
     get_handed_out_assets,
     get_latest_status_changes,
     get_open_renters,
@@ -69,10 +70,15 @@ def get_action(slug):
     return next((a for a in get_handed_out_actions() if a["slug"] == slug), None)
 
 
-def get_form_context(action, key, assets, comments=""):
+def get_form_context(action, key, assets, comments="", contact=None):
     """What is needed to show the form for an action, on a page with several forms."""
     return {
-        "action": action | {"id": f"{action['slug']}-{key}", "comments": comments},
+        "action": action
+        | {
+            "id": f"{action['slug']}-{key}",
+            "comments": comments,
+            "contact": contact,
+        },
         "form_assets": assets,
         "locations": get_location_tree(),
         "photos": assets[0].photos if len(assets) == 1 else [],
@@ -125,6 +131,14 @@ class HandOutView(StaffViewMixin, FormView):
         changes = get_latest_status_changes(assets).values()
         return next((change.comments for change in changes if change.comments), "")
 
+    def get_earlier_contact(self, earlier, assets=()):
+        """The customer that was chosen before, for these assets or just now."""
+        changes = [
+            *get_latest_status_changes(earlier).values(),
+            *get_undoable_changes(assets).values(),
+        ]
+        return get_contact(changes)
+
     def get_earlier(self):
         """What this customer already took along."""
         is_post = self.request.method == "POST"
@@ -143,10 +157,14 @@ class HandOutView(StaffViewMixin, FormView):
             context["done"] = done
             context["sharing"] = get_sharing_options(done)
             context["can_undo"] = len(get_undoable_changes(done)) == len(done)
+            context["contact"] = get_contact(get_latest_status_changes(done).values())
             return context
         context["earlier"] = self.get_earlier()
         context["earlier_comments"] = self.get_comments(context["earlier"])
+        context["earlier_contact"] = self.get_earlier_contact(context["earlier"])
         form = context["form"]
+        if form.is_bound:
+            context["contact"] = form.cleaned_data.get("contact")
         context["chosen_assets"] = (
             get_assets(form.data.getlist("assets"))
             if form.is_bound
@@ -164,7 +182,10 @@ class HandOutView(StaffViewMixin, FormView):
         assets = data["handed_out"]
         earlier = self.get_earlier()
         comments = data["all_comments"] or self.get_comments(earlier)
-        locations = hand_out(assets, data["status_date"], comments, earlier)
+        contact = data["contact"]
+        if not data["has_customer"]:
+            contact = self.get_earlier_contact(earlier, assets)
+        locations = hand_out(assets, data["status_date"], comments, contact, earlier)
         self.request.session[LOCATIONS_KEY] = (
             self.request.session.get(LOCATIONS_KEY, {}) | locations
         )
@@ -300,6 +321,7 @@ class HandedOutView(StaffViewMixin, View):
         return {
             "assets": assets,
             "note": next((group["note"] for group in groups if group["note"]), ""),
+            "contact": next(filter(None, (group["contact"] for group in groups)), None),
             "query": urlencode([("asset", asset.pk) for asset in assets]),
             "outcome": "" if assets else _("This has already been processed."),
         }
@@ -313,7 +335,9 @@ class HandedOutView(StaffViewMixin, View):
             if error:
                 comments = self.request.POST.get("comments", "")
             assets = group["assets"]
-            context |= get_form_context(action, assets[0].pk, assets, comments)
+            context |= get_form_context(
+                action, assets[0].pk, assets, comments, group["contact"]
+            )
         return render(self.request, "partials/handed_out.html", context)
 
 

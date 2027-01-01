@@ -30,10 +30,10 @@
     <div class="mb-3">
         <label class="form-label" for="{{ action.id }}-contact"><i class="fas fa-user fa-fw text-secondary me-1"></i>{% translate "Contact" %}</label>
         <div class="position-relative">
-            <input type="text" class="form-control" name="contact_name" id="{{ action.id }}-contact"
+            <input type="text" class="form-control" name="contact_name" id="{{ action.id }}-contact" value="{{ action.contact|default:'' }}"
                    autocomplete="off" data-autocomplete="contact" placeholder="{% translate 'Search for contact...' %}" data-invalid="{% translate 'Choose a contact from the suggestions.' %}">
         </div>
-        <input type="hidden" name="contact_id">
+        <input type="hidden" name="contact_id" value="{{ action.contact.pk|default:''|unlocalize }}">
     </div>
 {% endif %}
 {% if 'photos' in action.fields and photos %}
