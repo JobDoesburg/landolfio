@@ -53,8 +53,10 @@ body:has(.assistant-button) .to-top {
     align-items: center;
     border-bottom: 1px solid var(--app-border);
     display: flex;
+    flex: none;
     gap: 0.5rem;
-    padding: 0.6rem 1rem;
+    min-height: var(--app-nav-height);
+    padding: 0.5rem 1rem;
 }
 
 .assistant-conversation {
