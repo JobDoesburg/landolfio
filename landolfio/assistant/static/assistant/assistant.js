@@ -5,7 +5,11 @@
     const button = document.querySelector('[data-assistant-open]');
     const conversation = document.getElementById('assistant-conversation');
     const failed = panel.querySelector('[data-assistant-failed]');
+    const fullButton = panel.querySelector('[data-assistant-full]');
+    const wide = window.matchMedia('(min-width: 992px)');
     const OPEN = 'assistant-open';
+    const FULL = 'assistant-full';
+    let isFull = false;
     let question = null;
     let hasUnsavedInput = false;
 
@@ -14,6 +18,23 @@
     function load() {
         failed.hidden = true;
         return htmx.ajax('GET', panel.dataset.url, {target: conversation, swap: 'innerHTML'});
+    }
+
+    function showFull() {
+        const isShown = isFull && !panel.hidden && wide.matches;
+        document.body.classList.toggle('has-full-assistant', isShown);
+        fullButton.setAttribute('aria-pressed', isShown);
+        fullButton.querySelector('i').className = isShown ? 'fas fa-compress' : 'fas fa-expand';
+        for (const element of document.body.children) {
+            if (element !== panel) element.inert = isShown;
+        }
+    }
+
+    function setFull(value) {
+        isFull = value;
+        if (isFull) sessionStorage.setItem(FULL, currentPage());
+        else sessionStorage.removeItem(FULL);
+        showFull();
     }
 
     function open() {
@@ -30,6 +51,7 @@
         button.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('has-assistant');
         sessionStorage.removeItem(OPEN);
+        setFull(false);
         button.focus();
     }
 
@@ -41,21 +63,26 @@
     }
 
     function showPage(url) {
-        if (url === currentPage()) return;
-        if (!hasUnsavedInput && window.matchMedia('(min-width: 992px)').matches) {
+        if (url === currentPage()) {
+            setFull(false);
+            return;
+        }
+        if (!hasUnsavedInput && wide.matches) {
             location.assign(url);
             return;
         }
         const link = window.landolfio.element('a', 'btn btn-primary', panel.dataset.textOpen);
         link.href = url;
         link.addEventListener('click', () => {
-            if (!window.matchMedia('(min-width: 992px)').matches) sessionStorage.removeItem(OPEN);
+            if (!wide.matches) sessionStorage.removeItem(OPEN);
         });
         conversation.querySelector('[data-assistant-messages]').append(link);
     }
 
     button.addEventListener('click', () => open().then(() => conversation.querySelector('textarea')?.focus()));
     panel.querySelector('[data-assistant-close]').addEventListener('click', close);
+    fullButton.addEventListener('click', () => setFull(!isFull));
+    wide.addEventListener('change', showFull);
     panel.querySelector('[data-assistant-reload]').addEventListener('click', load);
 
     document.addEventListener('click', event => {
@@ -70,8 +97,15 @@
         if (form && form.method === 'post') hasUnsavedInput = true;
     });
 
+    panel.addEventListener('click', event => {
+        if (event.target.closest('a[href]')) sessionStorage.removeItem(FULL);
+    });
+
     panel.addEventListener('keydown', event => {
-        if (event.key === 'Escape') close();
+        if (event.key === 'Escape') {
+            if (document.body.classList.contains('has-full-assistant')) setFull(false);
+            else close();
+        }
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.target.matches('textarea')) {
             event.preventDefault();
             if (!event.target.form.querySelector('[type=submit]').disabled) event.target.form.requestSubmit();
@@ -109,6 +143,8 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
-        if (sessionStorage.getItem(OPEN)) open();
+        if (!sessionStorage.getItem(OPEN)) return;
+        open();
+        setFull(sessionStorage.getItem(FULL) === currentPage());
     });
 })();

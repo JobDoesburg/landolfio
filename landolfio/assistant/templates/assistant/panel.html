@@ -9,6 +9,7 @@
         <a class="btn btn-sm btn-light" href="{% url 'assistant:problems' %}"><i class="fas fa-list-check me-1"></i>{% translate "Problems" %}</a>
         <a class="btn btn-sm btn-light" href="{% url 'assistant:memory' %}" aria-label="{% translate 'Memory' %}" title="{% translate 'Memory' %}"><i class="fas fa-brain" aria-hidden="true"></i></a>
         <button type="button" class="btn btn-sm btn-light" hx-post="{% url 'assistant:new' %}" hx-target="#assistant-conversation"><i class="fas fa-plus me-1"></i>{% translate "New" %}</button>
+        <button type="button" class="btn btn-sm btn-light d-none d-lg-block" data-assistant-full aria-pressed="false" aria-label="{% translate 'Full screen' %}" title="{% translate 'Full screen' %}"><i class="fas fa-expand" aria-hidden="true"></i></button>
         <button type="button" class="btn-close" data-assistant-close aria-label="{% translate 'Close' %}"></button>
     </header>
     <div class="assistant-conversation" id="assistant-conversation"></div>
