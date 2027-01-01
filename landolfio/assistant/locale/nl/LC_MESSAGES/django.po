@@ -885,3 +885,12 @@ msgstr "Factuur als betaald boeken, zonder bank"
 
 msgid "Ledger account"
 msgstr "Categorie"
+
+msgid "Still open here"
+msgstr "Hier staat nog open"
+
+msgid "Find out what still has to be done here"
+msgstr "Zoek uit wat hier nog moet gebeuren"
+
+msgid "Or ask something yourself. Nothing changes before you approve it."
+msgstr "Of stel zelf een vraag. Er verandert niets voordat je het goedkeurt."

@@ -2,7 +2,7 @@
 <dl class="facts">
     {% for requirement in requirements %}
         <dt>{{ requirement.label }}</dt>
-        <dd class="d-flex gap-2">
+        <dd class="d-flex gap-2" data-requirement="{{ requirement.label }}" data-state="{{ requirement.state }}">
             {% if requirement.state == "done" %}<i class="fas fa-circle-check text-success mt-1" title="{% translate 'Arranged' %}"></i>
             {% elif requirement.state == "check" %}<i class="fas fa-triangle-exclamation text-warning mt-1" title="{% translate 'Check this' %}"></i>
             {% elif requirement.state == "missing" %}<i class="fas fa-circle-xmark text-danger mt-1" title="{% translate 'Missing' %}"></i>

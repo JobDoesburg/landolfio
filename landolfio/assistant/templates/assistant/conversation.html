@@ -1,6 +1,6 @@
 {% load i18n l10n assistant_tags %}
 <div class="assistant-messages" data-assistant-messages aria-live="polite"{% if is_changed %} data-page-changed{% endif %}{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
-    {% if not conversation %}
+    {% if not conversation and not subject %}
         <p class="text-secondary">{% translate "Ask something about Landolfio or Moneybird, or say what has to be done. Nothing changes before you approve it." %}</p>
         <div class="d-grid gap-2">
             {% translate "What do I have to know about this page?" as example_1 %}
@@ -45,6 +45,7 @@
             <button type="submit" class="btn btn-light" name="decision" value="decline">{% translate "None of these" %}</button>
         </form>
     {% endif %}
+    {% if subject %}{% include "assistant/start.html" %}{% endif %}
     {% if state == "busy" %}
         <div class="assistant-busy" role="status" hx-post="{% url 'assistant:step' conversation.pk %}" hx-trigger="load{% if delay %} delay:{{ delay|unlocalize }}s{% endif %}" hx-target="#assistant-conversation">
             <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{% translate "Busy…" %}

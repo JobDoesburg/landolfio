@@ -26,11 +26,13 @@ from assistant.claude import (
 from assistant.context_processors import PERMISSION
 from assistant.models import Conversation, Note, Problem, ToolCall
 from assistant.navigation import OPEN_PAGE, open_page
+from assistant.open_points import find_open_points, find_subject
 from inventory.models.asset import Asset
 from inventory_frontend.context_processors import is_customer_mode
 from mcp_server.tools import ToolError, call_tool
 
 SESSION_KEY = "assistant_conversation"
+PAGE_KEY = "assistant_page"
 MAX_LENGTH = 4000
 
 
@@ -56,9 +58,24 @@ class AssistantMixin(PermissionRequiredMixin):
         ).last()
         return open_page(call.arguments["url"]) if call else None
 
-    def show(self, conversation, is_new=False, delay=0):
+    def describe_start(self, conversation, page):
+        """What is open on a page about which nothing was asked in the conversation."""
+        path = page.partition("?")[0]
+        if conversation and (
+            get_state(conversation) != "idle"
+            or self.request.session.get(PAGE_KEY) == path
+        ):
+            return {}
+        subject = find_subject(path)
+        if subject is None:
+            return {}
+        return {"subject": subject, "open_points": find_open_points(subject)}
+
+    def show(self, conversation, is_new=False, delay=0, page=""):
         """The whole conversation. A page is only opened for an answer that is new."""
         context = {"max_length": MAX_LENGTH}
+        if page:
+            context |= self.describe_start(conversation, page)
         if conversation:
             conversation.refresh_from_db()
             state = get_state(conversation)
@@ -88,13 +105,16 @@ class AssistantMixin(PermissionRequiredMixin):
 class ConversationView(AssistantMixin, View):
     def get(self, request):
         pk = request.session.get(SESSION_KEY)
-        return self.show(Conversation.objects.filter(pk=pk, user=request.user).first())
+        return self.show(
+            Conversation.objects.filter(pk=pk, user=request.user).first(),
+            page=request.GET.get("page", ""),
+        )
 
 
 class NewConversationView(AssistantMixin, View):
     def post(self, request):
         request.session.pop(SESSION_KEY, None)
-        return self.show(None)
+        return self.show(None, page=request.POST.get("page", ""))
 
 
 class PreviousConversationView(AssistantMixin, View):
@@ -113,12 +133,17 @@ class AskView(AssistantMixin, View):
         text = request.POST.get("text", "").strip()[:MAX_LENGTH]
         if not text:
             return self.show(conversation)
-        if conversation is None:
-            conversation = Conversation.objects.create(user=request.user)
+        page = request.POST.get("page", "")
+        is_busy = conversation and get_state(conversation) == "busy"
+        if conversation is None or "new" in request.POST and not is_busy:
+            conversation = Conversation.objects.create(
+                user=request.user, previous=conversation
+            )
             request.session[SESSION_KEY] = conversation.pk
-        if get_state(conversation) != "busy":
+        if not is_busy:
+            request.session[PAGE_KEY] = page.partition("?")[0]
             try:
-                add_question(conversation, text, request.POST.get("page", ""))
+                add_question(conversation, text, page)
             except AssistantError:
                 pass
         return self.show(conversation)
