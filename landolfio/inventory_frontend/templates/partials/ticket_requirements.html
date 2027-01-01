@@ -1,0 +1,21 @@
+{% load i18n %}
+<section class="panel" id="ticket-requirements" {% if not requirements %}hx-get="{% url 'inventory_frontend:ticket_requirements' ticket.pk %}" hx-trigger="load" hx-swap="outerHTML"{% endif %}>
+    <h2 class="panel-title"><i class="fas fa-clipboard-check fa-fw text-secondary me-2"></i>{% translate "Ready to close?" %}</h2>
+    {% if requirements %}
+        <p class="mb-3">{% if is_ready %}<i class="fas fa-circle-check text-success me-2"></i>{% translate "Everything is arranged, so this ticket can be closed." %}{% else %}<i class="fas fa-triangle-exclamation text-warning me-2"></i>{% translate "Not everything is arranged yet." %}{% endif %}</p>
+        <dl class="facts">
+            {% for requirement in requirements %}
+                <dt>{{ requirement.label }}</dt>
+                <dd class="d-flex gap-2">
+                    {% if requirement.state == "done" %}<i class="fas fa-circle-check text-success mt-1" title="{% translate 'Arranged' %}"></i>
+                    {% elif requirement.state == "check" %}<i class="fas fa-triangle-exclamation text-warning mt-1" title="{% translate 'Check this' %}"></i>
+                    {% elif requirement.state == "missing" %}<i class="fas fa-circle-xmark text-danger mt-1" title="{% translate 'Missing' %}"></i>
+                    {% else %}<i class="fas fa-circle-question text-secondary mt-1" title="{% translate 'Unknown' %}"></i>{% endif %}
+                    <span>{% if requirement.url %}<a href="{{ requirement.url }}" target="_blank" rel="noopener">{{ requirement.text|linebreaksbr }}</a>{% else %}{{ requirement.text|linebreaksbr }}{% endif %}</span>
+                </dd>
+            {% endfor %}
+        </dl>
+    {% else %}
+        <p class="text-secondary mb-0"><i class="fas fa-spinner fa-spin me-2"></i>{% translate "Looking this up on Moneybird..." %}</p>
+    {% endif %}
+</section>

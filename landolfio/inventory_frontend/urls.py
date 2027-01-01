@@ -64,6 +64,7 @@ from .views import (
     TicketDetailView,
     TicketListView,
     TicketRegisterView,
+    TicketRequirementsView,
     TicketUpdateView,
     WorkshopMoveView,
     WorkshopView,
@@ -130,6 +131,11 @@ urlpatterns = [
     ),
     path("tickets/", TicketListView.as_view(), name="tickets"),
     path("tickets/<int:pk>/", TicketDetailView.as_view(), name="ticket_detail"),
+    path(
+        "tickets/<int:pk>/requirements/",
+        TicketRequirementsView.as_view(),
+        name="ticket_requirements",
+    ),
     path("tickets/<int:pk>/update/", TicketUpdateView.as_view(), name="ticket_update"),
     path(
         "tickets/create/<slug:kind>/", TicketCreateView.as_view(), name="ticket_create"

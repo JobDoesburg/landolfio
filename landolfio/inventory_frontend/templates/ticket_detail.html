@@ -31,6 +31,7 @@
 
     <div class="detail-layout">
         <div class="d-flex flex-column gap-3">
+            {% if is_renter and ticket.contact and not ticket.closed %}{% include "partials/ticket_requirements.html" %}{% endif %}
             <section class="panel">
                 <h2 class="panel-title"><i class="fas fa-comment fa-fw text-secondary me-2"></i>{% if is_customer %}{% translate "Remarks" %}{% else %}{% translate "Description" %}{% endif %}</h2>
                 {% if ticket.description %}<div class="ticket-text">{{ ticket.description|linebreaksbr }}</div>{% else %}<p class="text-secondary mb-0">{% translate "Nothing has been written down." %}</p>{% endif %}

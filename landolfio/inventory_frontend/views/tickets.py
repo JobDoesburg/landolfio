@@ -5,11 +5,12 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
+from django.views import View
 from django.views.generic import DetailView, FormView, ListView
 
 from inventory.models.asset import Asset, AssetStates
@@ -28,6 +29,7 @@ from new_customers.models import NewCustomer
 from new_customers.views import NewCustomerRegistrationView
 from new_rental_customers.forms import NewRentalCustomerForm
 from new_rental_customers.models import NewRentalCustomer
+from new_rental_customers.requirements import DONE, get_requirements
 from new_rental_customers.services import get_initial_rental
 from tickets.models import Ticket
 
@@ -325,6 +327,25 @@ class TicketDetailView(StaffViewMixin, DetailView):
             return redirect(ticket.get_absolute_url())
         url = ticket.contact.get_payments_mandate_url()
         return self.render_to_response(self.get_context_data(mandate_url=url))
+
+
+class TicketRequirementsView(StaffViewMixin, View):
+    """What is arranged for a new renter, which takes a while to look up on Moneybird."""
+
+    def get(self, request, pk):
+        ticket = get_ticket(pk)
+        if get_kind(ticket) != "renter" or not ticket.contact:
+            raise Http404
+        requirements = get_requirements(ticket)
+        return render(
+            request,
+            "partials/ticket_requirements.html",
+            {
+                "ticket": ticket,
+                "requirements": requirements,
+                "is_ready": all(item.state == DONE for item in requirements),
+            },
+        )
 
 
 class TicketFormView(StaffViewMixin, FormView):

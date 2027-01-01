@@ -3490,6 +3490,95 @@ msgid_plural "%(names)s and %(count)s others"
 msgstr[0] "%(names)s en nog %(count)s andere"
 msgstr[1] "%(names)s en nog %(count)s andere"
 
+msgid "Rental agreement"
+msgstr "Huurcontract"
+
+msgid "Deposit"
+msgstr "Borg"
+
+msgid "There is no rental agreement yet."
+msgstr "Er is nog geen huurcontract."
+
+#, python-format
+msgid "%(name)s is not sent yet."
+msgstr "%(name)s is nog niet verstuurd."
+
+msgid "The draft"
+msgstr "Het concept"
+
+#, python-format
+msgid "%(name)s, sent on %(date)s"
+msgstr "%(name)s, verstuurd op %(date)s"
+
+msgid "There is no active subscription."
+msgstr "Er is geen actief abonnement."
+
+#, python-format
+msgid "%(name)s, starts on %(date)s"
+msgstr "%(name)s, gaat in op %(date)s"
+
+#, python-format
+msgid "%(name)s, active since %(date)s"
+msgstr "%(name)s, actief sinds %(date)s"
+
+#, python-format
+msgid "stops on %(date)s"
+msgstr "stopt op %(date)s"
+
+msgid "No instruments are linked to this ticket, so check this."
+msgstr "Er zijn geen instrumenten aan dit ticket gekoppeld, dus controleer dit."
+
+#, python-format
+msgid "Not on a subscription: %(names)s"
+msgstr "Niet op een abonnement: %(names)s"
+
+msgid "The invoice with the deposit is not sent yet."
+msgstr "De factuur met de borg is nog niet verstuurd."
+
+msgid "No deposit has been invoiced."
+msgstr "Er is geen borg gefactureerd."
+
+#, python-format
+msgid "€ %(amount)s, invoiced on %(date)s (%(number)s)"
+msgstr "€ %(amount)s, gefactureerd op %(date)s (%(number)s)"
+
+#, python-format
+msgid "There already was € %(amount)s, from %(date)s (%(number)s)"
+msgstr "Er was al € %(amount)s, van %(date)s (%(number)s)"
+
+msgid "not paid yet"
+msgstr "nog niet betaald"
+
+msgid "paid"
+msgstr "betaald"
+
+msgid "Landolfio has no access to this on Moneybird."
+msgstr "Landolfio heeft hier op Moneybird geen toegang toe."
+
+msgid "Moneybird could not be reached."
+msgstr "Moneybird is niet bereikbaar."
+
+msgid "Ready to close?"
+msgstr "Klaar om te sluiten?"
+
+msgid "Everything is arranged, so this ticket can be closed."
+msgstr "Alles is geregeld, dus dit ticket kan dicht."
+
+msgid "Not everything is arranged yet."
+msgstr "Nog niet alles is geregeld."
+
+msgid "Arranged"
+msgstr "Geregeld"
+
+msgid "Check this"
+msgstr "Controleer dit"
+
+msgid "Unknown"
+msgstr "Onbekend"
+
+msgid "Looking this up on Moneybird..."
+msgstr "Opzoeken op Moneybird..."
+
 #: inventory_frontend/templates/hand_out.html
 msgid "Already in Moneybird"
 msgstr "Staat al in Moneybird"
