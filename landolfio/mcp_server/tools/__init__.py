@@ -1,6 +1,15 @@
 """What Claude can do in Landolfio."""
 
-from mcp_server.tools import assets, moneybird, photos, tickets
+from mcp_server.tools import (
+    assets,
+    invoices,
+    moneybird,
+    notes,
+    photos,
+    problems,
+    tickets,
+)
+from mcp_server.tools.background import BACKGROUND
 from mcp_server.tools.base import TOOLS, ToolError, call_tool
 
 __all__ = ["INSTRUCTIONS", "TOOLS", "ToolError", "call_tool"]
@@ -12,5 +21,5 @@ INSTRUCTIONS = (
     "Categories, sizes, collections, locations, properties, ticket types and users are "
     "set by id or slug: call get_options first to find them. Moneybird is the "
     "bookkeeping: only change something there when the user wants that. Use the language "
-    "of the user; the data is in Dutch."
+    "of the user; the data is in Dutch.\n\n" + BACKGROUND
 )

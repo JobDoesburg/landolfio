@@ -26,6 +26,7 @@ class Tool:
     function: callable
     definition: dict
     with_user: bool
+    permission: str | None = None
 
 
 @dataclass
@@ -36,7 +37,9 @@ class WithImages:
     images: list
 
 
-def tool(title, properties, required=(), with_user=False, **annotations):
+def tool(
+    title, properties, required=(), with_user=False, permission=None, **annotations
+):
     """Offer a function to Claude, with its docstring as the description."""
 
     def decorator(function):
@@ -61,6 +64,7 @@ def tool(title, properties, required=(), with_user=False, **annotations):
                 },
             },
             with_user,
+            permission,
         )
         return function
 
@@ -106,6 +110,8 @@ def read_current(arguments):
 def use_tool(name, arguments, user):
     """Use a tool on behalf of a user, and log what changed."""
     chosen = TOOLS[name]
+    if chosen.permission and user and not user.has_perm(chosen.permission):
+        raise ToolError("This user does not have permission to use this.")
     check_value("arguments", arguments, chosen.definition["inputSchema"])
     before = None
     if not chosen.definition["annotations"]["readOnlyHint"]:

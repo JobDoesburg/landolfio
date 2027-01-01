@@ -41,6 +41,7 @@ class ScheduleTest(SimpleTestCase):
         self.assertCountEqual(
             json.loads(result.stdout.splitlines()[-1]),
             [
+                "assistant.tasks.check_for_problems",
                 "accounting.tasks.sync_contacts",
                 "inventory.tasks.link_subscriptions_to_assets",
                 "inventory.tasks.sync_subscriptions",

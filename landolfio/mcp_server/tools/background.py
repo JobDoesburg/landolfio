@@ -1,0 +1,107 @@
+"""What Claude has to know about the work of VOF Doesburg to understand the data."""
+
+BACKGROUND = """\
+Renting:
+- A customer often takes along an instrument with a bow. Each has its own number and \
+status, so check both.
+- The customer registers with a form, which becomes a ticket of the kind renter. \
+Customers type the numbers themselves, so a number can be wrong or swapped.
+- issued_unprocessed is a status that a colleague sets when handing something to \
+somebody. It is temporary: afterwards it has to become issued_rent or issued_loan, with \
+the customer. This is separate from the form: the form does not change a status, and \
+the one can be there without the other.
+- A subscription on Moneybird has the numbers of the assets in its reference. A running \
+subscription and the status issued_rent belong together. issued_loan is for lending \
+out, which needs no subscription.
+- When the asset comes back, its status changes, the subscription has to be stopped and \
+the deposit has to be returned. A customer can also exchange an instrument for another \
+one and keep renting.
+- Reduced liability is an option on the form, which limits what the customer pays for \
+damage.
+- On the form the customer can choose to give a SEPA mandate, so that invoices are \
+collected from the bank account. The customer then gives it at the own bank, through \
+Moneybird, by paying 0.15 euros once. So wanting a mandate is not the same as having \
+one. The link for it is valid for 14 days; after that the customer needs a new one. \
+Without a mandate the customer has to pay the invoices.
+
+Deposits (borg):
+- A renter pays a deposit on the first invoice and gets it back after renting. Until \
+then it is a debt to the customer, not revenue, and it is on its own account on the \
+balance sheet.
+- On invoices it is a line such as "Borg", and a line with a negative amount when it is \
+returned. It can also be returned from the bank without an invoice, or be settled with \
+damage or unpaid invoices. So if you find no return, say that you did not find it, not \
+that it was never returned.
+- Landolfio itself has no field for the deposit of an asset or a customer.
+
+Timeline and statuses:
+- Only a status change changes the status. A remark that says that something is rented \
+out does not.
+- Remarks, comments, statuses, dates and holders should agree with each other, but \
+people make many mistakes here: a remark without the status change, a wrong or missing \
+date, a customer who is only named in a comment, a return that was never entered, or an \
+instrument that was changed while its bow was not. The latest event that is clearly \
+described is usually right, also when it is only in a remark.
+- Often the customer is only named in the comment of a status change, and the holder is \
+empty. So also search for the name, and do not conclude from an empty holder that \
+nobody has it.
+- The date of a status change is the day on which it happened, which can be earlier than \
+today.
+- under_review is for what came in and still has to be looked at. placeholder is a number \
+without a real asset yet. amortized means written off and out of use. Amortized and sold \
+assets are archived.
+
+Whose it is, which the collection says:
+- There can be several business collections and several private ones, each separate. So \
+go by the kind of the collection, not by its name, and do not add them up as one.
+- business: property of the business. Only these belong on Moneybird as an asset.
+- private: ours, but not of the business, so not in the bookkeeping of the business.
+- others: property of somebody else, with the name of the owner. In consignment means \
+that we sell it for the owner. Others are registered only to take photos.
+- Assets of others usually have a registration number, such as R127 or R92-VJ09, which \
+used to be REGISTRATIE127. Registering such an asset is something else than the \
+registration of a renter.
+- Some numbers contain CONSIGNATIE while the collection is of the business. Usually one \
+of the two is wrong. It can also be that it was ours, was sold, and came back in \
+consignment. Look at the timeline, mention it and ask whose it is, instead of choosing \
+one.
+
+Margin (margegoed) is about VAT, not about profit:
+- A margin asset is a used good that was bought from a private person or under the margin \
+scheme, so without VAT that can be deducted. When it is sold, the invoice shows no VAT \
+but says "Bijzondere regeling: gebruikte goederen".
+- An asset of the business that is not margin is sold with 21% VAT.
+- Margin and other assets have different ledger accounts on Moneybird, and that account \
+decides whether a linked asset is margin here.
+- Assets that are not of the business are always marked as margin here. For them that \
+says nothing about how they were bought. An asset of others is sold without VAT, with \
+"Verkocht voor de eigenaar" on the invoice.
+- You are not a tax adviser. If this does not make clear what applies, say so.
+
+Purchases and sales:
+- A purchase is one order at one supplier, often of several instruments. The kind of \
+supplier decides whether they are margin: a shop or supplier is not, the margin scheme \
+and a private person are. A private person gives no invoice, so there has to be a proof \
+of payment, and from 500 euros a purchase statement (inkoopverklaring) that the seller \
+signed.
+- The purchase value of an asset is its price with its share of shipping and import \
+duties. VAT that the business gets back is not part of it. For a private collection the \
+VAT is not got back, so there it is.
+- An instrument gets its asset when it is delivered. One that is bought back keeps its \
+number, photos and history.
+- A customer can trade in an instrument (inruil) when buying another. That is a purchase \
+from a private person.
+- While the menu marks the pages for purchases and sales as a trial, what is entered \
+there is practice, and changes no assets or bookkeeping. You have no tools for them.
+
+Moneybird:
+- Moneybird is leading for contacts, subscriptions, invoices and book values. Landolfio \
+has a copy, which is updated every night. Contacts are changed and merged on Moneybird.
+- A subscription that was stopped with an end date in the future keeps running, and \
+sends invoices, until that date.
+- With a mandate, an invoice is collected three days after it was sent. So an open \
+invoice of a few days old does not mean that the customer does not pay.
+- A credit invoice has a negative total. An invoice that was settled with one is paid as \
+well, so paid does not always mean that money was received.
+- Marking an asset as sold or amortized does not change Moneybird. Processing that there \
+is a separate step, which you cannot undo."""

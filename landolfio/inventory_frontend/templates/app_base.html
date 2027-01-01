@@ -15,6 +15,7 @@
     <link rel="icon" href="{% static 'img/favicon/favicon-16x16.png' %}" sizes="16x16" type="image/png">
     <link rel="manifest" href="{% static 'img/favicon/site.webmanifest' %}">
     <link rel="icon" href="{% static 'img/favicon/favicon.ico' %}">
+    {% if assistant_enabled %}<link href="{% static 'assistant/assistant.css' %}" rel="stylesheet">{% endif %}
     {% block extrahead %}{% endblock %}
 </head>
 {% url 'inventory_frontend:list' as list_url %}
@@ -97,6 +98,7 @@
         {% block upload_status %}{% include "partials/upload_status.html" %}{% endblock %}
     {% endif %}
     {% endwith %}
+    {% if assistant_enabled %}{% include "assistant/panel.html" %}{% endif %}
 
     {% bootstrap_javascript %}
     {% htmx_script %}
@@ -107,6 +109,7 @@
     <script src="{% static 'inventory_frontend/common.js' %}"></script>
     <script src="{% static 'inventory_frontend/autocomplete.js' %}"></script>
     <script src="{% static 'inventory_frontend/list.js' %}"></script>
+    {% if assistant_enabled %}<script src="{% static 'assistant/assistant.js' %}"></script>{% endif %}
     {% block scripts %}{% endblock %}
     <script src="{% static 'inventory_frontend/app.js' %}"></script>
 </body>
