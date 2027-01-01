@@ -280,7 +280,12 @@ def get_asset(number):
 
 @tool(
     "Search contacts",
-    {"query": {"type": "string", "description": "A part of the name or company"}},
+    {
+        "query": {
+            "type": "string",
+            "description": "A part of the name, company or phone number",
+        }
+    },
     ["query"],
     readOnlyHint=True,
 )

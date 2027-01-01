@@ -142,6 +142,72 @@ class HandOutTest(RentalTestCase):
         self.create_renter()
         self.assertContains(self.client.get(self.url("rentals")), "2 weeks<br>on trial")
 
+    def test_known_customer(self):
+        self.clara.phone, self.clara.moneybird_id = "+31 6 12345678", 5
+        self.clara.save()
+        customer = {"comments": "Clara Schumann", "contact_id": self.clara.pk}
+        response = self.hand_out(numbers="V1", note="on trial", **customer)
+        change = self.violin.status_changes.last()
+        self.assertEqual((change.contact, change.comments), (self.clara, "on trial"))
+        response = self.client.get(response.url)
+        sharing = response.context["sharing"]
+        self.assertTrue(sharing["whatsapp"].startswith("https://wa.me/31612345678?"))
+        self.assertTrue(sharing["mail"].startswith("mailto:clara%40example.invalid?"))
+        not_linked = _("Not linked to a customer in Moneybird yet")
+        self.assertNotContains(response, not_linked)
+        self.assertNotContains(response, "Schumann")
+
+        self.hand_out(**{"with": self.violin.pk}, numbers="C2")
+        self.assertEqual(self.cello.status_changes.last().contact, self.clara)
+        response = self.client.get(self.url("rentals"))
+        self.assertContains(response, "Clara Schumann", count=1)
+        self.assertNotContains(response, not_linked)
+        response = self.client.get(
+            self.url("handed_out"),
+            {"asset": self.violin.pk, "choose": "rent"},
+            headers={"HX-Request": "true"},
+        )
+        self.assertContains(response, f'name="contact_id" value="{self.clara.pk}"')
+        self.assertContains(response, 'value="Clara Schumann"')
+
+    def test_new_customer(self):
+        for contact_id in ("", 999):
+            self.hand_out(numbers="V1", comments="Robert", contact_id=contact_id)
+            change = self.violin.status_changes.last()
+            self.assertEqual((change.contact, change.comments), (None, "Robert"))
+        response = self.client.get(self.url("rentals"))
+        self.assertContains(response, _("Not linked to a customer in Moneybird yet"))
+
+    def test_correcting_the_customer(self):
+        known = {"comments": "Clara", "contact_id": self.clara.pk}
+        self.hand_out(numbers="V1", **known)
+        self.hand_out(numbers="V1", note="on trial")
+        change = self.violin.status_changes.last()
+        self.assertEqual((change.contact, change.comments), (self.clara, "on trial"))
+        self.hand_out(numbers="V1", comments="Robert")
+        change = self.violin.status_changes.last()
+        self.assertEqual((change.contact, change.comments), (None, "Robert"))
+        self.hand_out(numbers="V1", **known)
+        self.assertEqual(self.violin.status_changes.last().contact, self.clara)
+        self.assertEqual(self.violin.status_changes.count(), 2)
+
+    def test_choosing_the_customer_later(self):
+        self.hand_out(numbers="V1")
+        self.hand_out(
+            **{"with": self.violin.pk},
+            numbers="C2",
+            comments="Clara",
+            contact_id=self.clara.pk,
+        )
+        for asset in (self.violin, self.cello):
+            self.assertEqual(asset.status_changes.last().contact, self.clara)
+
+    def test_customer_stays_after_a_mistake(self):
+        response = self.hand_out(
+            numbers="X9", comments="Clara", contact_id=self.clara.pk
+        )
+        self.assertContains(response, f'name="contact_id" value="{self.clara.pk}"')
+
     def test_mistakes(self):
         sold = self.create_asset("S3", status="sold")
         for data in (

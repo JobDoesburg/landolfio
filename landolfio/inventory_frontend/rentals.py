@@ -59,9 +59,11 @@ def get_handed_out_assets():
 
 def get_latest_status_changes(assets):
     """The last change of the status of each of these assets."""
-    changes = StatusChange.objects.filter(
-        asset__in=assets, new_status__isnull=False
-    ).order_by("status_date", "created_at")
+    changes = (
+        StatusChange.objects.filter(asset__in=assets, new_status__isnull=False)
+        .select_related("contact")
+        .order_by("status_date", "created_at")
+    )
     return {change.asset_id: change for change in changes}
 
 
@@ -72,20 +74,22 @@ def group_handed_out(assets):
     for asset in assets:
         change = changes.get(asset.pk)
         key = (change.created_at, change.status_date) if change else asset.pk
-        group = groups.setdefault(key, {"assets": [], "note": ""})
+        group = groups.setdefault(key, {"assets": [], "note": "", "contact": None})
         group["assets"].append(asset)
         group["note"] = group["note"] or (change.comments if change else "")
+        group["contact"] = group["contact"] or (change.contact if change else None)
     for group in groups.values():
         group["query"] = urlencode([("asset", asset.pk) for asset in group["assets"]])
     return list(groups.values())
 
 
-def hand_out(assets, status_date, comments="", earlier=()):
+def hand_out(assets, status_date, comments="", contact=None, earlier=()):
     """
-    Record that a customer took along these assets, without knowing who it is yet.
+    Record that a customer took along these assets, before this is processed further.
 
-    The customer may have taken along other assets earlier. All changes get the same
-    time, to know later which assets belong together.
+    There is no contact if the customer is new. The customer may have taken along other
+    assets earlier. All changes get the same contact, and the same time to know later
+    which assets belong together.
 
     Returns the locations where the assets were, to be able to undo this.
     """
@@ -94,12 +98,17 @@ def hand_out(assets, status_date, comments="", earlier=()):
         lock_assets(assets)
         undoable = get_undoable_changes([*earlier, *assets])
         changes = list(undoable.values())
+        for change in changes:
+            if change.contact != contact:
+                change.contact = contact
+                change.save(update_fields=["contact"])
         for asset in assets:
             if asset.pk in undoable and comments:
                 undoable[asset.pk].comments = comments
                 undoable[asset.pk].save(update_fields=["comments"])
             if asset.pk in undoable or (
-                asset.current_status == AssetStates.ISSUED_UNPROCESSED and not comments
+                asset.current_status == AssetStates.ISSUED_UNPROCESSED
+                and not (comments or contact)
             ):
                 continue
             if asset.location_id:
@@ -110,6 +119,7 @@ def hand_out(assets, status_date, comments="", earlier=()):
                     AssetStates.ISSUED_UNPROCESSED,
                     status_date,
                     comments=comments,
+                    contact=contact,
                 )
             )
         StatusChange.objects.filter(pk__in=[change.pk for change in changes]).update(
@@ -181,6 +191,11 @@ def undo_hand_out(assets, locations):
     return undone
 
 
+def get_contact(changes):
+    """The customer of these status changes, if that is somebody we already know."""
+    return next((change.contact for change in changes if change.contact), None)
+
+
 def make_qr_code(url):
     return segno.make(url, error="m", micro=False).svg_data_uri(border=0)
 
@@ -206,6 +221,7 @@ def find_mobile_number(text):
 def get_sharing_options(assets):
     """How the customer of these assets can get to the form."""
     changes = get_latest_status_changes(assets).values()
+    contact = get_contact(changes)
     day = max((change.status_date for change in changes), default=None)
     url = get_registration_url(assets, day)
     names = ", ".join(str(asset) for asset in assets)
@@ -213,15 +229,15 @@ def get_sharing_options(assets):
         "Hello! You got this from us: %(names)s. Would you fill in your details here? "
         "%(url)s Kind regards, VOF Doesburg"
     ) % {"names": names, "url": url}
-    number = next(
-        filter(None, (find_mobile_number(change.comments) for change in changes)), ""
-    )
+    texts = [contact.phone if contact else "", *(change.comments for change in changes)]
+    number = next(filter(None, map(find_mobile_number, texts)), "")
+    email = quote(contact.email or "") if contact else ""
     subject = _("Your instrument from VOF Doesburg")
     return {
         "url": url,
         "qr": make_qr_code(url),
         "whatsapp": f"https://wa.me/{number}?text={quote(text, safe='')}",
-        "mail": f"mailto:?subject={quote(subject)}&body={quote(text, safe='')}",
+        "mail": f"mailto:{email}?subject={quote(subject)}&body={quote(text, safe='')}",
     }
 
 
