@@ -117,7 +117,7 @@ Runs directly on the VM via the self-hosted runner:
 5. Runs `docker compose pull && docker compose up -d --remove-orphans`.
 6. Polls `docker inspect` until the `web` container reports `healthy`; fails
    the job if it doesn't within ~5 minutes.
-7. Deletes all images that no container uses. Older images stay on GHCR.
+7. Deletes the previous, now untagged image. Older images stay on GHCR.
 
 ## Image tags
 
