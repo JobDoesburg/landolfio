@@ -6,13 +6,17 @@ from django.utils.dateparse import parse_date
 
 from moneybird.administration import get_moneybird_administration
 
+# In the name of a workflow on Moneybird with the terms for reduced liability
+REDUCED_LIABILITY = "aasa"
+
 
 def set_agreement_language(obj):
     """
     Let Moneybird make the rental agreement in the language of the customer.
 
     The language of an estimate comes from its workflow, which a contact can have a
-    default for. One that somebody already chose for this contact is kept.
+    default for. One that somebody already chose for this contact is kept. There is a
+    separate agreement for reduced liability, with AASA in the name of its workflow.
     """
     if obj.language in ("", settings.LANGUAGE_CODE):
         return
@@ -23,10 +27,13 @@ def set_agreement_language(obj):
         if workflow["type"] == "EstimateWorkflow"
         and workflow["active"]
         and workflow["language"] == obj.language
+        and (REDUCED_LIABILITY in workflow["name"].lower())
+        == obj.wants_reduced_liability
     ]
     if len(workflows) != 1:
         logging.warning(
-            f"{len(workflows)} estimate workflows on Moneybird for {obj.language}"
+            f"{len(workflows)} estimate workflows on Moneybird for {obj.language}, "
+            f"reduced liability: {obj.wants_reduced_liability}"
         )
         return
     path = obj.contact.get_moneybird_path()

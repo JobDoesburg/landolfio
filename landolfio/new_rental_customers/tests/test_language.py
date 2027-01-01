@@ -15,9 +15,13 @@ GERMAN = {"accept-language": "de-DE,de;q=0.9,en;q=0.8"}
 
 
 def get_workflow(pk, **kwargs):
-    return {"id": pk, "type": "EstimateWorkflow", "active": True, "language": "de"} | (
-        kwargs
-    )
+    return {
+        "id": pk,
+        "type": "EstimateWorkflow",
+        "name": "Mietvertrag",
+        "active": True,
+        "language": "de",
+    } | kwargs
 
 
 class LanguageTest(RegistrationFormTestCase):
@@ -104,7 +108,9 @@ class LanguageTest(RegistrationFormTestCase):
 
     def test_agreement_language(self):
         renter = NewRentalCustomer(
-            language="de", contact=Contact(first_name="John", moneybird_id=5)
+            language="de",
+            wants_reduced_liability=False,
+            contact=Contact(first_name="John", moneybird_id=5),
         )
         for workflows, current, language, is_set in (
             ([get_workflow("1")], None, "de", True),
@@ -121,6 +127,30 @@ class LanguageTest(RegistrationFormTestCase):
                 renter.language = language
                 set_agreement_language(renter)
                 self.assertEqual(self.administration.patch.called, is_set)
+
+    def test_agreement_for_reduced_liability(self):
+        normal, reduced = get_workflow("1"), get_workflow("2", name="Huur (AASA)")
+        for workflows, wants_reduced, expected in (
+            ([normal, reduced], False, "1"),
+            ([normal, reduced], True, "2"),
+            ([normal], True, None),
+            ([reduced], False, None),
+        ):
+            with self.subTest(workflows=workflows, wants_reduced=wants_reduced):
+                self.administration.patch.reset_mock()
+                self.workflows = workflows
+                set_agreement_language(
+                    NewRentalCustomer(
+                        language="de",
+                        wants_reduced_liability=wants_reduced,
+                        contact=Contact(first_name="John", moneybird_id=5),
+                    )
+                )
+                calls = self.administration.patch.call_args_list
+                chosen = [
+                    call.args[1]["contact"]["estimate_workflow_id"] for call in calls
+                ]
+                self.assertEqual(chosen, [expected] if expected else [])
 
     def test_registration_works_when_moneybird_fails(self):
         self.administration.get.side_effect = Administration.Unauthorized(401)
