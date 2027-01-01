@@ -559,3 +559,129 @@ msgstr "Borg niet teruggegeven"
 
 msgid "Check that everything is back. Then return the deposit with a credit invoice on Moneybird, minus damage and unpaid invoices."
 msgstr "Controleer of alles terug is. Betaal de borg dan terug met een creditfactuur in Moneybird, min schade en openstaande facturen."
+
+msgid "Search purchase invoices"
+msgstr "Inkoopfacturen zoeken"
+
+msgid "View purchase invoice"
+msgstr "Inkoopfactuur bekijken"
+
+msgid "Search bank transactions"
+msgstr "Banktransacties zoeken"
+
+msgid "View report"
+msgstr "Rapport bekijken"
+
+msgid "Search bookings"
+msgstr "Boekingen zoeken"
+
+msgid "View contact"
+msgstr "Contact bekijken"
+
+msgid "Create contact"
+msgstr "Contact aanmaken"
+
+msgid "Change contact"
+msgstr "Contact wijzigen"
+
+msgid "Make mandate link"
+msgstr "Mandaatlink maken"
+
+msgid "Email mandate request"
+msgstr "Mandaatverzoek mailen"
+
+msgid "Search products"
+msgstr "Producten zoeken"
+
+msgid "Start subscription"
+msgstr "Abonnement starten"
+
+msgid "Stop subscription"
+msgstr "Abonnement stoppen"
+
+msgid "Create draft invoice"
+msgstr "Conceptfactuur maken"
+
+msgid "Change draft invoice"
+msgstr "Conceptfactuur wijzigen"
+
+msgid "Create draft credit invoice"
+msgstr "Conceptcreditfactuur maken"
+
+msgid "Change purchase invoice"
+msgstr "Inkoopfactuur wijzigen"
+
+msgid "Process bank transaction"
+msgstr "Banktransactie verwerken"
+
+msgid "Company"
+msgstr "Bedrijf"
+
+msgid "First name"
+msgstr "Voornaam"
+
+msgid "Last name"
+msgstr "Achternaam"
+
+msgid "Address"
+msgstr "Adres"
+
+msgid "Address (continued)"
+msgstr "Adres (vervolg)"
+
+msgid "Postal code"
+msgstr "Postcode"
+
+msgid "City"
+msgstr "Plaats"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Phone"
+msgstr "Telefoon"
+
+msgid "Email"
+msgstr "E-mail"
+
+msgid "Email to"
+msgstr "E-mail aan"
+
+msgid "New line"
+msgstr "Nieuwe regel"
+
+msgid "Delete line"
+msgstr "Regel verwijderen"
+
+msgid "Line"
+msgstr "Regel"
+
+msgid "Product"
+msgstr "Product"
+
+msgid "Start date"
+msgstr "Startdatum"
+
+msgid "End date"
+msgstr "Einddatum"
+
+msgid "Reference"
+msgstr "Referentie"
+
+msgid "Draft"
+msgstr "Concept"
+
+msgid "Credit"
+msgstr "Crediteren"
+
+msgid "Supplier"
+msgstr "Leverancier"
+
+msgid "Due date"
+msgstr "Vervaldatum"
+
+msgid "Belongs to"
+msgstr "Hoort bij"
+
+msgid "Amount"
+msgstr "Bedrag"

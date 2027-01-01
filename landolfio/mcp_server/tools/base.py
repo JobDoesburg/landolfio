@@ -107,11 +107,15 @@ def read_current(arguments):
     return None
 
 
+def check_permission(chosen, user):
+    if chosen.permission and user and not user.has_perm(chosen.permission):
+        raise ToolError("This user does not have permission to use this.")
+
+
 def use_tool(name, arguments, user):
     """Use a tool on behalf of a user, and log what changed."""
     chosen = TOOLS[name]
-    if chosen.permission and user and not user.has_perm(chosen.permission):
-        raise ToolError("This user does not have permission to use this.")
+    check_permission(chosen, user)
     check_value("arguments", arguments, chosen.definition["inputSchema"])
     before = None
     if not chosen.definition["annotations"]["readOnlyHint"]:

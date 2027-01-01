@@ -9,8 +9,11 @@ from accounting.models import Contact
 from mcp_server.tools.base import DATE, ToolError, tool
 from mcp_server.tools.invoices import (
     PAGE_SIZE,
+    describe_line,
+    find_ledger_account,
     get_contact_name,
     get_contact_or_error,
+    get_ledger_accounts,
     join_filters,
     read_moneybird,
 )
@@ -35,23 +38,6 @@ MONTHS = {
     "prev_quarter, this_year, prev_year or 202601..202603",
 }
 DOCUMENT_KIND = {"type": "string", "enum": list(DOCUMENTS)}
-
-
-def get_ledger_accounts():
-    accounts = read_moneybird("ledger_accounts")
-    return {account["id"]: account["name"] for account in accounts}
-
-
-def find_ledger_account(name, accounts):
-    found = {pk: n for pk, n in accounts.items() if name.lower() in n.lower()}
-    exact = [pk for pk, n in found.items() if n.lower() == name.lower()]
-    if len(exact) == 1:
-        return exact[0]
-    if len(found) == 1:
-        return next(iter(found))
-    if not found:
-        raise ToolError("There is no ledger account with this name.")
-    raise ToolError(f"Choose one of: {', '.join(sorted(found.values())[:30])}.")
 
 
 def summarize_document(kind, data):
@@ -151,15 +137,7 @@ def get_document(kind, document):
     return summarize_document(kind, data) | {
         "total_excl_tax": data.get("total_price_excl_tax"),
         "prices_are_incl_tax": data.get("prices_are_incl_tax"),
-        "lines": [
-            {
-                "description": line.get("description"),
-                "amount": line.get("amount"),
-                "price": line.get("price"),
-                "ledger_account": accounts.get(line.get("ledger_account_id")),
-            }
-            for line in data.get("details") or []
-        ],
+        "lines": [describe_line(line, accounts) for line in data.get("details") or []],
         "payments": [
             {
                 "date": payment.get("payment_date"),

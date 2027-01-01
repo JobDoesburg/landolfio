@@ -16,6 +16,14 @@ out, which needs no subscription.
 - When the asset comes back, its status changes, the subscription has to be stopped and \
 the deposit has to be returned. A customer can also exchange an instrument for another \
 one and keep renting.
+- What usually happens when renting starts: the contact is made, a first invoice is sent \
+with the rent of the first period and the deposit, the subscription starts on the day \
+after that period, and the assets become issued_rent.
+- What usually happens when renting stops: the assets get a new status, the subscription \
+stops, and a credit invoice is made for the deposit on the first invoice. That can also \
+have what the customer still has to pay, such as a month of notice, costs for stopping \
+early or damage. A draft credit invoice is not sent yet, so then the customer did not \
+get the deposit back.
 - Reduced liability is an option on the form, which limits what the customer pays for \
 damage.
 - On the form the customer can choose to give a SEPA mandate, so that invoices are \
@@ -106,5 +114,7 @@ sends invoices, until that date.
 invoice of a few days old does not mean that the customer does not pay.
 - A credit invoice has a negative total. An invoice that was settled with one is paid as \
 well, so paid does not always mean that money was received.
+- A subscription gets its price from its product. Its reference can only be changed on \
+Moneybird itself, for example when a customer exchanges an instrument.
 - Marking an asset as sold or amortized does not change Moneybird. Processing that there \
 is a separate step, which you cannot undo."""

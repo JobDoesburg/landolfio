@@ -1,0 +1,235 @@
+"""What a change on Moneybird is going to do, for the person who has to approve it."""
+
+from decimal import Decimal, InvalidOperation
+
+from django.utils.dateparse import parse_date
+from django.utils.formats import date_format
+from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
+
+from accounting.models import Contact
+from mcp_server.tools import moneybird_changes as changes
+from mcp_server.tools.bookkeeping import summarize_document
+from mcp_server.tools.invoices import summarize_invoice
+
+LABELS = {
+    "company_name": gettext_lazy("Company"),
+    "first_name": gettext_lazy("First name"),
+    "last_name": gettext_lazy("Last name"),
+    "address_1": gettext_lazy("Address"),
+    "address_2": gettext_lazy("Address (continued)"),
+    "zip_code": gettext_lazy("Postal code"),
+    "city": gettext_lazy("City"),
+    "country": gettext_lazy("Country"),
+    "phone": gettext_lazy("Phone"),
+    "email": gettext_lazy("Email"),
+}
+
+
+def show_date(value):
+    day = parse_date(str(value)) if value else None
+    return date_format(day, "j F Y") if day else "–"
+
+
+def show_price(value):
+    try:
+        return f"€ {Decimal(str(value)):.2f}"
+    except InvalidOperation:
+        return str(value)
+
+
+def show_line(line):
+    if line is None:
+        return "–"
+    amount = line["amount"] or "1"
+    parts = (
+        f"{amount} × {show_price(line['price'])}",
+        line["description"],
+        line["ledger_account"],
+        line.get("tax_rate"),
+    )
+    return " · ".join(filter(None, parts))
+
+
+def make_row(label, new, old=None):
+    row = {"label": str(label), "new": str(new)}
+    return row if old is None else row | {"old": str(old)}
+
+
+def get_line_rows(lines):
+    for old, new in lines:
+        if old is None:
+            yield make_row(_("New line"), show_line(new))
+        elif new is None:
+            yield make_row(_("Delete line"), show_line(old))
+        else:
+            yield make_row(_("Line"), show_line(new), show_line(old))
+
+
+def show_contact(contact):
+    return " · ".join(filter(None, [str(contact), contact.city, contact.email]))
+
+
+def preview_new_contact(**details):
+    details = changes.prepare_new_contact(**details)
+    return {"rows": [make_row(LABELS[name], new) for name, new in details.items()]}
+
+
+def preview_contact(contact, **details):
+    contact = changes.prepare_contact_changes(contact, **details)
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [
+            make_row(LABELS[name], new or "–", getattr(contact, name) or "–")
+            for name, new in details.items()
+        ],
+    }
+
+
+def preview_mandate(contact, message=""):
+    contact = changes.prepare_mandate(contact, message)
+    rows = []
+    if message:
+        rows = [make_row(_("Email to"), contact.email), make_row(_("Text"), message)]
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": rows,
+    }
+
+
+def preview_new_subscription(contact, product, start_date, reference):
+    contact, data = changes.prepare_subscription(
+        contact, product, start_date, reference
+    )
+    name = data.get("title") or data.get("description")
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [
+            make_row(_("Product"), f"{name} · {show_price(data.get('price'))}"),
+            make_row(_("Start date"), show_date(start_date)),
+            make_row(_("Reference"), reference),
+        ],
+    }
+
+
+def preview_end(subscription, end_date):
+    subscription = changes.prepare_end(subscription, end_date)
+    return {
+        "subject": f"{subscription.contact} · {subscription.reference}",
+        "url": subscription.moneybird_url,
+        "rows": [
+            make_row(
+                _("End date"), show_date(end_date), show_date(subscription.end_date)
+            )
+        ],
+    }
+
+
+def preview_new_invoice(contact, lines, reference=""):
+    contact, _data, line_changes = changes.prepare_new_invoice(
+        contact, lines, reference
+    )
+    rows = [make_row(_("Reference"), reference)] if reference else []
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [*rows, *get_line_rows(line_changes)],
+    }
+
+
+def describe_invoice(data):
+    invoice = summarize_invoice(data)
+    name = invoice["number"] or _("Draft")
+    return {
+        "subject": f"{name} · {invoice['contact']}",
+        "url": invoice["url"],
+    }
+
+
+def preview_draft(invoice, reference=None, lines=()):
+    data, _changed, line_changes = changes.prepare_draft_changes(
+        invoice, reference, lines
+    )
+    rows = []
+    if reference is not None:
+        old = data.get("reference") or "–"
+        rows = [make_row(_("Reference"), reference or "–", old)]
+    return describe_invoice(data) | {"rows": [*rows, *get_line_rows(line_changes)]}
+
+
+def preview_credit(invoice, credited_lines, lines=()):
+    data, credited, _details, line_changes = changes.prepare_credit(
+        invoice, credited_lines, lines
+    )
+    rows = [
+        make_row(
+            _("Credit"),
+            f"{line.get('amount') or 1} × {show_price(line.get('price'))} · "
+            f"{line.get('description')}",
+        )
+        for line in credited
+    ]
+    return describe_invoice(data) | {"rows": [*rows, *get_line_rows(line_changes)]}
+
+
+def preview_document(kind, document, **values):
+    _path, data, changed, line_changes = changes.prepare_document_changes(
+        kind, document, **values
+    )
+    old = summarize_document(kind, data)
+    rows = []
+    if "contact" in values:
+        supplier = Contact.objects.get(pk=values["contact"])
+        rows.append(make_row(_("Supplier"), supplier, old["supplier"] or "–"))
+    if "reference" in changed:
+        rows.append(
+            make_row(
+                _("Reference"), changed["reference"] or "–", old["reference"] or "–"
+            )
+        )
+    for name, label in (("date", _("Date")), ("due_date", _("Due date"))):
+        if name in changed:
+            rows.append(make_row(label, show_date(changed[name]), show_date(old[name])))
+    return {
+        "subject": " · ".join(
+            filter(None, [old["reference"], old["supplier"], show_date(old["date"])])
+        ),
+        "url": old["url"],
+        "rows": [*rows, *get_line_rows(line_changes)],
+    }
+
+
+def preview_link(transaction, **target):
+    data, _kind, _pk, name, amount = changes.prepare_link(transaction, **target)
+    sender = data.get("contra_account_name") or ""
+    return {
+        "subject": " · ".join(
+            filter(
+                None,
+                [show_date(data.get("date")), show_price(data["amount"]), sender],
+            )
+        ),
+        "rows": [
+            make_row(_("Description"), data.get("message") or "–"),
+            make_row(_("Belongs to"), name),
+            make_row(_("Amount"), show_price(amount)),
+        ],
+    }
+
+
+PREVIEWS = {
+    "create_contact": preview_new_contact,
+    "update_contact": preview_contact,
+    "make_mandate_link": preview_mandate,
+    "email_mandate_request": preview_mandate,
+    "start_subscription": preview_new_subscription,
+    "stop_subscription": preview_end,
+    "create_draft_invoice": preview_new_invoice,
+    "update_draft_invoice": preview_draft,
+    "create_draft_credit_invoice": preview_credit,
+    "update_document": preview_document,
+    "link_transaction": preview_link,
+}
