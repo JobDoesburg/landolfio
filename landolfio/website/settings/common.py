@@ -124,7 +124,14 @@ DECIMAL_SEPARATOR = ","
 
 USE_TZ = True
 
-LANGUAGES = (("nl", gettext_lazy("Dutch")), ("en", gettext_lazy("English")))
+LANGUAGES = (
+    ("nl", gettext_lazy("Dutch")),
+    ("en", gettext_lazy("English")),
+    ("de", gettext_lazy("German")),
+)
+
+# Only customers choose a language, which may not change Landolfio itself
+LANGUAGE_COOKIE_PATH = "/customer/"
 
 LOCALE_PATHS = [BASE_DIR / "locale/"]
 

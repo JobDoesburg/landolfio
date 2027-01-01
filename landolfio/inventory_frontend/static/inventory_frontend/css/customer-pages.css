@@ -24,6 +24,13 @@
     margin: 0;
 }
 
+.language-choice {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+    margin-bottom: 1.25rem;
+}
+
 .customer-contact {
     color: var(--app-muted);
     margin: 1.5rem 0 0;

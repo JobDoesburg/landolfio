@@ -23,6 +23,7 @@ from tickets.models import Ticket
 
 PAGE_SIZE = 25
 EXTRA_FIELDS = (
+    "language",
     "wants_sepa_mandate",
     "instrument_numbers",
     "date_received",
