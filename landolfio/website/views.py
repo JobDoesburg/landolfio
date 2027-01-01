@@ -50,6 +50,11 @@ class PasskeyListView(PasskeyMixin, ListView):
         context = super().get_context_data(**kwargs)
         for passkey in context["passkeys"]:
             passkey.provider = PROVIDERS.get(passkey.aaguid, "Passkey")
+        user = self.request.user
+        has_password = user.has_usable_password()
+        context["has_password"] = has_password
+        context["can_add"] = has_password or user.is_verified()
+        context["can_remove"] = has_password or len(context["passkeys"]) > 1
         return context
 
 
@@ -57,28 +62,36 @@ class PasskeyDeleteView(PasskeyMixin, DeleteView):
     http_method_names = ["post"]
     success_url = reverse_lazy("passkeys")
 
+    def get_queryset(self):
+        """Keep the last passkey of users who cannot log in without it."""
+        passkeys = super().get_queryset()
+        if not self.request.user.has_usable_password() and passkeys.count() < 2:
+            return passkeys.none()
+        return passkeys
+
     def form_valid(self, form):
         messages.success(self.request, _("The passkey is removed."))
         return super().form_valid(form)
 
 
 class PasskeyRegistrationMixin:
-    """Ask for the password instead of an existing passkey.
+    """Ask for the password, or for an existing passkey if there is no password.
 
-    A password is enough to log in, so asking for an existing passkey adds no
+    If a password is enough to log in, asking for an existing passkey adds no
     protection. It would only keep people from adding a second device.
     """
 
     def user_is_mfa_enrolled(self, user):
-        return False
+        return not user.has_usable_password()
 
 
 class PasskeyBeginRegistrationView(
     PasskeyRegistrationMixin, BeginCredentialRegistrationView
 ):
     def post(self, *args, **kwargs):
+        user = self.request.user
         password = self.request.POST.get("password", "")
-        if not self.request.user.check_password(password):
+        if user.has_usable_password() and not user.check_password(password):
             raise IncorrectPassword()
         return super().post(*args, **kwargs)
 

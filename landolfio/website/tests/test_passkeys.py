@@ -6,6 +6,7 @@ import cbor2
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django_otp_webauthn.models import WebAuthnCredential
@@ -135,6 +136,44 @@ class PasskeyTest(TestCase):
         self.client.force_login(self.user)
         self.assertEqual(self.add(SoftwarePasskey()).status_code, 200)
         self.assertEqual(WebAuthnCredential.objects.count(), 2)
+
+    def use_only_passkeys(self):
+        self.user.set_unusable_password()
+        self.user.save()
+
+    def test_without_password(self):
+        passkey = SoftwarePasskey()
+        self.add_and_log_out(passkey)
+        self.use_only_passkeys()
+        login = {"username": "viola", "password": PASSWORD}
+        self.client.post(reverse("login"), login)
+        self.assertLoggedOut()
+        self.client.post(reverse("password_reset"), {"email": "viola@example.com"})
+        self.assertEqual(len(mail.outbox), 0)
+
+        self.complete_login(passkey.get(self.begin_login()))
+        response = self.client.get(reverse("passkeys"))
+        self.assertContains(response, "Nog een toevoegen")
+        self.assertContains(response, "Je kunt je enige passkey niet verwijderen")
+        self.assertNotContains(response, "Je wachtwoord, ter controle")
+        response = self.client.get(self.dashboard)
+        self.assertNotContains(response, reverse("password_change"))
+
+        url = reverse("passkey_delete", args=[WebAuthnCredential.objects.get().pk])
+        self.assertEqual(self.client.post(url).status_code, 404)
+        self.assertEqual(self.add(SoftwarePasskey(), "").status_code, 200)
+        self.assertRedirects(self.client.post(url), reverse("passkeys"))
+        self.assertEqual(WebAuthnCredential.objects.count(), 1)
+
+    def test_adding_without_password_requires_an_existing_passkey(self):
+        self.add_and_log_out(SoftwarePasskey())
+        self.use_only_passkeys()
+        self.client.force_login(self.user)
+        self.assertEqual(self.add(SoftwarePasskey(), "").status_code, 403)
+        self.assertEqual(WebAuthnCredential.objects.count(), 1)
+        response = self.client.get(reverse("passkeys"))
+        self.assertContains(response, "Log dan eerst uit")
+        self.assertNotContains(response, "Nog een toevoegen")
 
     def test_answer_works_once(self):
         passkey = SoftwarePasskey()
