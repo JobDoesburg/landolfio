@@ -793,3 +793,18 @@ msgstr "Gebruikt in Landolfio"
 
 msgid "Full screen"
 msgstr "Volledig scherm"
+
+msgid "previous conversation"
+msgstr "vorig gesprek"
+
+msgid "New conversation"
+msgstr "Nieuw gesprek"
+
+msgid "New conversation, because this is about something else."
+msgstr "Nieuw gesprek, want dit gaat over iets anders."
+
+msgid "Back to the previous one"
+msgstr "Terug naar het vorige"
+
+msgid "Refresh the page"
+msgstr "Pagina verversen"

@@ -14,6 +14,13 @@ class Conversation(models.Model):
     created_at = models.DateTimeField(auto_now_add=True, verbose_name=_("created at"))
     updated_at = models.DateTimeField(auto_now=True, verbose_name=_("updated at"))
     busy_until = models.DateTimeField(null=True, editable=False)
+    previous = models.ForeignKey(
+        "self",
+        null=True,
+        editable=False,
+        on_delete=models.SET_NULL,
+        verbose_name=_("previous conversation"),
+    )
     error = models.TextField(blank=True, verbose_name=_("error"))
 
     class Meta:
