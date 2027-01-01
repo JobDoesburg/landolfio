@@ -9,6 +9,7 @@ from django.utils.translation import gettext_lazy
 
 from accounting.models import Contact
 from mcp_server.tools import moneybird_changes as changes
+from mcp_server.tools import moneybird_contacts, moneybird_documents
 from mcp_server.tools.bookkeeping import summarize_document
 from mcp_server.tools.invoices import summarize_invoice
 
@@ -323,6 +324,80 @@ def preview_unlink(transaction, booking):
     }
 
 
+def preview_new_document(kind, contact, date, lines, reference="", due_date=None):
+    contact, _data, line_changes = moneybird_documents.prepare_document(
+        kind, contact, date, lines, reference, due_date
+    )
+    rows = [make_row(_("Date"), show_date(date))]
+    if due_date:
+        rows.append(make_row(_("Due date"), show_date(due_date)))
+    if reference:
+        rows.append(make_row(_("Reference"), reference))
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [*rows, *get_line_rows(line_changes)],
+    }
+
+
+def preview_attachment(kind, document, asset, photo):
+    data, _attachment = moneybird_documents.prepare_attachment(
+        kind, document, asset, photo
+    )
+    subject, url = moneybird_documents.describe_target(kind, data)
+    return {
+        "subject": subject,
+        "url": url,
+        "rows": [make_row(_("Photo"), f"{asset} · {photo}")],
+    }
+
+
+def preview_deletion(invoice):
+    data = changes.prepare_deletion(invoice)
+    accounts = changes.get_ledger_accounts()
+    lines = data.get("details") or []
+    return describe_invoice(data) | {
+        "rows": list(
+            get_line_rows(
+                (changes.describe_line(line, accounts), None) for line in lines
+            )
+        )
+    }
+
+
+def preview_pause(invoice, is_paused):
+    data = changes.prepare_pause(invoice, is_paused)
+    states = [_("automatic"), _("paused")]
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Unpaid"), show_price(data.get("total_unpaid"))),
+            make_row(_("Reminders"), states[is_paused], states[not is_paused]),
+        ]
+    }
+
+
+def preview_uncollectible(invoice, date):
+    data = changes.read_unpaid_invoice(invoice)
+    changes.parse_day(date)
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Unpaid"), show_price(data.get("total_unpaid"))),
+            make_row(_("Uncollectible from"), show_date(date)),
+        ]
+    }
+
+
+def preview_archive(contact):
+    contact = moneybird_contacts.prepare_archive(contact)
+    return {
+        "subject": show_contact(contact),
+        "url": contact.moneybird_url,
+        "rows": [
+            make_row(_("Used in Landolfio"), _("yes") if contact.is_used else _("no"))
+        ],
+    }
+
+
 PREVIEWS = {
     "create_contact": preview_new_contact,
     "update_contact": preview_contact,
@@ -337,6 +412,12 @@ PREVIEWS = {
     "make_portal_link": preview_portal,
     "settle_credit_invoice": preview_settlement,
     "unlink_transaction": preview_unlink,
+    "create_document": preview_new_document,
+    "add_attachment": preview_attachment,
+    "delete_draft_invoice": preview_deletion,
+    "pause_reminders": preview_pause,
+    "mark_as_uncollectible": preview_uncollectible,
+    "archive_contact": preview_archive,
     "create_draft_invoice": preview_new_invoice,
     "update_draft_invoice": preview_draft,
     "create_draft_credit_invoice": preview_credit,

@@ -107,6 +107,7 @@ def summarize_invoice(data):
         "due_date": data.get("due_date"),
         "total_incl_tax": data.get("total_price_incl_tax"),
         "unpaid": data.get("total_unpaid"),
+        "is_paused": bool(data.get("paused")),
         "is_from_subscription": bool(data.get("recurring_sales_invoice_id")),
         "url": f"https://moneybird.com/{administration}/sales_invoices/{data['id']}",
     }

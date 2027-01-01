@@ -1,13 +1,17 @@
 import json
 from datetime import date
+from io import BytesIO
 from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.core.files.base import ContentFile
+from PIL import Image
 
 from accounting.models import Contact, Subscription
 from assistant.previews import make_preview
 from assistant.tests.test_bookkeeping import LEDGER_ACCOUNTS
+from inventory.models.attachment import Attachment
 from inventory_frontend.tests.base import FrontendTestCase
 from mcp_server.tools import ToolError, call_tool
 from moneybird.administration import Administration
@@ -450,6 +454,147 @@ class MoneybirdChangesTest(FrontendTestCase):
         self.preview("make_portal_link", contact=self.contact.pk)
         result = self.call("make_portal_link", contact=self.contact.pk)
         self.assertEqual(result, {"url": "https://example.com/portal"})
+
+    def test_create_document(self):
+        self.responses["documents/purchase_invoices"] = [{"id": "1", "reference": "F1"}]
+        arguments = {
+            "kind": "purchase_invoice",
+            "contact": self.contact.pk,
+            "date": "2026-02-01",
+            "reference": "F2",
+            "lines": [NOTICE],
+        }
+        _subject, rows = self.preview("create_document", **arguments)
+        self.assertEqual(rows[:2], [(None, "1 februari 2026"), (None, "F2")])
+        self.administration.post.return_value = {"id": "2"}
+        self.call("create_document", **arguments)
+        call = self.administration.post.call_args
+        self.assertEqual(call.args, ("documents/purchase_invoices",))
+        data = call.kwargs["data"]["purchase_invoice"]
+        self.assertEqual((data["contact_id"], data["date"]), ("77", "2026-02-01"))
+        self.assertEqual(data["details_attributes"][0]["tax_rate_id"], "21")
+        with self.assertRaisesMessage(ToolError, "already exists"):
+            self.call("create_document", **arguments | {"reference": "f1"})
+
+    def test_view_attachments(self):
+        pdf, photo = BytesIO(), BytesIO()
+        pages = [Image.new("RGB", (50, 70)) for _ in range(6)]
+        pages[0].save(pdf, "PDF", save_all=True, append_images=pages[1:])
+        pages[0].save(photo, "JPEG")
+        files = {"1": photo.getvalue(), "2": pdf.getvalue(), "3": b"broken"}
+        self.administration.download.side_effect = lambda path: files[
+            path.split("/")[-2]
+        ]
+        document = {"attachments": [{"id": "3"}, {"id": "1"}, {"id": "2"}]}
+        self.responses["documents/receipts/5"] = document
+        text, *images = call_tool(
+            "view_attachments", {"kind": "receipt", "document": "5"}, self.user
+        )
+        self.assertEqual(
+            [(f["pages"], f["shown_pages"]) for f in json.loads(text["text"])["files"]],
+            [(None, 0), (1, 1), (6, 3)],
+        )
+        self.assertEqual(len(images), 4)
+
+    def test_add_attachment(self):
+        self.add_invoice()
+        asset = self.create_asset("V1")
+        photo = BytesIO()
+        Image.new("RGB", (5, 5)).save(photo, "JPEG")
+        Attachment.objects.create(
+            asset=asset, attachment=ContentFile(photo.getvalue(), "bon.jpg")
+        )
+        arguments = {"kind": "sales_invoice", "document": "5", "asset": "V1"}
+        _subject, rows = self.preview("add_attachment", photo=1, **arguments)
+        self.assertEqual(rows, [(None, "V1 · 1")])
+        self.call("add_attachment", photo=1, **arguments)
+        path, (_name, content) = self.administration.upload.call_args.args
+        self.assertEqual(path, "sales_invoices/5/attachments")
+        self.assertEqual(content, photo.getvalue())
+        with self.assertRaises(ToolError):
+            self.preview("add_attachment", photo=2, **arguments)
+
+    def test_delete_draft(self):
+        self.add_invoice(state="draft")
+        _subject, rows = self.preview("delete_draft_invoice", invoice="5")
+        self.assertEqual(rows, [(None, "1 x × € 100.00 · Borg · Borgen")])
+        self.call("delete_draft_invoice", invoice="5")
+        self.administration.delete.assert_called_once_with("sales_invoices/5", data={})
+        self.add_invoice()
+        with self.assertRaises(ToolError):
+            self.call("delete_draft_invoice", invoice="5")
+
+    def test_unpaid_invoices(self):
+        self.add_invoice(state="late", total_unpaid="100.0")
+        _subject, rows = self.preview("pause_reminders", invoice="5", is_paused=True)
+        self.assertEqual(rows[1], ("automatisch", "gepauzeerd"))
+        self.call("pause_reminders", invoice="5", is_paused=True)
+        self.administration.post.assert_called_once_with(
+            "sales_invoices/5/pause", data={}
+        )
+        with self.assertRaises(ToolError):
+            self.call("pause_reminders", invoice="5", is_paused=False)
+        arguments = {"invoice": "5", "date": "2026-03-01"}
+        self.administration.reset_mock(side_effect=False)
+        _subject, rows = self.preview("mark_as_uncollectible", **arguments)
+        self.assertEqual(rows, [(None, "€ 100.00"), (None, "1 maart 2026")])
+        self.call("mark_as_uncollectible", **arguments)
+        self.administration.patch.assert_called_once_with(
+            "sales_invoices/5/mark_as_uncollectible",
+            data={"uncollectible_date": "2026-03-01"},
+        )
+        self.add_invoice(state="paid")
+        with self.assertRaises(ToolError):
+            self.call("mark_as_uncollectible", **arguments)
+
+    def test_double_contacts(self):
+        double = Contact.objects.create(
+            first_name="clara", last_name="schumann", moneybird_id=78
+        )
+        Contact.objects.create(
+            company_name="Oud", email="CLARA@example.com", moneybird_id=79
+        )
+        self.administration.post.return_value = [
+            {"id": "78", "archived": False},
+            {"id": "79", "archived": True},
+        ]
+        found = self.call("find_double_contacts")
+        self.assertEqual(found["count"], 1)
+        self.assertEqual(
+            [contact["id"] for contact in found["groups"][0]["contacts"]],
+            [self.contact.pk, double.pk],
+        )
+        self.assertEqual(found["groups"][0]["same"], ["name"])
+
+    def test_archive_contact(self):
+        self.responses |= {"contacts/77": {"archived": False}, "sales_invoices": []}
+        _subject, rows = self.preview("archive_contact", contact=self.contact.pk)
+        self.assertEqual(rows, [(None, "nee")])
+        self.call("archive_contact", contact=self.contact.pk)
+        self.administration.patch.assert_called_once_with(
+            "contacts/77/archive", data={}
+        )
+        self.responses["sales_invoices"] = [{"id": "5"}]
+        with self.assertRaisesMessage(ToolError, "unpaid"):
+            self.call("archive_contact", contact=self.contact.pk)
+        Subscription.objects.create(
+            reference="V1", contact=self.contact, moneybird_id=8
+        )
+        with self.assertRaisesMessage(ToolError, "subscription"):
+            self.call("archive_contact", contact=self.contact.pk)
+
+    def test_history(self):
+        self.responses["events"] = [
+            {"user_id": "1", "action": "contact_updated", "data": {"city": ["A", "B"]}}
+        ]
+        found = self.call("get_history", contact=self.contact.pk)
+        self.assertEqual(
+            (found[0]["by"], found[0]["action"]), ("unknown", "contact_updated")
+        )
+        self.responses["users"] = [{"id": "1", "name": "Robert"}]
+        self.assertEqual(self.call("get_history", kind="Contact")[0]["by"], "Robert")
+        with self.assertRaises(ToolError):
+            self.call("get_history")
 
     def test_contacts(self):
         with self.assertRaisesMessage(ToolError, "already has this email"):

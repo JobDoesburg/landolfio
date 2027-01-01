@@ -88,6 +88,7 @@ LINES = {
     },
 }
 
+UNPAID_STATES = ("open", "pending_payment", "late", "reminded")
 PRODUCT = {
     "title": {"type": "string"},
     "description": {"type": "string", "description": "The text on the invoice"},
@@ -118,6 +119,10 @@ def change_moneybird(method, path, data=None):
     """Do a change, which may not be repeated when it is not clear what happened."""
     try:
         administration = get_moneybird_administration()
+        if method == "download":
+            return administration.download(path)
+        if method == "upload":
+            return administration.upload(path, data)
         return getattr(administration, method)(path, data=data or {})
     except MoneybirdNotConfiguredError as e:
         raise ToolError("Moneybird is not configured here.") from e
@@ -845,6 +850,91 @@ def create_draft_credit_invoice(invoice, credited_lines, lines=()):
             "warning": f"The draft exists, but without the extra lines: {e}"
         }
     return describe_draft(draft)
+
+
+def prepare_deletion(invoice):
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    if data.get("state") != "draft":
+        raise ToolError("Only a draft can be deleted. Use a credit invoice instead.")
+    return data
+
+
+@tool(
+    "Delete draft invoice",
+    {"invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"}},
+    ["invoice"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def delete_draft_invoice(invoice):
+    """
+    Delete a sales invoice or credit invoice that is still a draft. This cannot be
+    undone. A draft credit invoice for a deposit can mean that the customer still has to
+    get it back, so check that first.
+    """
+    prepare_deletion(invoice)
+    change_moneybird("delete", f"sales_invoices/{invoice}")
+    return {"id": invoice, "is_deleted": True}
+
+
+def read_unpaid_invoice(invoice):
+    data = read_moneybird(f"sales_invoices/{check_id(invoice)}")
+    if data.get("state") not in UNPAID_STATES:
+        raise ToolError("This is not a sent invoice that still has to be paid.")
+    return data
+
+
+def prepare_pause(invoice, is_paused):
+    data = read_unpaid_invoice(invoice)
+    if bool(data.get("paused")) == is_paused:
+        raise ToolError("It is already paused." if is_paused else "It is not paused.")
+    return data
+
+
+@tool(
+    "Pause reminders",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "is_paused": {"type": "boolean", "description": "False to continue again"},
+    },
+    ["invoice", "is_paused"],
+    **CHANGE,
+)
+def pause_reminders(invoice, is_paused):
+    """
+    Stop the automatic steps for an unpaid invoice, such as reminders, for example when
+    the customer has arranged to pay later. Or let them continue: then Moneybird can
+    send a reminder to the customer again.
+    """
+    prepare_pause(invoice, is_paused)
+    action = "pause" if is_paused else "resume"
+    change_moneybird("post", f"sales_invoices/{invoice}/{action}")
+    return summarize_invoice(read_moneybird(f"sales_invoices/{invoice}"))
+
+
+@tool(
+    "Mark invoice as uncollectible",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "date": DATE,
+    },
+    ["invoice", "date"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def mark_as_uncollectible(invoice, date):
+    """
+    Mark an unpaid invoice as one that will never be paid, from a date. This changes the
+    revenue and maybe the VAT. Only propose it when the user says that it will not be
+    paid anymore, not when it is only late.
+    """
+    read_unpaid_invoice(invoice)
+    change_moneybird(
+        "patch",
+        f"sales_invoices/{invoice}/mark_as_uncollectible",
+        {"uncollectible_date": parse_day(date).isoformat()},
+    )
+    return summarize_invoice(read_moneybird(f"sales_invoices/{invoice}"))
 
 
 def prepare_settlement(invoice):

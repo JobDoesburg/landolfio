@@ -742,3 +742,51 @@ msgstr "Moneybird maakt er een voor het prijsverschil tot de volgende periode"
 
 msgid "Settle with"
 msgstr "Verrekenen met"
+
+msgid "Find double contacts"
+msgstr "Dubbele contacten zoeken"
+
+msgid "Archive contact"
+msgstr "Contact archiveren"
+
+msgid "Create purchase invoice"
+msgstr "Inkoopfactuur aanmaken"
+
+msgid "View attachments"
+msgstr "Bijlagen bekijken"
+
+msgid "Add attachment"
+msgstr "Bijlage toevoegen"
+
+msgid "Delete draft invoice"
+msgstr "Conceptfactuur verwijderen"
+
+msgid "Pause reminders"
+msgstr "Herinneringen pauzeren"
+
+msgid "Mark invoice as uncollectible"
+msgstr "Factuur oninbaar melden"
+
+msgid "View history"
+msgstr "Geschiedenis bekijken"
+
+msgid "Photo"
+msgstr "Foto"
+
+msgid "automatic"
+msgstr "automatisch"
+
+msgid "paused"
+msgstr "gepauzeerd"
+
+msgid "Unpaid"
+msgstr "Openstaand"
+
+msgid "Reminders"
+msgstr "Herinneringen"
+
+msgid "Uncollectible from"
+msgstr "Oninbaar vanaf"
+
+msgid "Used in Landolfio"
+msgstr "Gebruikt in Landolfio"
