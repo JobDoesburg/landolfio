@@ -280,6 +280,7 @@ class MoneybirdChangesTest(FrontendTestCase):
         self.responses |= {"estimates": [contract], "estimates/3": contract}
         found = self.call("search_contracts", contact=self.contact.pk)["contracts"]
         self.assertEqual(found[0]["sent_at"], "2026-12-01")
+        self.assertEqual(found[0]["lines"], ["V1"])
         result = self.call("get_contract", contract="3")
         self.assertEqual(result["text_before_lines"], "Huurovereenkomst")
 
