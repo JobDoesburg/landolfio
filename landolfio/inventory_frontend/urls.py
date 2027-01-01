@@ -23,6 +23,7 @@ from .views import (
     AttachmentThumbnailView,
     AttachmentUploadView,
     BulkUpdateView,
+    ChangeListView,
     ContactAutocompleteView,
     CustomerModeView,
     DashboardView,
@@ -75,6 +76,7 @@ app_name = "inventory_frontend"
 urlpatterns = [
     path("", PublicIndexView.as_view(), name="public_index"),
     path("dashboard/", DashboardView.as_view(), name="dashboard"),
+    path("changes/", ChangeListView.as_view(), name="changes"),
     path("search/", RedirectView.as_view(pattern_name="inventory_frontend:dashboard")),
     path("in-house/", InHouseView.as_view(), name="in_house"),
     path("in-house/others/", OthersView.as_view(), name="others"),

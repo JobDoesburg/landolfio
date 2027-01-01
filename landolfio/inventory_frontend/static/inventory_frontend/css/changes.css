@@ -1,0 +1,70 @@
+/* All changes */
+.change-filter {
+    align-items: end;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+}
+
+.change-filter label {
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.change-filter .change-query {
+    grid-column: 1 / -1;
+}
+
+.change-row {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.9rem 1.15rem;
+}
+
+.change-row + .change-row,
+.change-note {
+    border-top: 1px solid var(--app-border);
+}
+
+.change-note {
+    background: #fbf9f7;
+    border-bottom: 1px solid var(--app-border);
+    padding: 0.75rem 1.15rem;
+}
+
+.change-heading {
+    align-items: baseline;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    justify-content: space-between;
+}
+
+.change-line {
+    align-items: baseline;
+    display: flex;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+}
+
+.change-line .badge {
+    color: var(--app-ink);
+    flex: none;
+    min-width: 5.5rem;
+}
+
+.change-line del {
+    color: var(--bs-secondary-color);
+}
+
+.change-added {
+    background: #dcefdc;
+}
+
+.change-changed {
+    background: #f3e9df;
+}
+
+.change-removed {
+    background: #f6dcd9;
+}

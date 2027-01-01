@@ -11,6 +11,7 @@ from tickets.models import Ticket
 
 PAGES = {
     "dashboard": "Overview",
+    "changes": "Everything that was added, changed or removed, and by whom",
     "in_house": "Assets that are in house",
     "others": "Assets of others",
     "list": "Inventory; search_assets gives the URL with filters",
