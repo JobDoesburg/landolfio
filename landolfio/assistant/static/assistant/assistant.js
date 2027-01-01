@@ -11,9 +11,37 @@
     const FULL = 'assistant-full';
     let isFull = false;
     let question = null;
+    let position = null;
     let hasUnsavedInput = false;
 
     const currentPage = () => location.pathname + location.search;
+
+    const getMessages = () => conversation.querySelector('[data-assistant-messages]');
+
+    const isAtEnd = messages => messages.scrollHeight - messages.clientHeight - messages.scrollTop < 40;
+
+    function fitAboveKeyboard() {
+        const view = window.visualViewport;
+        const hasKeyboard = view.scale === 1 && window.innerHeight - view.height > 100;
+        const messages = getMessages();
+        const wasAtEnd = messages && isAtEnd(messages);
+        panel.style.top = hasKeyboard ? `${view.offsetTop}px` : '';
+        panel.style.bottom = hasKeyboard ? 'auto' : '';
+        panel.style.height = hasKeyboard ? `${view.height}px` : '';
+        if (wasAtEnd) messages.scrollTop = messages.scrollHeight;
+    }
+
+    function canScroll(element, isVertical) {
+        for (; element && element !== panel; element = element.parentElement) {
+            const style = getComputedStyle(element);
+            const overflow = isVertical ? style.overflowY : style.overflowX;
+            const size = isVertical
+                ? element.scrollHeight - element.clientHeight
+                : element.scrollWidth - element.clientWidth;
+            if (size > 0 && ['auto', 'scroll'].includes(overflow)) return true;
+        }
+        return false;
+    }
 
     function load() {
         failed.hidden = true;
@@ -76,7 +104,7 @@
         link.addEventListener('click', () => {
             if (!wide.matches) sessionStorage.removeItem(OPEN);
         });
-        conversation.querySelector('[data-assistant-messages]').append(link);
+        getMessages().append(link);
     }
 
     button.addEventListener('click', () => open().then(() => conversation.querySelector('textarea')?.focus()));
@@ -101,6 +129,22 @@
         if (event.target.closest('a[href]')) sessionStorage.removeItem(FULL);
     });
 
+    let touch = null;
+    panel.addEventListener('touchstart', event => {
+        touch = event.touches[0];
+    }, {passive: true});
+
+    panel.addEventListener('touchmove', event => {
+        if (event.touches.length > 1 || !event.cancelable) return;
+        const {clientX, clientY} = event.touches[0];
+        const isVertical = Math.abs(clientY - touch.clientY) >= Math.abs(clientX - touch.clientX);
+        if (!canScroll(event.target, isVertical)) event.preventDefault();
+    }, {passive: false});
+
+    if (window.visualViewport) {
+        ['resize', 'scroll'].forEach(name => window.visualViewport.addEventListener(name, fitAboveKeyboard));
+    }
+
     panel.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             if (document.body.classList.contains('has-full-assistant')) setFull(false);
@@ -121,6 +165,8 @@
         if (!text) return;
         const isSent = text.form.classList.contains('htmx-request');
         question = {value: isSent ? '' : text.value, focused: panel.contains(document.activeElement)};
+        const messages = getMessages();
+        position = isSent || isAtEnd(messages) ? null : messages.scrollTop;
     });
 
     panel.addEventListener('htmx:afterSwap', () => {
@@ -131,8 +177,8 @@
             text.value = question.value;
             if (question.focused) text.focus();
         }
-        const messages = conversation.querySelector('[data-assistant-messages]');
-        messages.scrollTop = messages.scrollHeight;
+        const messages = getMessages();
+        messages.scrollTop = position ?? messages.scrollHeight;
         if (messages.dataset.pageToOpen) showPage(messages.dataset.pageToOpen);
     });
 
