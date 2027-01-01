@@ -790,3 +790,6 @@ msgstr "Oninbaar vanaf"
 
 msgid "Used in Landolfio"
 msgstr "Gebruikt in Landolfio"
+
+msgid "Full screen"
+msgstr "Volledig scherm"
