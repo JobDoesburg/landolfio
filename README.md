@@ -157,6 +157,10 @@ Landolfio uses Django Tasks for asynchronous job processing with two separate se
 - Automatically links unlinked assets based on name matching
 - Logs sync statistics and unmatched assets
 
+**Nightly Invoice Sync** (3:45 AM daily)
+- Keeps the deposit and the unpaid amount of every sales invoice, to find deposits that were not returned
+- The first time it fetches all invoices, which takes a while because of the limit of Moneybird. Other tasks wait for it
+
 ### Moneybird Integration
 
 The system integrates with Moneybird accounting software for:

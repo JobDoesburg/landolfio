@@ -8,14 +8,17 @@ only needed to find out what is really going on.
 import re
 from collections import defaultdict
 from dataclasses import dataclass, field
+from datetime import timedelta
+from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q, Sum
 from django.utils import timezone
+from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
-from accounting.models import Contact, Subscription
+from accounting.models import Contact, Invoice, Subscription
 from assistant.models import Problem
 from assistant.solutions import (
     close_ticket,
@@ -34,6 +37,9 @@ from tickets.models import Ticket, TicketType
 
 RENTAL_WORDS = re.compile(r"\b(verhuurd|gehuurd|huurt|huurder)\b", re.IGNORECASE)
 TICKET_TYPE = "Controle"
+MIN_DEPOSIT = Decimal(25)
+# The deposit can be on an invoice before there is a subscription
+NEW_RENTER = timedelta(days=14)
 
 
 @dataclass
@@ -261,6 +267,46 @@ def find_processed_registrations():
             )
 
 
+def find_unreturned_deposits():
+    """Customers who have nothing of us anymore, while we still have their deposit."""
+    renters = Subscription.objects.filter(get_running()).exclude(contact=None)
+    holders = get_assets().filter(
+        effective_status__in=ISSUED_STATES, latest_contact_id__isnull=False
+    )
+    invoices = Invoice.objects.order_by().values("contact_moneybird_id")
+    deposits = {
+        item["contact_moneybird_id"]: item
+        for item in invoices.annotate(
+            total_deposit=Sum("deposit"),
+            total_unpaid=Sum("unpaid"),
+            paid_on=Max("date", filter=Q(deposit__gt=0)),
+        ).filter(
+            total_deposit__gte=MIN_DEPOSIT,
+            paid_on__lt=timezone.localdate() - NEW_RENTER,
+        )
+    }
+    contacts = (
+        Contact.objects.filter(moneybird_id__in=deposits)
+        .exclude(pk__in=renters.values("contact"))
+        .exclude(pk__in=holders.values("latest_contact_id"))
+    )
+    for contact in contacts:
+        item = deposits[contact.moneybird_id]
+        description = _(
+            "%(contact)s has no running subscription, but we still have a deposit of "
+            "€ %(deposit)s, paid on %(date)s."
+        ) % {
+            "contact": contact,
+            "deposit": number_format(item["total_deposit"], 2),
+            "date": f"{item['paid_on']:%d-%m-%Y}",
+        }
+        if item["total_unpaid"] > 0:
+            description += " " + _(
+                "The customer still has to pay € %(unpaid)s of invoices."
+            ) % {"unpaid": number_format(item["total_unpaid"], 2)}
+        yield Found(str(contact.pk), description, contact=contact.pk)
+
+
 @dataclass
 class Check:
     label: str
@@ -311,6 +357,14 @@ CHECKS = {
         gettext_lazy("Registration that is already processed"),
         find_processed_registrations,
         gettext_lazy("Close the ticket."),
+    ),
+    "unreturned_deposit": Check(
+        gettext_lazy("Deposit not returned"),
+        find_unreturned_deposits,
+        gettext_lazy(
+            "Check that everything is back. Then return the deposit with a credit "
+            "invoice on Moneybird, minus damage and unpaid invoices."
+        ),
     ),
 }
 
