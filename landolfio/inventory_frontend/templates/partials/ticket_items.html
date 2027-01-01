@@ -5,7 +5,7 @@
         <i class="fas {{ ticket.kind.icon }} fa-fw ticket-icon"></i>
         <div class="ticket-main">
             <a class="ticket-title" href="{{ ticket.get_absolute_url }}">{% if ticket.contact %}{{ ticket.contact }}{% else %}{{ ticket.ticket_type.name|default:_("Ticket") }}{% endif %}</a>
-            <div class="small text-secondary">{% if ticket.contact %}{{ ticket.ticket_type.name|default:_("Ticket") }} · {% endif %}{% blocktranslate with date=ticket.date_created|date:"d-m-Y" %}added on {{ date }}{% endblocktranslate %}</div>
+            <div class="small text-secondary">{% if ticket.contact %}{{ ticket.ticket_type.name|default:_("Ticket") }} · {% endif %}{% blocktranslate with date=ticket.date_created|date:"d-m-Y" %}added on {{ date }}{% endblocktranslate %}{% if show_updated %} · {% blocktranslate with date=ticket.date_updated|date:"d-m-Y" %}changed on {{ date }}{% endblocktranslate %}{% endif %}</div>
             {% if ticket.description %}<div class="mt-1">{{ ticket.description|truncatechars:160 }}</div>{% endif %}
             {% if ticket.assets.all %}<div class="small mt-1"><i class="fas fa-guitar text-secondary me-1"></i>{% for asset in ticket.assets.all %}{{ asset.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}
         </div>
