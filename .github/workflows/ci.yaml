@@ -8,7 +8,8 @@ on:
     types: [published]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # The number, as the ref of a PR that was just merged is master.
+  group: ci-${{ github.event.pull_request.number || github.ref }}
   # Cancel superseded PR runs. Never cancel master / release runs — they
   # publish images.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
