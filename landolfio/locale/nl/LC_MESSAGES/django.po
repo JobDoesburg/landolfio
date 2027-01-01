@@ -3803,3 +3803,6 @@ msgstr "Verkocht of afgeschreven, maar anders op Moneybird"
 
 msgid "Read the timeline to find out which one is right. Then correct the status, or how it is disposed of on Moneybird."
 msgstr "Lees de tijdlijn om te zien wat er klopt. Verbeter dan de status, of hoe het op Moneybird is afgestoten."
+
+msgid "Moneybird gets too many requests now. Try again in five minutes."
+msgstr "Moneybird krijgt nu te veel verzoeken. Probeer het over vijf minuten opnieuw."

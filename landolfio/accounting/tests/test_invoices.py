@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 from unittest import mock
 
+from accounting.invoices import PAUSE_SECONDS
 from accounting.models import Invoice
 from accounting.tasks import sync_invoices
 from accounting.tests.test_moneybird import MoneybirdTestCase
@@ -98,8 +99,12 @@ class SyncInvoicesTest(MoneybirdTestCase):
             self.post(None, {"ids": [str(pk) for pk in range(2, 102)]}),
             Administration.ServerError(500),
         ]
-        with self.assertLogs("accounting.tasks", level="ERROR"):
+        with (
+            mock.patch("accounting.invoices.time.sleep") as sleep,
+            self.assertLogs("accounting.tasks", level="ERROR"),
+        ):
             sync_invoices.call()
+        sleep.assert_called_once_with(PAUSE_SECONDS)
         self.assertEqual(Invoice.objects.count(), 100)
         self.assertFalse(Invoice.objects.filter(moneybird_id=1).exists())
 
