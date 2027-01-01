@@ -57,6 +57,7 @@ class RequirementsTest(FrontendTestCase):
                 "state": "open",
                 "estimate_date": "2026-02-21",
                 "sent_at": "2026-02-21",
+                "accepted_at": "2026-02-22",
                 "details": [],
             }
             | kwargs
@@ -88,7 +89,11 @@ class RequirementsTest(FrontendTestCase):
         self.assertEqual(self.check(0), ("check", "V1, S2 is nog niet verstuurd."))
         self.add_estimate(4, "V1, S2")
         self.assertEqual(
-            self.check(0), ("done", "2026-4 · V1, S2, verstuurd op 21-02-2026")
+            self.check(0),
+            (
+                "done",
+                "2026-4 · V1, S2, verstuurd op 21-02-2026, getekend op 22-02-2026",
+            ),
         )
 
     def test_contract_for_other_instruments(self):
@@ -96,14 +101,19 @@ class RequirementsTest(FrontendTestCase):
         self.add_estimate(1, "C9", estimate_date="2020-01-01", sent_at="2020-01-01")
         self.assertEqual(self.check(0)[0], "missing")
         self.add_estimate(2, "C9")
-        sent = "verstuurd op 21-02-2026\nNiet op het huurcontract:"
+        sent = (
+            "verstuurd op 21-02-2026, getekend op 22-02-2026\nNiet op het huurcontract:"
+        )
         self.assertEqual(self.check(0), ("check", f"2026-2 · C9, {sent} S2, V1"))
         lines = [{"description": "V11: 4/4 viool"}, {"description": "S2: strijkstok"}]
         self.add_estimate(3, "", details=lines)
         self.assertEqual(self.check(0), ("check", f"2026-3, {sent} V1"))
         lines = [{"description": "V1: 4/4 viool"}, {"description": "S2: strijkstok"}]
         self.add_estimate(4, None, details=lines, sent_at="2026-02-01")
-        self.assertEqual(self.check(0), ("done", "2026-4, verstuurd op 01-02-2026"))
+        self.assertEqual(
+            self.check(0),
+            ("done", "2026-4, verstuurd op 01-02-2026, getekend op 22-02-2026"),
+        )
 
     def test_subscription(self):
         self.add_subscription(
