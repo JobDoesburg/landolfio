@@ -40,7 +40,7 @@ class AssistantTestCase(FrontendTestCase):
         self.ask_claude = patch.start()
         self.addCleanup(patch.stop)
         if not self.needs_explanation:
-            patch = mock.patch("assistant.claude.is_explained", return_value=True)
+            patch = mock.patch("assistant.claude.find_objection", return_value=None)
             patch.start()
             self.addCleanup(patch.stop)
         self.answers = []
@@ -262,6 +262,47 @@ class ExplanationTest(AssistantTestCase):
         self.ask("Zet erbij", [self.explanation, self.change])
         response = self.ask("Waarom?", [say("Daarom")])
         self.assertContains(response, "Daarom")
+
+    def explain(self, *states):
+        checks = [{"subject": "Borg", "state": s, "finding": "Ja"} for s in states]
+        arguments = {"situation": "Terug.", "plan": "Sluiten."}
+        return use("explain_situation", "call_2", checks=checks, **arguments)
+
+    def test_ticket_closes_only_when_all_is_right(self):
+        ticket = Ticket.objects.create(description="Borg terug")
+        close = use("update_ticket", id=ticket.pk, closed=True)
+        for states in ([], ["right", "open"], ["unknown"], ["proposed"]):
+            with self.subTest(states=states):
+                response = self.ask(
+                    "Sluit", [self.explain(*states), close], [say("Nog niet")]
+                )
+                self.assertEqual(response.context["state"], "idle")
+                self.assertNotContains(response, "The ticket stays open")
+        response = self.ask("Sluit", [self.explain("right"), close])
+        self.assertEqual(response.context["waiting_count"], 1)
+        self.answers.append([say("Klaar")])
+        waiting = ToolCall.objects.get(state=ToolCall.State.WAITING)
+        self.decide("approve", call=waiting.pk)
+        ticket.refresh_from_db()
+        self.assertTrue(ticket.closed)
+
+    def test_ticket_closes_after_the_changes_were_checked(self):
+        ticket = Ticket.objects.create(description="Kras")
+        close = use("update_ticket", "call_3", id=ticket.pk, closed=True)
+        proposed = self.explain("proposed")
+        self.ask("Zet erbij", [proposed, self.change])
+        self.answers += [[close], [self.explain("right"), close]]
+        response = self.decide(
+            "approve", call=ToolCall.objects.get(name="add_remark").pk
+        )
+        self.assertEqual(response.context["waiting_count"], 1)
+        self.assertTrue(self.requests[-1][-1]["content"][0]["is_error"])
+
+    def test_open_ticket_can_be_updated(self):
+        ticket = Ticket.objects.create(description="Borg terug")
+        update = use("update_ticket", id=ticket.pk, description="Borg terug. Gebeld.")
+        response = self.ask("Werk bij", [self.explain("open"), update])
+        self.assertEqual(response.context["waiting_count"], 1)
 
     def test_learning_needs_no_explanation(self):
         response = self.ask("Leer", [use("remember", text="CS is een cellostok")])

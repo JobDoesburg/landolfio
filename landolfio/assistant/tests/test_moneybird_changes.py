@@ -12,6 +12,7 @@ from accounting.models import Contact, Invoice, Subscription
 from assistant.previews import make_preview
 from assistant.tests.test_bookkeeping import LEDGER_ACCOUNTS
 from inventory.models.attachment import Attachment
+from inventory.models.remarks import Remark
 from inventory_frontend.tests.base import FrontendTestCase
 from mcp_server.tools import ToolError, call_tool
 from moneybird.administration import Administration
@@ -256,13 +257,20 @@ class MoneybirdChangesTest(FrontendTestCase):
 
     def test_customer(self):
         self.responses["contacts/77"] = {"id": "77", "notes": []}
-        self.responses["sales_invoices"] = [{"id": "5", "state": "late"}]
+        self.responses["sales_invoices"] = [
+            {"id": "5", "state": "late", "details": [DEPOSIT]}
+        ]
+        asset = self.create_asset("V9")
+        Remark.objects.create(asset=asset, remark="Terug van Schumann")
         Invoice.objects.create(
             moneybird_id=5, version=1, contact_moneybird_id=77, deposit=100, unpaid=0
         )
         Ticket.objects.create(description="Snaar", contact=self.contact)
         result = self.call("get_customer", contact=self.contact.pk)
         self.assertEqual(result["invoices"]["invoices"][0]["state"], "late")
+        self.assertEqual(result["invoices"]["invoices"][0]["lines"], ["Borg · 100.0"])
+        names = [a["number"] for a in result["assets_with_this_name"]["assets"]]
+        self.assertEqual(names, ["V9"])
         self.assertEqual(result["tickets"][0]["description"], "Snaar")
         self.assertEqual(float(result["deposit_on_invoices"]), 100)
         self.assertEqual(result["invoices_with_deposit"][0]["id"], "5")
@@ -544,6 +552,37 @@ class MoneybirdChangesTest(FrontendTestCase):
         self.responses["sales_invoices/6"] = credit | {"total_unpaid": "0.0"}
         with self.assertRaisesMessage(ToolError, "already"):
             self.preview("settle_credit_invoice", invoice="6")
+
+    def test_book_without_the_bank(self):
+        arguments = {
+            "invoice": "5",
+            "ledger_account": "Borgen",
+            "date": "2026-03-01",
+        }
+        self.add_invoice(state="open", total_unpaid="100.0")
+        _subject, rows = self.preview("book_invoice_payment", **arguments)
+        self.assertEqual(
+            rows, [(None, "€ 100.00"), (None, "Borgen"), (None, "1 maart 2026")]
+        )
+        self.call("book_invoice_payment", **arguments)
+        self.administration.post.assert_called_once_with(
+            "sales_invoices/5/payments",
+            data={
+                "payment": {
+                    "payment_date": "2026-03-01",
+                    "price": "100.0",
+                    "manual_payment_action": "balance_settlement",
+                    "ledger_account_id": "1",
+                }
+            },
+        )
+        for values in (
+            {"state": "paid", "total_unpaid": "0.0"},
+            {"state": "open", "total_unpaid": "-40.0"},
+        ):
+            self.add_invoice(**values)
+            with self.subTest(values=values), self.assertRaises(ToolError):
+                self.preview("book_invoice_payment", **arguments)
 
     def test_unlink_transaction(self):
         self.add_invoice()

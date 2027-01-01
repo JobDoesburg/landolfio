@@ -302,6 +302,9 @@ def search_contacts(query):
 
 def fill_in_form(asset, arguments):
     """The form for an asset, in which only these arguments are changed."""
+    collection = Collection.objects.filter(pk=arguments.get("collection")).first()
+    if collection and asset.pk:
+        asset.collection = collection
     form = AssetForm(instance=asset)
     for name in arguments:
         if name not in form.fields:
@@ -380,7 +383,8 @@ def create_asset(status, properties=None, **details):
         "name": {"type": "string", "description": "A new number for the asset"},
         "owner_name": {
             "type": "string",
-            "description": "Only for an asset that is not ours",
+            "description": "Only for an asset that is not ours, or together with a "
+            "collection that is not ours",
         },
         **DETAILS,
     },

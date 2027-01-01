@@ -62,7 +62,9 @@ reference and the price of the subscription are about the new one.
 - After a sale: the asset is sold, the invoice was sent and paid, and an asset of the \
 business was also processed as sold on Moneybird. The VAT agrees with whether it is \
 margin.
-- A ticket can only be closed when what it asks for was done.
+- A ticket can only be closed when everything that it is about was done and checked, \
+so not when a part is open, unknown or only planned. Until then, keep it open and add to \
+its description what was done and what is left.
 - With bookkeeping: do the amounts on the invoice, the payment and the ledger account \
 agree, and is there nothing double or left open?
 

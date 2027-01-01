@@ -876,3 +876,9 @@ msgstr "Niet bekend"
 
 msgid "The proposal"
 msgstr "Het voorstel"
+
+msgid "Book invoice as paid without the bank"
+msgstr "Factuur als betaald boeken, zonder bank"
+
+msgid "Ledger account"
+msgstr "Categorie"

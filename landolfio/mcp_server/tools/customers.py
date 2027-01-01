@@ -133,7 +133,8 @@ def find_notes(contact):
 def get_customer(contact):
     """
     Everything about one customer together: details, notes, assets that the customer has
-    now, tickets, subscriptions, contracts, the newest invoices and the deposit. Start
+    now, assets with the last name anywhere in their timeline, such as earlier ones,
+    tickets, subscriptions, contracts, the newest invoices and the deposit. Start
     with this for a question about a customer, instead of looking up each part. The
     deposit is what was charged minus what was returned on invoices, as of last night.
     Each sent invoice with a deposit has what is not paid yet. For a return, that is what
@@ -147,6 +148,9 @@ def get_customer(contact):
     return describe_contact(found) | {
         "notes": look_up(find_notes, contact),
         "assets": search_assets(contact=contact),
+        "assets_with_this_name": search_assets(
+            query=found.last_name or found.company_name or str(found)
+        ),
         "tickets": [summarize_ticket(ticket) for ticket in tickets[:MAX_TICKETS]],
         "subscriptions": search_subscriptions(contact=contact),
         "contracts": look_up(search_contracts, contact),

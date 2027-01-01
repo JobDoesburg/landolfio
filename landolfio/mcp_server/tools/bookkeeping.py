@@ -1,5 +1,6 @@
 """What Claude can look up about purchases, the bank and the totals on Moneybird."""
 
+import re
 from datetime import timedelta
 from decimal import Decimal
 
@@ -11,6 +12,7 @@ from mcp_server.tools.invoices import (
     PAGE_SIZE,
     describe_line,
     describe_notes,
+    find_all_by_name,
     find_ledger_account,
     get_contact_name,
     get_contact_or_error,
@@ -320,12 +322,36 @@ def get_report(report, period):
     return add_names(data, get_ledger_accounts())
 
 
+def split_period(period):
+    """Parts of at most a year, because Moneybird does not give more at once."""
+    match = re.fullmatch(r"(\d{4})(0[1-9]|1[0-2])\.\.(\d{4})(0[1-9]|1[0-2])", period)
+    if not match:
+        return [period]
+    first_year, first_month, last_year, last_month = match.groups()
+    if (first_year, first_month) > (last_year, last_month):
+        raise ToolError("The first month is after the last month.")
+    years = range(int(first_year), int(last_year) + 1)
+    return [
+        f"{year}{first_month if year == years[0] else '01'}"
+        f"..{year}{last_month if year == years[-1] else '12'}"
+        for year in years
+    ]
+
+
 @tool(
     "Search bookings",
     {
         "contact": {"type": "integer", "description": "Id from search_contacts"},
-        "ledger_account": LEDGER_ACCOUNT,
-        "period": MONTHS,
+        "ledger_account": LEDGER_ACCOUNT
+        | {
+            "description": "The name of the ledger account (category). A part of it "
+            "gives all ledger accounts with that in their name"
+        },
+        "period": {
+            "type": "string",
+            "description": "Whole months, such as this_year, prev_year or "
+            "202601..202603. This can be several years, such as 201901..202612",
+        },
         "page": {"type": "integer"},
     },
     ["period"],
@@ -337,21 +363,32 @@ def search_bookings(period, contact=None, ledger_account=None, page=1):
     """
     Every booking of a contact, on a ledger account or both, from invoices, purchases
     and the bank together. Use it for what was booked as the deposit of a renter. Give a
-    contact or a ledger account. There are 100 on a page.
+    contact or a ledger account. When is_full is true, there can be more on the next page.
     """
     if contact is None and not ledger_account:
         raise ToolError("Give a contact or a ledger account.")
     accounts = get_ledger_accounts()
     params = {
-        "period": period,
         "per_page": BOOKINGS_PAGE_SIZE,
         "page": max(page, 1),
     }
     if contact is not None:
         params["contact_id"] = get_contact_or_error(contact).moneybird_id
+    ids = [None]
     if ledger_account:
-        params["ledger_account_id"] = find_ledger_account(ledger_account, accounts)
-    bookings = read_moneybird("reports/journal_entries", params)
+        ids = find_all_by_name(ledger_account, accounts, "ledger account")
+    periods = split_period(period)
+    if len(ids) * len(periods) > MAX_REQUESTS:
+        raise ToolError("This is too much. Choose a shorter period or one account.")
+    parts = [
+        read_moneybird(
+            "reports/journal_entries",
+            params | {"period": part} | ({"ledger_account_id": pk} if pk else {}),
+        )
+        for part in periods
+        for pk in ids
+    ]
+    bookings = [booking for part in parts for booking in part]
     contacts = {
         str(item.moneybird_id): str(item)
         for item in Contact.objects.filter(
@@ -360,7 +397,7 @@ def search_bookings(period, contact=None, ledger_account=None, page=1):
     }
     return {
         "page": max(page, 1),
-        "is_full": len(bookings) == BOOKINGS_PAGE_SIZE,
+        "is_full": any(len(part) == BOOKINGS_PAGE_SIZE for part in parts),
         "bookings": [
             {
                 "date": booking.get("date"),

@@ -1043,6 +1043,53 @@ def settle_credit_invoice(invoice):
     ]
 
 
+def prepare_booking(invoice, ledger_account, date):
+    data = read_unpaid_invoice(invoice)
+    if Decimal(data.get("total_unpaid") or 0) <= 0:
+        raise ToolError("The customer does not have to pay this invoice.")
+    accounts = get_ledger_accounts()
+    account = find_ledger_account(ledger_account, accounts)
+    return data, account, accounts[account], parse_day(date)
+
+
+@tool(
+    "Book invoice as paid without the bank",
+    {
+        "invoice": MONEYBIRD_ID | {"description": "Id from search_invoices"},
+        "ledger_account": {
+            "type": "string",
+            "description": "The name of the ledger account where the amount goes, such "
+            "as the one for private withdrawals",
+        },
+        "date": DATE,
+    },
+    ["invoice", "ledger_account", "date"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def book_invoice_payment(invoice, ledger_account, date):
+    """
+    Mark a sent invoice as paid by booking what is unpaid on a ledger account, when no
+    money comes in on the bank. For example when the owner got something private for it.
+    Use link_transaction when there is a bank transaction, and mark_as_uncollectible when
+    it will not be paid.
+    """
+    data, account, _name, day = prepare_booking(invoice, ledger_account, date)
+    change_moneybird(
+        "post",
+        f"sales_invoices/{invoice}/payments",
+        {
+            "payment": {
+                "payment_date": day.isoformat(),
+                "price": data["total_unpaid"],
+                "manual_payment_action": "balance_settlement",
+                "ledger_account_id": account,
+            }
+        },
+    )
+    return summarize_invoice(read_moneybird(f"sales_invoices/{invoice}"))
+
+
 def prepare_document_changes(
     kind, document, contact=None, reference=None, date=None, due_date=None, lines=()
 ):

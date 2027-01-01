@@ -439,6 +439,17 @@ def preview_uncollectible(invoice, date):
     }
 
 
+def preview_booking(invoice, ledger_account, date):
+    data, _account, name, day = changes.prepare_booking(invoice, ledger_account, date)
+    return describe_invoice(data) | {
+        "rows": [
+            make_row(_("Amount"), show_price(data["total_unpaid"])),
+            make_row(_("Ledger account"), name),
+            make_row(_("Date"), show_date(day)),
+        ]
+    }
+
+
 def preview_archive(contact):
     contact = moneybird_contacts.prepare_archive(contact)
     return {
@@ -463,6 +474,7 @@ PREVIEWS = {
     "add_subscription_charge": preview_charge,
     "make_portal_link": preview_portal,
     "settle_credit_invoice": preview_settlement,
+    "book_invoice_payment": preview_booking,
     "unlink_transaction": preview_unlink,
     "create_document": preview_new_document,
     "add_attachment": preview_attachment,
