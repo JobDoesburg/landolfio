@@ -6,7 +6,7 @@ from django.tasks import task
 from django.utils import timezone
 from django_scheduled_tasks import cron_task
 
-from assistant.checks import create_ticket, get_open_problems, update_problems
+from assistant.checks import CHECKS, create_ticket, get_open_problems, update_problems
 from assistant.claude import AssistantError, investigate
 
 # Somebody may still be busy with processing a rental, so not every problem is one
@@ -44,8 +44,9 @@ def create_tickets():
         ticket__date_created__gte=now - timedelta(days=1), ticket__created_by=None
     )
     left = MAX_TICKETS_PER_DAY - recent.count()
+    kinds = [kind for kind, check in CHECKS.items() if check.has_automatic_tickets]
     problems = get_open_problems().filter(
-        first_seen__lte=now - MIN_AGE, details__ticket=None
+        first_seen__lte=now - MIN_AGE, details__ticket=None, kind__in=kinds
     )
     for problem in problems[: max(0, min(left, MAX_TICKETS_PER_RUN))]:
         create_ticket(problem, description=describe_problem(problem))

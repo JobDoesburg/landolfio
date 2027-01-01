@@ -35,7 +35,7 @@ from inventory.subscriptions import (
     get_upcoming_subscriptions,
     is_not_ended,
 )
-from inventory_frontend.queries import with_current_status
+from inventory_frontend.queries import warning_condition, with_current_status
 from inventory_frontend.rentals import describe_renters, get_open_renters
 from tickets.models import Ticket, TicketType
 
@@ -302,11 +302,38 @@ def find_unreturned_deposits():
         yield Found(str(contact.pk), description, contact=contact.pk)
 
 
+def find_different_disposals():
+    """Instruments that are sold or amortized here, but not on Moneybird, or vice versa."""
+    labels = get_status_labels()
+    for asset in get_assets().filter(warning_condition("status_mismatch")):
+        if asset.disposal:
+            description = _(
+                "%(asset)s has the status %(status)s, but on Moneybird it is disposed "
+                "of as %(reason)s."
+            )
+        else:
+            description = _(
+                "%(asset)s has the status %(status)s, but on Moneybird it is not "
+                "disposed of."
+            )
+        yield Found(
+            f"{asset.pk}:{asset.effective_status}:{asset.disposal or ''}",
+            description
+            % {
+                "asset": asset.name,
+                "status": labels.get(asset.effective_status, "?"),
+                "reason": asset.get_disposal_display(),
+            },
+            [asset.name],
+        )
+
+
 @dataclass
 class Check:
     label: str
     find: callable
     advice: str
+    has_automatic_tickets: bool = True
 
 
 CHECKS = {
@@ -360,6 +387,15 @@ CHECKS = {
             "Check that everything is back. Then return the deposit with a credit "
             "invoice on Moneybird, minus damage and unpaid invoices."
         ),
+    ),
+    "different_disposal": Check(
+        gettext_lazy("Sold or amortized, but not the same on Moneybird"),
+        find_different_disposals,
+        gettext_lazy(
+            "Read the timeline to find out which one is right. Then correct the status, "
+            "or how it is disposed of on Moneybird."
+        ),
+        has_automatic_tickets=False,
     ),
 }
 
