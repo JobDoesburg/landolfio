@@ -79,3 +79,48 @@ class SearchTest(FrontendTestCase):
         self.client.post(self.url("customer_mode"))
         self.assertEqual(self.suggest("vries").json(), [])
         self.assertIsNone(self.suggest("V1").json()[0]["match"])
+
+
+class ContactSearchTest(FrontendTestCase):
+    def search(self, query):
+        response = self.client.get(self.url("contact_autocomplete"), {"q": query})
+        return [contact["name"] for contact in response.json()]
+
+    def test_phone_number(self):
+        for name, phone in (
+            ("Ann", "06-12345678"),
+            ("Ben", "+31 6 12345678"),
+            ("Cas", "0031 (0)6 1234 5678"),
+            ("Dirk", "024 1234567"),
+            ("Eva", None),
+        ):
+            Contact.objects.create(first_name=name, last_name="Bach", phone=phone)
+        mobile = ["Ann Bach", "Ben Bach", "Cas Bach"]
+        for query, names in (
+            ("06 1234", mobile),
+            ("0612345678", mobile),
+            ("+31 6 12 34", mobile),
+            ("0031612345678", mobile),
+            ("345678", mobile),
+            ("bach 06-12", mobile),
+            ("Ben 06-12345678", ["Ben Bach"]),
+            ("+31 24 123", ["Dirk Bach"]),
+            ("0699", []),
+            ("Eva 0612345678", []),
+        ):
+            with self.subTest(query=query):
+                self.assertCountEqual(self.search(query), names)
+
+    def test_number_in_a_name(self):
+        Contact.objects.create(company_name="Studio 2000", moneybird_id=7)
+        self.assertEqual(self.search("studio 2000"), ["Studio 2000"])
+        response = self.client.get(self.url("contact_autocomplete"), {"q": "studio"})
+        self.assertIs(response.json()[0]["on_moneybird"], True)
+
+    def test_only_for_staff(self):
+        Contact.objects.create(first_name="Ann", last_name="Bach", phone="0612345678")
+        self.client.post(self.url("customer_mode"))
+        for _attempt in range(2):
+            response = self.client.get(self.url("contact_autocomplete"), {"q": "0612"})
+            self.assertEqual(response.status_code, 302)
+            self.client.logout()

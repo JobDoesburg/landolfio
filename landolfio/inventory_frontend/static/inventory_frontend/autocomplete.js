@@ -108,6 +108,7 @@
         const idInput = kind === 'contact'
             ? input.form.querySelector('[name=contact_id], [name=holder]')
             : null;
+        const hints = kind === 'contact' ? input.form.querySelector('[data-contact-hints]') : null;
         const opensAsset = kind === 'asset' && !input.dataset.pick;
         const wrapper = input.parentElement;
         if (getComputedStyle(wrapper).position === 'static') wrapper.style.position = 'relative';
@@ -161,6 +162,14 @@
             if (searching) slow = setTimeout(() => wrapper.classList.add('is-searching'), 300);
         }
 
+        function showHint(name, details = '') {
+            if (!hints) return;
+            hints.querySelectorAll('[data-hint]').forEach(hint => {
+                hint.hidden = hint.dataset.hint !== name;
+            });
+            hints.querySelector('[data-hint-details]').textContent = details && ` · ${details}`;
+        }
+
         function choose(suggestion) {
             close();
             if (kind === 'asset') {
@@ -182,6 +191,7 @@
                 idInput.value = suggestion.id;
                 idInput.dispatchEvent(new Event('change', {bubbles: true}));
             }
+            showHint(suggestion.on_moneybird ? 'known' : 'local', suggestion.description);
         }
 
         function select(index) {
@@ -207,9 +217,10 @@
                 input.form.requestSubmit();
                 return;
             }
+            showHint(results.length ? 'choose' : 'new');
             if (document.activeElement !== input) return;
             if (!results.length) {
-                if (kind !== 'property') {
+                if (!hints && kind !== 'property') {
                     open([renderSuggestionMessage('fa-circle-question', document.body.dataset.textNoResults)]);
                 }
                 return;
@@ -256,7 +267,10 @@
 
         input.addEventListener('input', () => {
             enterPressed = false;
-            if (idInput) idInput.value = '';
+            if (idInput) {
+                if (idInput.value || input.value.trim().length < 2) showHint(null);
+                idInput.value = '';
+            }
             if (input.dataset.invalid) {
                 input.setCustomValidity(input.value.trim() ? input.dataset.invalid : '');
             }

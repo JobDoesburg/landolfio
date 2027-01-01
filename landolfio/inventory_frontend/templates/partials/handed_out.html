@@ -12,6 +12,8 @@
     <div class="me-auto">
         {% for asset in group.assets %}<div id="handed-out-{{ asset.pk }}"><a class="fw-semibold" href="{% asset_url asset %}">{{ asset.name }}</a> <span class="text-secondary">{{ asset.category.name_singular }}{% if asset.size %} · {{ asset.size }}{% endif %}</span></div>{% endfor %}
         {% if first.status_since %}<div class="small text-secondary">{% blocktranslate with date=first.status_since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}</div>{% endif %}
+        {% if group.contact %}<div class="small"><i class="fas fa-user text-secondary me-1"></i>{{ group.contact }}{% if group.contact.phone %} · <a href="tel:{{ group.contact.phone }}">{{ group.contact.phone }}</a>{% endif %}</div>{% endif %}
+        {% if not group.contact.moneybird_id %}<div class="small text-secondary"><i class="fas fa-user-plus me-1"></i>{% translate "Not linked to a customer in Moneybird yet" %}</div>{% endif %}
         {% if group.note %}<div class="small"><i class="fas fa-comment text-secondary me-1"></i>{{ group.note|linebreaksbr }}</div>{% endif %}
     </div>
     {% if action %}

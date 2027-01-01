@@ -1,5 +1,5 @@
 {% extends "app_base.html" %}
-{% load i18n %}
+{% load i18n l10n %}
 
 {% block title %}{% translate "Hand out" %} · {% endblock %}
 
@@ -19,6 +19,7 @@
                     <a class="btn btn-light" href="{{ sharing.url }}" target="_blank"><i class="fas fa-pen me-2"></i>{% translate "Fill in here" %}</a>
                 </div>
             </section>
+            {% if not contact.moneybird_id %}<p class="text-center mt-3 mb-0"><i class="fas fa-user-plus me-2"></i>{% translate "Not linked to a customer in Moneybird yet" %}</p>{% endif %}
             <p class="text-secondary text-center my-3"><i class="fas fa-circle-info me-2"></i>{% translate "No time now? You can find this again under “To be processed”." %}</p>
             <div class="d-flex flex-wrap justify-content-center gap-2">
                 <a class="btn btn-primary" href="{% url 'inventory_frontend:hand_out' %}"><i class="fas fa-user me-2"></i>{% translate "Next customer" %}</a>
@@ -33,7 +34,7 @@
             <form method="post" action="{% url 'inventory_frontend:hand_out' %}" class="panel">
                 {% csrf_token %}
                 <h1 class="h4 mb-3">{% if earlier %}{% translate "What else does the customer take along?" %}{% else %}{% translate "What does the customer take along?" %}{% endif %}</h1>
-                {% if earlier %}<p class="text-secondary"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with names=earlier|join:", " %}Already handed out: {{ names }}{% endblocktranslate %}{% if earlier_comments %}<br><i class="fas fa-comment me-2"></i>{{ earlier_comments|linebreaksbr }}{% endif %}</p>{% endif %}
+                {% if earlier %}<p class="text-secondary"><i class="fas fa-circle-check text-success me-2"></i>{% blocktranslate with names=earlier|join:", " %}Already handed out: {{ names }}{% endblocktranslate %}{% if earlier_comments %}<br><i class="fas fa-comment me-2"></i>{{ earlier_comments|linebreaksbr }}{% endif %}{% if earlier_contact %}<br><i class="fas fa-user me-2"></i>{{ earlier_contact }}{% endif %}</p>{% endif %}
                 {% for asset in earlier %}<input type="hidden" name="with" value="{{ asset.pk }}">{% endfor %}
                 {% for error in form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
                 <div data-picker>
@@ -47,7 +48,14 @@
                 <div class="row g-3 mt-0">
                     <div class="col-sm-8">
                         <label class="form-label" for="{{ form.comments.id_for_label }}"><i class="fas fa-user fa-fw text-secondary me-1"></i>{{ form.comments.label }}</label>
-                        {{ form.comments }}
+                        <div class="position-relative">{{ form.comments }}</div>
+                        <input type="hidden" name="contact_id" value="{{ contact.pk|default:''|unlocalize }}">
+                        <div data-contact-hints role="status">
+                            <div class="small mt-1" data-hint="known" {% if not contact.moneybird_id %}hidden{% endif %}><i class="fas fa-circle-check text-success me-1"></i>{% translate "Already in Moneybird" %}<span data-hint-details>{% if contact.phone %} · {{ contact.phone }}{% endif %}{% if contact.city %} · {{ contact.city }}{% endif %}</span></div>
+                            <div class="small mt-1" data-hint="local" {% if not contact or contact.moneybird_id %}hidden{% endif %}><i class="fas fa-circle-info me-1"></i>{% translate "We know this customer, but not in Moneybird yet" %}</div>
+                            <div class="small mt-1" data-hint="choose" {% if contact or not form.comments.value %}hidden{% endif %}><i class="fas fa-circle-info me-1"></i>{% translate "Choose the customer from the list. Not in it? Then just continue: this is a new customer, who is not in Moneybird yet." %}</div>
+                            <div class="small mt-1" data-hint="new" hidden><i class="fas fa-user-plus me-1"></i>{% translate "New customer: not found in Moneybird. You can just continue." %}</div>
+                        </div>
                         <div class="form-text">{% translate "Not required. It helps to remember later who has it." %}</div>
                         {% for error in form.comments.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
                     </div>
