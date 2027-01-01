@@ -29,11 +29,11 @@ def use(name, pk="call_1", **arguments):
     return {"type": "tool_use", "id": pk, "name": name, "input": arguments}
 
 
-@override_settings(ASSISTANT_ENABLED=True)
 def make_rate_limit(message):
     return anthropic.RateLimitError(message, response=mock.Mock(), body=None)
 
 
+@override_settings(ASSISTANT_ENABLED=True)
 class AssistantTestCase(FrontendTestCase):
     needs_explanation = False
 
