@@ -183,6 +183,9 @@ MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID = os.environ.get(
 TRIAL_FEATURES = os.environ.get("TRIAL_FEATURES", "purchase,sale").split(",")
 
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY") or None
+ANTHROPIC_BASE_URL = (
+    os.environ.get("ANTHROPIC_BASE_URL") or "https://api.anthropic.com"
+)
 ASSISTANT_ENABLED = ANTHROPIC_API_KEY is not None
 ASSISTANT_MODEL = os.environ.get("ASSISTANT_MODEL") or "claude-opus-5-6"
 ASSISTANT_EFFORT = os.environ.get("ASSISTANT_EFFORT") or "medium"

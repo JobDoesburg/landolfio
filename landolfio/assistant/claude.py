@@ -189,7 +189,10 @@ def get_tools(read_only=False):
 def ask_claude(messages, instructions, tools):
     """Send the whole conversation to Claude, and give the response."""
     client = anthropic.Anthropic(
-        api_key=settings.ANTHROPIC_API_KEY, timeout=TIMEOUT, max_retries=0
+        api_key=settings.ANTHROPIC_API_KEY,
+        base_url=settings.ANTHROPIC_BASE_URL,
+        timeout=TIMEOUT,
+        max_retries=0,
     )
     try:
         response = client.beta.messages.create(
@@ -213,6 +216,12 @@ def ask_claude(messages, instructions, tools):
             _("There is no valid API key for Claude. Set ANTHROPIC_API_KEY.")
         ) from e
     except anthropic.RateLimitError as e:
+        # The AI gateway of Pangolin gives the same error when a budget is used up
+        if "budget exceeded" in str(e).lower():
+            logger.warning("The budget for the assistant is used up")
+            raise AssistantError(
+                _("The budget for the assistant is used up. Ask an administrator.")
+            ) from e
         raise AssistantError(_("Claude is too busy now. Try again in a minute.")) from e
     except anthropic.APIConnectionError as e:
         raise AssistantError(_("Claude did not answer in time. Try again.")) from e
