@@ -808,3 +808,47 @@ msgstr "Terug naar het vorige"
 
 msgid "Refresh the page"
 msgstr "Pagina verversen"
+
+msgid "An email goes to the customer right away."
+msgstr "Er gaat meteen een e-mail naar de klant."
+
+msgid "No email goes out. You give the invoice to the customer yourself."
+msgstr "Er gaat geen e-mail uit. Je geeft de factuur zelf aan de klant."
+
+msgid "Send the email"
+msgstr "E-mail versturen"
+
+msgid "Mark as sent manually"
+msgstr "Handmatig versturen, zonder e-mail"
+
+msgid "The usual text of Moneybird"
+msgstr "De standaardtekst van Moneybird"
+
+msgid "Total"
+msgstr "Totaal"
+
+msgid "Mandate"
+msgstr "Mandaat"
+
+msgid "Moneybird can collect this from the bank account"
+msgstr "Moneybird kan dit bedrag automatisch afschrijven"
+
+msgid "Send invoice"
+msgstr "Factuur versturen"
+
+msgid "Search contracts"
+msgstr "Huurcontracten zoeken"
+
+msgid "View contract"
+msgstr "Huurcontract bekijken"
+
+msgid "View customer"
+msgstr "Klant bekijken"
+
+msgid "Add note on Moneybird"
+msgstr "Notitie toevoegen in Moneybird"
+
+msgid "sends %(count)s email"
+msgid_plural "sends %(count)s emails"
+msgstr[0] "verstuurt %(count)s e-mail"
+msgstr[1] "verstuurt %(count)s e-mails"

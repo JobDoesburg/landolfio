@@ -108,6 +108,7 @@ there is practice, and changes no assets or bookkeeping. You have no tools for t
 Moneybird:
 - Moneybird is leading for contacts, subscriptions, invoices and book values. Landolfio \
 has a copy, which is updated every night. Contacts are changed and merged on Moneybird.
+- The rental contract of a customer is an estimate (offerte) there.
 - A subscription that was stopped with an end date in the future keeps running, and \
 sends invoices, until that date.
 - With a mandate, an invoice is collected three days after it was sent. So an open \

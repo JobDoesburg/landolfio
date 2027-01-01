@@ -38,7 +38,7 @@
     {% if waiting_count > 1 %}
         <form class="d-flex gap-2" hx-post="{% url 'assistant:decide' conversation.pk %}" hx-target="#assistant-conversation">
             {% for message in entries %}{% for call in message.calls.all %}{% if call.state == "waiting" %}<input type="hidden" name="shown" value="{{ call.pk|unlocalize }}">{% endif %}{% endfor %}{% endfor %}
-            <button type="submit" class="btn btn-primary" name="decision" value="approve">{% blocktranslate %}Do all {{ waiting_count }}{% endblocktranslate %}</button>
+            <button type="submit" class="btn btn-primary" name="decision" value="approve">{% blocktranslate %}Do all {{ waiting_count }}{% endblocktranslate %}{% if email_count %} · {% blocktranslate count count=email_count %}sends {{ count }} email{% plural %}sends {{ count }} emails{% endblocktranslate %}{% endif %}</button>
             <button type="submit" class="btn btn-light" name="decision" value="decline">{% translate "None of these" %}</button>
         </form>
     {% endif %}

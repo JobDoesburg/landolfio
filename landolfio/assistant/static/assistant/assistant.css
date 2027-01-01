@@ -111,6 +111,19 @@
     border-color: var(--app-accent);
 }
 
+.assistant-notice {
+    background: var(--app-accent-soft);
+    border-radius: 0.4rem;
+    font-weight: 600;
+    margin: 0.5rem 0;
+    padding: 0.4rem 0.6rem;
+}
+
+.assistant-notice.is-email {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
 .assistant-change dl {
     display: grid;
     gap: 0.2rem 0.75rem;
