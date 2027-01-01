@@ -2,7 +2,7 @@
 {% if show_previous %}{% translate "Show previous" as label %}{% include "partials/list_more.html" with id="list-previous" number=page_obj.previous_page_number icon="fa-arrow-up" %}{% endif %}
 {% for group in changes %}
     {% if group.is_first_older and explain_older %}<p class="change-note small text-secondary mb-0"><i class="fas fa-circle-info me-2"></i>{% translate "Before this, Landolfio did not keep track of who changed what. You only see what was added, on the day it happened." %}</p>{% endif %}
-    <article class="change-row" data-page="{{ page_obj.number }}">
+    <article class="change-row" id="{{ group.id }}" data-page="{{ page_obj.number }}">
         {% if group.asset %}{% include "partials/photo.html" with asset=group.asset photo_class="thumb flex-shrink-0" %}{% else %}<span class="photo-placeholder thumb flex-shrink-0"><i class="fas {{ group.icon }}"></i></span>{% endif %}
         <div class="ticket-main">
             <div class="change-heading">

@@ -3,6 +3,8 @@ from datetime import date, timedelta
 from auditlog.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from accounting.models import Contact
@@ -152,6 +154,7 @@ class ChangeListTest(FrontendTestCase):
         self.addCleanup(setattr, ChangeListView, "paginate_by", size)
         count = self.get().context["page_obj"].paginator.num_pages
         lines = []
+        ids = []
         notes = 0
         for page in range(1, count + 1):
             response = self.client.get(
@@ -164,10 +167,24 @@ class ChangeListTest(FrontendTestCase):
             notes += response.content.count(b"change-note")
             for group in response.context["changes"]:
                 lines += group["lines"]
+                ids.append(group["id"])
+                self.assertContains(response, f'id="{group["id"]}"', count=1)
+        self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(notes, 1)
         self.assertEqual(
             lines, [line for group in everything for line in group["lines"]]
         )
+
+    def test_more_assets_take_no_more_queries(self):
+        self.change(listing_price="1")
+        with CaptureQueriesContext(connection) as few:
+            self.get(action="changed")
+        for number in range(5):
+            asset = self.create_asset(f"B{number}")
+            self.change(asset, listing_price="2")
+        with CaptureQueriesContext(connection) as many:
+            self.assertEqual(len(self.get_titles(action="changed")), 6)
+        self.assertEqual(len(few), len(many))
 
     def test_only_with_permission(self):
         user = get_user_model().objects.create_user("emma", password="password")
