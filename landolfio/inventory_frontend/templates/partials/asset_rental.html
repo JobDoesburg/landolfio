@@ -1,12 +1,14 @@
 {% load i18n l10n %}
 <section class="panel" id="asset-rental" {% if not requirements %}hx-get="{% url 'inventory_frontend:asset_rental' asset.pk %}" hx-trigger="load" hx-swap="outerHTML"{% endif %}>
-    <h2 class="panel-title"><i class="fas fa-clipboard-check fa-fw text-secondary me-2"></i>{% translate "Renting" %}</h2>
+    <h2 class="panel-title">{% translate "Renting" %}</h2>
     {% if requirements %}
-        <p class="mb-3">
-            {% if is_ready %}<i class="fas fa-circle-check text-success me-2"></i>{% else %}<i class="fas fa-triangle-exclamation text-warning me-2"></i>{% endif %}
+        <div class="d-flex gap-2 mb-3">
+            {% if is_ready %}<i class="fas fa-circle-check text-success mt-1"></i>{% else %}<i class="fas fa-triangle-exclamation text-warning mt-1"></i>{% endif %}
+            <div>
             {% if rental.contact %}{% if rental.returned_on %}{% translate "Back from" %} {% endif %}<a href="{% url 'inventory_frontend:list' %}?holder={{ rental.contact.pk|unlocalize }}">{{ rental.contact }}</a>{% if rental.is_rented and rental.since %} {% blocktranslate with date=rental.since|date:"d-m-Y" %}since {{ date }}{% endblocktranslate %}{% endif %}<br>{% endif %}
             {% if is_ready %}{% translate "Everything is arranged." %}{% else %}{% translate "Not everything is arranged yet." %}{% endif %}
-        </p>
+            </div>
+        </div>
         {% include "partials/requirement_list.html" %}
     {% else %}
         <p class="text-secondary mb-0"><i class="fas fa-spinner fa-spin me-2"></i>{% translate "Looking this up on Moneybird..." %}</p>

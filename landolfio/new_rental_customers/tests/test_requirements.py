@@ -140,7 +140,7 @@ class RequirementsTest(FrontendTestCase):
         state, text = self.check(2)
         self.assertEqual(state, "done")
         self.assertEqual(
-            text, "€ 100,00, gefactureerd op 20-02-2026 (F2), nog niet betaald"
+            text, "€100,00, gefactureerd op 20-02-2026 (F2), nog niet betaald"
         )
 
     def test_deposit_of_earlier_rental(self):
@@ -149,7 +149,7 @@ class RequirementsTest(FrontendTestCase):
             self.add_invoice(pk, ("3", "Huur", "20.0"))
         state, text = self.check(2)
         self.assertEqual(state, "done")
-        self.assertEqual(text, "Er was al € 100,00, van 01-01-2020 (F1), betaald")
+        self.assertEqual(text, "Er was al €100,00, van 01-01-2020 (F1), betaald")
         self.add_invoice(102, BORG_BACK, day="2021-01-01")
         self.assertEqual(self.check(2)[0], "missing")
 
