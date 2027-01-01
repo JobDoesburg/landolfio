@@ -30,6 +30,17 @@ TIMEOUT = 50
 BUSY_PERIOD = timedelta(seconds=90)
 BETAS = ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"]
 
+NEW_CONVERSATION = {
+    "name": "start_new_conversation",
+    "description": "Move the last question of the user to a new conversation, where it "
+    "is answered without what was said before. Use this by itself, before anything else.",
+    "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    },
+}
+
 INSTRUCTIONS = """You are the assistant inside Landolfio, for the people who work at \
 VOF Doesburg.
 
@@ -41,6 +52,13 @@ names of tools or fields. Look things up instead of guessing, and say what you c
 find out.
 - Link to what you mention, such as [C12](url), with the URL that the tools give.
 - "This" is usually about the page that the user is looking at, which is in <context>.
+- When the last question is about another subject than the conversation, and can be \
+understood without it, use start_new_conversation first, without saying so. Do not do \
+that when the question refers to something that was said or done before, or when \
+something that you discussed is not finished yet. Another page is not by itself another \
+subject.
+- After a change, the page that the user looks at refreshes by itself. Things can also \
+change in between: <context> has the state of the page at the time of each question.
 - When the user asks for a change, propose it with the right tool right away. The user \
 sees the change and approves or declines it before anything happens, so do not ask for \
 permission in words first. Propose changes that belong together at the same time.
@@ -100,7 +118,7 @@ def get_tools(read_only=False):
         for name, tool in sorted(TOOLS.items())
         if not read_only or is_read_only(name) and tool.permission != BOOKKEEPING
     ]
-    return tools if read_only else [*tools, OPEN_PAGE]
+    return tools if read_only else [*tools, OPEN_PAGE, NEW_CONVERSATION]
 
 
 def ask_claude(messages, instructions, tools):
@@ -199,6 +217,18 @@ def get_state(conversation):
     return "busy" if states else "idle"
 
 
+def has_changed(conversation):
+    """Whether something in Landolfio or Moneybird was changed in the last step."""
+    last = get_last_message(conversation)
+    if last is None or last.role != Message.Role.USER or last.text:
+        return False
+    message = conversation.messages.filter(pk__lt=last.pk).last()
+    return any(
+        call.name in TOOLS and not is_read_only(call.name)
+        for call in message.calls.filter(state=ToolCall.State.DONE)
+    )
+
+
 def make_results(message):
     """The results of all tools that Claude asked for in a message."""
     return [
@@ -252,8 +282,40 @@ def add_question(conversation, text, page):
         conversation.save()
 
 
+def can_start_over(message):
+    """Only for a later question, and not again when the user came back with it."""
+    asked = message.conversation.messages.filter(role=Message.Role.USER).exclude(
+        text=""
+    )
+    return (
+        asked.count() > 1
+        and not ToolCall.objects.filter(
+            message__conversation=message.conversation,
+            message__pk__gt=asked.last().pk,
+            name=NEW_CONVERSATION["name"],
+        ).exists()
+    )
+
+
+def start_over(conversation, call, page):
+    """Ask the last question again in a new conversation."""
+    asked = conversation.messages.filter(role=Message.Role.USER).exclude(text="").last()
+    with transaction.atomic():
+        new = Conversation.objects.create(user=conversation.user, previous=conversation)
+        add_question(new, asked.text, page)
+        set_result(
+            call,
+            ToolCall.State.DONE,
+            "The user came back to this conversation. Answer the question here, and "
+            "check what was already changed in the meantime.",
+        )
+    return new
+
+
 def add_calls(message, user):
     """Keep what Claude wants to do, and let changes wait for approval."""
+    names = {block.get("name") for block in message.content}
+    starts_over = NEW_CONVERSATION["name"] in names and can_start_over(message)
     for block in message.content:
         if block["type"] != "tool_use":
             continue
@@ -264,7 +326,12 @@ def add_calls(message, user):
             arguments=block["input"],
             state=ToolCall.State.READY,
         )
-        if call.name in TOOLS and not is_read_only(call.name):
+        is_new = call.name == NEW_CONVERSATION["name"]
+        if is_new != starts_over:
+            call.state = ToolCall.State.FAILED
+            text = "Answer the question here." if is_new else "This was not done."
+            call.result = [{"type": "text", "text": text}]
+        elif call.name in TOOLS and not is_read_only(call.name):
             call.state = ToolCall.State.WAITING
             try:
                 call.preview = make_preview(call.name, call.arguments, user)
@@ -319,20 +386,29 @@ def use_tools(message, user):
         call.save(update_fields=["state", "result"])
 
 
-def do_step(conversation):
-    """Do the next thing, unless another request is already doing that."""
+def do_step(conversation, page=""):
+    """
+    Do the next thing, unless another request is already doing that.
+
+    Gives the conversation that goes on, which is a new one for another subject.
+    """
+    current = conversation
     now = timezone.now()
     free = Conversation.objects.filter(
         Q(busy_until=None) | Q(busy_until__lt=now), pk=conversation.pk
     )
     if not free.update(busy_until=now + BUSY_PERIOD):
-        return False
+        return None
     try:
         conversation.refresh_from_db()
         if get_state(conversation) == "busy":
             message = get_last_message(conversation)
             if message.role == Message.Role.USER:
                 answer(conversation)
+            elif call := message.calls.filter(
+                name=NEW_CONVERSATION["name"], state=ToolCall.State.READY
+            ).first():
+                current = start_over(conversation, call, page)
             else:
                 use_tools(message, conversation.user)
                 conversation.messages.create(
@@ -346,7 +422,7 @@ def do_step(conversation):
     finally:
         conversation.busy_until = None
         conversation.save()
-    return True
+    return current
 
 
 def decide(calls, is_approved):

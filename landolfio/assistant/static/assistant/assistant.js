@@ -9,10 +9,12 @@
     const wide = window.matchMedia('(min-width: 992px)');
     const OPEN = 'assistant-open';
     const FULL = 'assistant-full';
+    const DRAFT = 'assistant-draft';
     let isFull = false;
-    let question = null;
+    let question = JSON.parse(sessionStorage.getItem(DRAFT));
     let position = null;
     let hasUnsavedInput = false;
+    let isOutdated = false;
 
     const currentPage = () => location.pathname + location.search;
 
@@ -81,6 +83,7 @@
         sessionStorage.removeItem(OPEN);
         setFull(false);
         button.focus();
+        if (isOutdated && !isBusy() && !isInUse()) refresh();
     }
 
     function ask(text) {
@@ -90,9 +93,39 @@
         form.requestSubmit();
     }
 
+    const isBusy = () => Boolean(conversation.querySelector('.assistant-busy'));
+
+    const isInUse = () => hasUnsavedInput
+        || Boolean(document.querySelector('main .is-invalid, .modal.show, .offcanvas-lg.show, .fancybox__container'))
+        || window.photoUploads?.isSafe() === false;
+
+    function refresh() {
+        const text = conversation.querySelector('textarea');
+        if (text) {
+            sessionStorage.setItem(DRAFT, JSON.stringify({
+                value: text.value, focused: panel.contains(document.activeElement),
+            }));
+        }
+        location.reload();
+    }
+
+    function showChanges() {
+        if (!isInUse()) {
+            refresh();
+            return;
+        }
+        const refreshButton = window.landolfio.element('button', 'btn btn-light', panel.dataset.textRefresh);
+        refreshButton.type = 'button';
+        refreshButton.addEventListener('click', refresh);
+        const messages = getMessages();
+        messages.append(refreshButton);
+        messages.scrollTop = messages.scrollHeight;
+    }
+
     function showPage(url) {
         if (url === currentPage()) {
             setFull(false);
+            if (isOutdated) showChanges();
             return;
         }
         if (!hasUnsavedInput && wide.matches) {
@@ -157,7 +190,7 @@
     });
 
     panel.addEventListener('htmx:configRequest', event => {
-        if (event.target.matches('[data-assistant-form]')) event.detail.parameters.page = currentPage();
+        event.detail.parameters.page = currentPage();
     });
 
     panel.addEventListener('htmx:beforeSwap', () => {
@@ -179,7 +212,9 @@
         }
         const messages = getMessages();
         messages.scrollTop = position ?? messages.scrollHeight;
+        if ('pageChanged' in messages.dataset) isOutdated = true;
         if (messages.dataset.pageToOpen) showPage(messages.dataset.pageToOpen);
+        else if (isOutdated && !isBusy()) showChanges();
     });
 
     ['htmx:responseError', 'htmx:sendError'].forEach(name => {
@@ -187,6 +222,8 @@
             failed.hidden = false;
         });
     });
+
+    sessionStorage.removeItem(DRAFT);
 
     document.addEventListener('DOMContentLoaded', () => {
         if (!sessionStorage.getItem(OPEN)) return;
