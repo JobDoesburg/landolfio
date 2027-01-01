@@ -5,7 +5,7 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from accounting.models import Contact, Subscription
+from accounting.models import Contact, Invoice, Subscription
 from assistant.checks import get_open_problems, update_problems
 from assistant.claude import AssistantError
 from assistant.models import Problem
@@ -51,6 +51,42 @@ class CheckTestCase(FrontendTestCase):
     def find(self):
         update_problems()
         return [(p.kind, p.details["assets"]) for p in get_open_problems()]
+
+
+class DepositTest(CheckTestCase):
+    def add_invoice(self, contact, deposit, unpaid=0, days_ago=100):
+        Invoice.objects.create(
+            moneybird_id=Invoice.objects.count() + 1,
+            version=1,
+            contact_moneybird_id=contact.moneybird_id,
+            date=timezone.localdate() - timedelta(days=days_ago),
+            deposit=deposit,
+            unpaid=unpaid,
+        )
+
+    def test_deposit_is_not_returned(self):
+        self.add_invoice(self.clara, 100)
+        self.add_invoice(self.clara, 0, unpaid=12.5)
+        self.add_invoice(self.robert, 100)
+        self.add_invoice(self.robert, -100)
+        self.assertEqual(self.find(), [("unreturned_deposit", [])])
+        problem = Problem.objects.get()
+        self.assertEqual(problem.details["contact"], self.clara.pk)
+        self.assertIn("100", problem.description)
+        self.assertIn("12", problem.description)
+        self.add_invoice(self.clara, -100)
+        self.assertEqual(self.find(), [])
+
+    def test_renters_and_new_customers_are_left_out(self):
+        self.rent_out(self.create_asset("V1"), self.clara)
+        subscription = self.subscribe("V1")
+        self.add_invoice(self.clara, 100)
+        self.add_invoice(self.robert, 100, days_ago=3)
+        self.assertEqual(self.find(), [])
+        subscription.end_date = timezone.localdate() - timedelta(days=1)
+        subscription.save()
+        kinds = [kind for kind, _assets in self.find()]
+        self.assertEqual(kinds, ["without_subscription"])
 
 
 class CheckTest(CheckTestCase):

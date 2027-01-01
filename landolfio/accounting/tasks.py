@@ -4,6 +4,7 @@ from itertools import batched
 from django.tasks import task
 from django_scheduled_tasks import cron_task
 
+from accounting.invoices import update_invoices
 from accounting.models.contact import Contact, ContactResourceType
 from moneybird.administration import Administration, get_moneybird_administration
 
@@ -69,3 +70,15 @@ def sync_contacts(**kwargs):
     else:
         delete_gone_contacts(administration, existing)
     logger.info(f"{count} contacts are the same as on Moneybird")
+
+
+@cron_task(cron_schedule="45 3 * * *")
+@task
+def sync_invoices(**kwargs):
+    """Make our copy of the deposits on invoices the same as on Moneybird."""
+    try:
+        count = update_invoices(get_moneybird_administration())
+    except (Administration.Error, ValueError) as e:
+        logger.error(f"Failed to fetch invoices: {e}")
+        return
+    logger.info(f"{count} invoices changed")

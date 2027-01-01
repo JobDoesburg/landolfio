@@ -547,3 +547,15 @@ msgstr "Het geheugen is gewijzigd."
 
 msgid "What the assistant learned, such as what a word means or how you work. It uses this in every conversation, with everybody. Correct what is wrong."
 msgstr "Wat de assistent heeft geleerd, zoals wat een woord betekent of hoe jullie werken. Hij gebruikt dit in elk gesprek, bij iedereen. Verbeter wat niet klopt."
+
+msgid "%(contact)s has no running subscription, but we still have a deposit of € %(deposit)s, paid on %(date)s."
+msgstr "%(contact)s heeft geen lopend abonnement, maar wij hebben nog € %(deposit)s borg, betaald op %(date)s."
+
+msgid "The customer still has to pay € %(unpaid)s of invoices."
+msgstr "De klant moet nog € %(unpaid)s aan facturen betalen."
+
+msgid "Deposit not returned"
+msgstr "Borg niet teruggegeven"
+
+msgid "Check that everything is back. Then return the deposit with a credit invoice on Moneybird, minus damage and unpaid invoices."
+msgstr "Controleer of alles terug is. Betaal de borg dan terug met een creditfactuur in Moneybird, min schade en openstaande facturen."

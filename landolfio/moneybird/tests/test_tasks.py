@@ -43,6 +43,7 @@ class ScheduleTest(SimpleTestCase):
             [
                 "assistant.tasks.check_for_problems",
                 "accounting.tasks.sync_contacts",
+                "accounting.tasks.sync_invoices",
                 "inventory.tasks.link_subscriptions_to_assets",
                 "inventory.tasks.sync_subscriptions",
                 "inventory.tasks.sync_unlinked_moneybird_assets",
