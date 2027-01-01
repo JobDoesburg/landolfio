@@ -1,5 +1,5 @@
 {% load i18n l10n assistant_tags %}
-<div class="assistant-messages" data-assistant-messages aria-live="polite"{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
+<div class="assistant-messages" data-assistant-messages aria-live="polite"{% if is_changed %} data-page-changed{% endif %}{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
     {% if not conversation %}
         <p class="text-secondary">{% translate "Ask something about Landolfio or Moneybird, or say what has to be done. Nothing changes before you approve it." %}</p>
         <div class="d-grid gap-2">
@@ -9,6 +9,13 @@
             <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_1 }}</button>
             <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_2 }}</button>
             <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_3 }}</button>
+        </div>
+    {% endif %}
+    {% if conversation.previous_id %}
+        <div class="assistant-call">
+            <i class="fas fa-plus fa-fw" aria-hidden="true"></i>
+            {% translate "New conversation, because this is about something else." %}
+            {% if can_go_back %}<button type="button" class="btn btn-sm btn-light ms-1" hx-post="{% url 'assistant:previous' conversation.pk %}" hx-target="#assistant-conversation">{% translate "Back to the previous one" %}</button>{% endif %}
         </div>
     {% endif %}
     {% for message in entries %}

@@ -7,6 +7,7 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from markdown import markdown
 
+from assistant.claude import NEW_CONVERSATION
 from assistant.navigation import OPEN_PAGE
 from mcp_server.tools import TOOLS
 
@@ -43,6 +44,8 @@ def as_answer(text):
 def tool_title(name):
     if name == OPEN_PAGE["name"]:
         return _("Open page")
+    if name == NEW_CONVERSATION["name"]:
+        return _("New conversation")
     return _(TOOLS[name].definition["title"]) if name in TOOLS else name
 
 

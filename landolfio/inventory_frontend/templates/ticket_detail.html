@@ -4,7 +4,7 @@
 {% block title %}{% if ticket.contact %}{{ ticket.contact }}{% else %}{% translate "Ticket" %} {{ ticket.pk }}{% endif %} · {% endblock %}
 
 {% block content %}
-    <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-arrow-left me-2"></i>{% translate "Tickets" %}</a>
+    <a class="btn btn-light mb-3" href="{{ tickets_url }}"><i class="fas fa-arrow-left me-2"></i>{% translate "Tickets" %}</a>
     <div class="panel mb-3">
         <div class="d-flex flex-wrap align-items-start gap-3">
             <div class="me-auto">

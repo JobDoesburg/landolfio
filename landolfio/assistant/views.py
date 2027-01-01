@@ -21,6 +21,7 @@ from assistant.claude import (
     do_step,
     get_last_message,
     get_state,
+    has_changed,
 )
 from assistant.context_processors import PERMISSION
 from assistant.models import Conversation, Note, Problem, ToolCall
@@ -66,6 +67,10 @@ class AssistantMixin(PermissionRequiredMixin):
                 "entries": conversation.messages.prefetch_related("calls"),
                 "state": state,
                 "delay": delay,
+                "is_changed": has_changed(conversation),
+                "can_go_back": conversation.previous_id
+                and conversation.messages.filter(role="user").exclude(text="").count()
+                == 1,
             }
             if state == "waiting":
                 context["waiting_count"] = (
@@ -90,6 +95,15 @@ class NewConversationView(AssistantMixin, View):
         return self.show(None)
 
 
+class PreviousConversationView(AssistantMixin, View):
+    def post(self, request, pk):
+        conversation = self.get_conversation(pk)
+        if conversation.previous:
+            conversation = conversation.previous
+            request.session[SESSION_KEY] = conversation.pk
+        return self.show(conversation)
+
+
 class AskView(AssistantMixin, View):
     def post(self, request):
         pk = request.session.get(SESSION_KEY)
@@ -111,8 +125,11 @@ class AskView(AssistantMixin, View):
 class StepView(AssistantMixin, View):
     def post(self, request, pk):
         conversation = self.get_conversation(pk)
-        is_done = do_step(conversation)
-        return self.show(conversation, is_new=is_done, delay=0 if is_done else 2)
+        current = do_step(conversation, request.POST.get("page", ""))
+        if current is None:
+            return self.show(conversation, delay=2)
+        request.session[SESSION_KEY] = current.pk
+        return self.show(current, is_new=True)
 
 
 class RetryView(AssistantMixin, View):

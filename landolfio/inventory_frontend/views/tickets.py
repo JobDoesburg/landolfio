@@ -3,9 +3,11 @@ import json
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.db import transaction
-from django.db.models import Count, F, Q
+from django.db.models import Case, Count, F, Q, Value, When
+from django.db.models.functions import Coalesce, Concat, Lower, NullIf
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.utils.translation import gettext as _
@@ -31,7 +33,7 @@ from new_rental_customers.forms import NewRentalCustomerForm
 from new_rental_customers.models import NewRentalCustomer
 from new_rental_customers.requirements import DONE, get_requirements
 from new_rental_customers.services import get_initial_rental
-from tickets.models import Ticket
+from tickets.models import Ticket, TicketType
 
 MONEYBIRD_ERRORS = (Administration.Error, MoneybirdNotConfiguredError)
 
@@ -67,6 +69,31 @@ ORDER = {
     "closed": [F("date_closed").desc(nulls_last=True)],
 }
 
+CONTACT_NAME = Case(
+    When(
+        contact__isnull=False,
+        then=Lower(
+            Coalesce(
+                NullIf("contact__company_name", Value("")),
+                Concat("contact__first_name", Value(" "), "contact__last_name"),
+            )
+        ),
+    )
+)
+
+SORT_OPTIONS = {
+    "created": (gettext_lazy("Oldest first"), ["date_created"]),
+    "-created": (gettext_lazy("Newest first"), ["-date_created"]),
+    "updated": (gettext_lazy("Longest not changed"), ["date_updated"]),
+    "-updated": (gettext_lazy("Last changed first"), ["-date_updated"]),
+    "name": (
+        gettext_lazy("Name (A-Z)"),
+        [CONTACT_NAME.asc(nulls_last=True), "-date_created"],
+    ),
+}
+
+LIST_QUERY_KEY = "ticket_list_query"
+
 
 def get_states():
     """The filters for open, postponed and closed tickets."""
@@ -75,20 +102,40 @@ def get_states():
         "open": {
             "label": _("Open tickets"),
             "icon": "fa-inbox",
+            "sort_label": _("Overdue first, then newest"),
             "filter": Q(closed=False)
             & (Q(date_due__isnull=True) | Q(date_due__lte=today)),
         },
         "postponed": {
             "label": _("Postponed"),
             "icon": "fa-clock",
+            "sort_label": _("First to return"),
             "filter": Q(closed=False, date_due__gt=today),
         },
         "closed": {
             "label": _("Closed tickets"),
             "icon": "fa-circle-check",
+            "sort_label": _("Last closed first"),
             "filter": Q(closed=True),
         },
     }
+
+
+def get_types():
+    """The ids of the ticket types by name, as the same name can exist more than once."""
+    types = {}
+    for pk, name in TicketType.objects.order_by("pk").values_list("pk", "name"):
+        label = name.strip()
+        item = types.setdefault(label.casefold(), {"label": label, "ids": set()})
+        item["ids"].add(pk)
+    return dict(sorted(types.items()))
+
+
+def get_list_url(request):
+    """The list of tickets with the filters and order that the user last chose."""
+    url = reverse("inventory_frontend:tickets")
+    query = request.session.get(LIST_QUERY_KEY)
+    return f"{url}?{query}" if query else url
 
 
 def get_open_tickets():
@@ -159,6 +206,9 @@ class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
         self.kind = params.get("kind") if params.get("kind") in KINDS else ""
         self.query = params.get("q", "").strip()
         self.mine = "mine" in params
+        self.types = get_types()
+        self.type = params.get("type") if params.get("type") in self.types else ""
+        self.sort = params.get("sort") if params.get("sort") in SORT_OPTIONS else ""
 
         tickets = search_tickets(Ticket.objects.all(), self.query)
         if self.mine:
@@ -168,12 +218,16 @@ class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
         self.in_state = tickets
         if self.kind:
             tickets = tickets.filter(KINDS[self.kind]["filter"])
+        self.in_kind = tickets
+        if self.type:
+            tickets = tickets.filter(ticket_type__in=self.types[self.type]["ids"])
+        order = SORT_OPTIONS[self.sort][1] if self.sort else ORDER[self.state]
 
         return (
             tickets.select_subclasses()
             .select_related("ticket_type", "contact", "assigned_to")
             .prefetch_related("assets")
-            .order_by(*ORDER[self.state], "-pk")
+            .order_by(*order, "pk" if self.sort == "created" else "-pk")
         )
 
     def get_context_data(self, **kwargs):
@@ -181,12 +235,16 @@ class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
         for ticket in context["tickets"]:
             ticket.kind = KINDS[get_kind(ticket)]
         context["today"] = timezone.localdate()
+        context["show_updated"] = self.sort in ("updated", "-updated")
         if self.list_part:
             return context
+        self.request.session[LIST_QUERY_KEY] = context["list_query"]
 
         states = self.found
         if self.kind:
             states = states.filter(KINDS[self.kind]["filter"])
+        if self.type:
+            states = states.filter(ticket_type__in=self.types[self.type]["ids"])
         state_counts = states.aggregate(
             **{
                 name: Count("pk", filter=state["filter"], distinct=True)
@@ -207,11 +265,34 @@ class TicketListView(EndlessListMixin, StaffViewMixin, ListView):
             {**kind, "name": name, "count": kind_counts[name]}
             for name, kind in KINDS.items()
         ]
+        context["types"] = self.get_type_options()
+        context["sort_options"] = [("", self.states[self.state]["sort_label"])] + [
+            (name, label) for name, (label, _order) in SORT_OPTIONS.items()
+        ]
         context["state"] = self.state
         context["kind"] = self.kind
         context["query"] = self.query
         context["mine"] = self.mine
+        context["type"] = self.type
+        context["sort"] = self.sort
         return context
+
+    def get_type_options(self):
+        """The types of the tickets in the list, with how many there are."""
+        counts = dict(
+            self.in_kind.order_by()
+            .values_list("ticket_type")
+            .annotate(count=Count("pk", distinct=True))
+        )
+        options = [
+            {
+                "name": name,
+                "label": item["label"],
+                "count": sum(counts.get(pk, 0) for pk in item["ids"]),
+            }
+            for name, item in self.types.items()
+        ]
+        return [item for item in options if item["count"] or item["name"] == self.type]
 
 
 class TicketDetailView(StaffViewMixin, DetailView):
@@ -235,6 +316,7 @@ class TicketDetailView(StaffViewMixin, DetailView):
         for asset in assets:
             asset._status_types_by_slug = status_types
         context["kind"] = KINDS[kind]
+        context["tickets_url"] = get_list_url(self.request)
         context["is_customer"] = kind in ("customer", "renter")
         context["is_renter"] = kind == "renter"
         context["assets"] = assets
@@ -268,7 +350,7 @@ class TicketDetailView(StaffViewMixin, DetailView):
             if action == "close" and not ticket.closed:
                 ticket.close()
                 messages.success(request, _("The ticket is closed."))
-                return redirect("inventory_frontend:tickets")
+                return redirect(get_list_url(request))
             if action == "reopen" and ticket.closed:
                 ticket.reopen()
                 messages.success(request, _("The ticket is open again."))

@@ -16,8 +16,8 @@
                 {% for item in states %}<a class="{% if item.name == state %}active{% endif %}" {% if item.name == state %}aria-current="page"{% endif %} href="{% querystring state=item.name page=None %}"><i class="fas {{ item.icon }}"></i><span>{{ item.label }} <span class="filter-count">{{ item.count }}</span></span></a>{% endfor %}
             </nav>
             <div class="d-flex flex-wrap gap-2 mt-3">
-                <a class="chip {% if kind %}chip-plain{% endif %}" href="{% querystring kind=None page=None %}"><i class="fas fa-list"></i>{% translate "Everything" %}</a>
-                {% for item in kinds %}{% if item.count or item.name == kind %}<a class="chip {% if item.name != kind %}chip-plain{% endif %}" href="{% querystring kind=item.name page=None %}"><i class="fas {{ item.icon }}"></i>{{ item.label }} <span class="filter-count">{{ item.count }}</span></a>{% endif %}{% endfor %}
+                <a class="chip {% if kind %}chip-plain{% endif %}" href="{% querystring kind=None type=None page=None %}"><i class="fas fa-list"></i>{% translate "Everything" %}</a>
+                {% for item in kinds %}{% if item.count or item.name == kind %}<a class="chip {% if item.name != kind %}chip-plain{% endif %}" href="{% querystring kind=item.name type=None page=None %}"><i class="fas {{ item.icon }}"></i>{{ item.label }} <span class="filter-count">{{ item.count }}</span></a>{% endif %}{% endfor %}
                 {% if mine %}<a class="chip" href="{% querystring mine=None page=None %}"><i class="fas fa-user-check"></i>{% translate "Only for me" %}<i class="fas fa-times small"></i></a>{% else %}<a class="chip chip-plain" href="{% querystring mine=1 page=None %}"><i class="fas fa-user-check"></i>{% translate "Only for me" %}</a>{% endif %}
             </div>
             <form method="get" class="mt-3">
@@ -27,6 +27,21 @@
                 <div class="input-group">
                     <input type="search" class="form-control" name="q" value="{{ query }}" autocomplete="off" placeholder="{% translate 'Name or instrument' %}" aria-label="{% translate 'Search by name, instrument or text' %}">
                     <button type="submit" class="btn btn-light"><i class="fas fa-search me-2"></i>{% translate "Search" %}</button>
+                </div>
+                <div class="row g-2 mt-1">
+                    {% if types|length > 1 or type %}<div class="col-6">
+                        <label class="form-label small mb-1" for="ticket-type">{% translate "Ticket type" %}</label>
+                        <select class="form-select" id="ticket-type" name="type" data-submit-on-change>
+                            <option value="">{% translate "All types" %}</option>
+                            {% for item in types %}<option value="{{ item.name }}" {% if item.name == type %}selected{% endif %}>{{ item.label }} ({{ item.count }})</option>{% endfor %}
+                        </select>
+                    </div>{% endif %}
+                    <div class="col-6">
+                        <label class="form-label small mb-1" for="ticket-sort">{% translate "Sort" %}</label>
+                        <select class="form-select" id="ticket-sort" name="sort" data-submit-on-change>
+                            {% for name, label in sort_options %}<option value="{{ name }}" {% if name == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                        </select>
+                    </div>
                 </div>
             </form>
         </section>

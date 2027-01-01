@@ -222,6 +222,7 @@
     window.photoUploads = {
         add: (blob, name, element) => queue.add(blob, name, element.dataset.uploadAsset, element.dataset.uploadUrl),
         hold: queue.hold,
+        isSafe: queue.isSafe,
         showTiles: showTiles,
         isBusyWith: asset => queue.uploads.some(upload => upload.asset === asset && upload.state !== 'saved'),
         onChange: listener => listeners.push(listener),
