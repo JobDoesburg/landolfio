@@ -4,7 +4,7 @@
     <div class="dropdown-divider"></div>
 {% endif %}
 <h2 class="dropdown-header">{% blocktranslate with name=user.get_username %}Logged in as {{ name }}{% endblocktranslate %}</h2>
-<a class="dropdown-item" href="{% url 'password_change' %}"><i class="fas fa-key fa-fw me-2"></i>{% translate "Change password" %}</a>
+{% if user.has_usable_password %}<a class="dropdown-item" href="{% url 'password_change' %}"><i class="fas fa-key fa-fw me-2"></i>{% translate "Change password" %}</a>{% endif %}
 <a class="dropdown-item" href="{% url 'passkeys' %}"><i class="fas fa-fingerprint fa-fw me-2"></i>{% translate "Passkeys" %}</a>
 <a class="dropdown-item" href="{% url 'oauth2_provider:authorized-token-list' %}"><i class="fas fa-plug fa-fw me-2"></i>{% translate "Connected apps" %}</a>
 <form action="{% url 'logout' %}" method="post">

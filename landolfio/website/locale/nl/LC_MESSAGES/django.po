@@ -218,8 +218,8 @@ msgid "This device already has a passkey for your account."
 msgstr "Op dit apparaat staat al een passkey voor je account."
 
 #: website/templates/registration/partials/passkey_errors.html:4
-msgid "This passkey is not known here anymore. Log in with your password."
-msgstr "Deze passkey is hier niet meer bekend. Log in met je wachtwoord."
+msgid "This passkey is not known here anymore. Use another passkey or your password."
+msgstr "Deze passkey is hier niet meer bekend. Gebruik een andere passkey of je wachtwoord."
 
 #: website/templates/registration/partials/passkey_errors.html:6
 msgid "Something went wrong. Please try again, or use your password."
@@ -267,7 +267,19 @@ msgstr "Nog een toevoegen"
 msgid "Add a passkey"
 msgstr "Passkey toevoegen"
 
-#: website/templates/registration/passkeys.html:38
+#: website/templates/registration/passkeys.html:30
+msgid "You cannot remove your only passkey, because you do not have a password to log in with."
+msgstr "Je kunt je enige passkey niet verwijderen, want je hebt geen wachtwoord om mee in te loggen."
+
+#: website/templates/registration/passkeys.html:49
+msgid "Do you want to add a passkey? Then log out first, and log in again with the passkey you already have."
+msgstr "Wil je een passkey toevoegen? Log dan eerst uit, en log weer in met de passkey die je al hebt."
+
+#: website/templates/registration/password_reset_done.html:11
+msgid "Do you log in with a passkey only? Then you will not receive an email. Ask the administrator to let you in again."
+msgstr "Log je alleen met een passkey in? Dan krijg je geen e-mail. Vraag de beheerder om je weer toegang te geven."
+
+#: website/templates/registration/passkeys.html:51
 msgid "This browser does not support passkeys. Update your browser, or use another device."
 msgstr "Deze browser ondersteunt geen passkeys. Werk je browser bij, of gebruik een ander apparaat."
 
