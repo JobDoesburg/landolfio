@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
@@ -46,3 +47,14 @@ class TicketAdminChangelistQueryTest(TestCase):
         baseline = self._count_queries()
         self._create_tickets("b", 5)
         self.assertEqual(self._count_queries(), baseline)
+
+
+class TicketAdminAssigneeTest(TestCase):
+    def test_staff_can_choose_assignee_without_permission_to_view_users(self):
+        user = get_user_model().objects.create_user(username="staff", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="add_ticket"))
+        self.client.force_login(user)
+        response = self.client.get(reverse("admin:tickets_ticket_add"))
+        self.assertContains(
+            response, f'<option value="{user.pk}">staff</option>', html=True
+        )
