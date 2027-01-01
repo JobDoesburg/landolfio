@@ -3,6 +3,7 @@ import logging
 from django.contrib import messages
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
+from django.utils.translation import get_language
 from django.utils.translation import gettext_lazy as _
 from django.views.generic import CreateView, TemplateView
 
@@ -54,6 +55,7 @@ class NewCustomerRegistrationView(CreateView):
         self.contact_details = contact_form.cleaned_data
         key = get_registration_key(form, contact_form)
         form.instance.registration_key = key
+        form.instance.language = get_language()
         try:
             with transaction.atomic():
                 contact = contact_form.save()

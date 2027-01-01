@@ -24,6 +24,13 @@ class NewCustomer(Ticket):
         verbose_name=_("changed contact details"),
         help_text=_("Filled in by a customer that was already known."),
     )
+    language = models.CharField(
+        max_length=10,
+        choices=settings.LANGUAGES,
+        blank=True,
+        verbose_name=_("language"),
+        help_text=_("In which the customer filled in the form."),
+    )
     registration_key = models.CharField(
         max_length=64,
         null=True,

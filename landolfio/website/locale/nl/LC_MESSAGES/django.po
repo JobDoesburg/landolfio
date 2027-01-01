@@ -307,6 +307,9 @@ msgstr "- Kies een optie -"
 msgid "Filter by %(field_name)s"
 msgstr "Filteren op %(field_name)s"
 
+msgid "German"
+msgstr "Duits"
+
 #~ msgid "⚖️ journal document lines"
 #~ msgstr "⚖️ boekregels"
 
