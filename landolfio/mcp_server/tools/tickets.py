@@ -135,8 +135,9 @@ def describe_ticket(pk):
         },
         "state": {
             "type": "string",
-            "enum": list(ORDER),
-            "description": "Open if it is not given, which leaves out postponed tickets",
+            "enum": [*ORDER, "all"],
+            "description": "Open if it is not given, which leaves out postponed and "
+            "closed tickets. Use all for the history of a customer or an asset",
         },
         "kind": {"type": "string", "enum": list(KINDS)},
         "assigned_to_me": {"type": "boolean"},
@@ -153,7 +154,8 @@ def search_tickets(
     registered themselves; the other tickets are things to do, such as repairs.
     """
     tickets = find_tickets(Ticket.objects.all(), query)
-    tickets = tickets.filter(get_states()[state]["filter"])
+    if state != "all":
+        tickets = tickets.filter(get_states()[state]["filter"])
     if kind:
         tickets = tickets.filter(KINDS[kind]["filter"])
     if assigned_to_me:
@@ -163,9 +165,14 @@ def search_tickets(
         tickets.select_subclasses()
         .select_related("ticket_type", "contact", "assigned_to")
         .prefetch_related("assets")
-        .order_by(*ORDER[state], "-pk")
+        .order_by(*ORDER.get(state, ["closed", "-date_created"]), "-pk")
     )
-    params = {"q": query, "state": state, "kind": kind, "mine": assigned_to_me}
+    params = {
+        "q": query,
+        "state": "" if state == "all" else state,
+        "kind": kind,
+        "mine": assigned_to_me,
+    }
     params = urlencode({name: value for name, value in params.items() if value})
     return {
         "count": tickets.count(),

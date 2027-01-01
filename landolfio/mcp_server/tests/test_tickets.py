@@ -52,6 +52,10 @@ class TicketToolsTest(McpTestCase):
         self.assertEqual(self.search(assigned_to_me=True), [renter.pk])
         self.assertEqual(self.search(state="postponed"), [postponed.pk])
         self.assertEqual(self.search(state="closed"), [closed.pk])
+        self.assertCountEqual(
+            self.search(state="all"),
+            [renter.pk, repair.pk, postponed.pk, closed.pk],
+        )
 
     def test_search_query_count(self):
         Ticket.objects.create(description="V1", assigned_to=self.user)

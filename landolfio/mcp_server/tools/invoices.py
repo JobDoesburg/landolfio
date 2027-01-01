@@ -15,6 +15,7 @@ from moneybird.administration import (
 from moneybird.settings import settings
 
 PAGE_SIZE = 25
+INVOICES_PAGE_SIZE = 100
 PERMISSION = "assistant.use_assistant"
 STATES = (
     "draft",
@@ -53,6 +54,15 @@ def find_by_name(name, names, kind):
         raise ToolError(f"There is no {kind} with the name {name}.")
     options = ", ".join(sorted(set(found.values()))[:30])
     raise ToolError(f"The {kind} {name} is not clear. Choose one of: {options}.")
+
+
+def find_all_by_name(name, names, kind):
+    """The ids of all with this in their name, or only the one with exactly this name."""
+    found = {pk: n for pk, n in names.items() if name.lower() in n.lower()}
+    exact = [pk for pk, n in found.items() if n.lower() == name.lower()]
+    if not found:
+        raise ToolError(f"There is no {kind} with the name {name}.")
+    return exact or list(found)
 
 
 def get_ledger_accounts():
@@ -128,6 +138,13 @@ def get_contact_name(data):
     return contact.get("company_name") or " ".join(filter(None, names))
 
 
+def summarize_lines(data):
+    return [
+        " · ".join(filter(None, [line.get("description"), line.get("price")]))
+        for line in data.get("details") or []
+    ]
+
+
 def summarize_invoice(data):
     administration = settings.MONEYBIRD_ADMINISTRATION_ID
     return {
@@ -169,8 +186,9 @@ def summarize_invoice(data):
 )
 def search_invoices(contact=None, states=(), period=None, invoice_number=None, page=1):
     """
-    Find sales invoices on Moneybird, 25 on a page, with the newest first. Drafts without
-    a date come before those. When a page is full, there can be more on the next page.
+    Find sales invoices on Moneybird, 100 on a page, with the newest first. Drafts
+    without a date come before those. When a page is full, there can be more on the next
+    page. Those of one contact also have their lines.
     """
     if invoice_number:
         path = f"sales_invoices/find_by_invoice_id/{quote(invoice_number, safe='')}"
@@ -186,14 +204,18 @@ def search_invoices(contact=None, states=(), period=None, invoice_number=None, p
         "sales_invoices",
         {
             "filter": join_filters(filters),
-            "per_page": PAGE_SIZE,
+            "per_page": INVOICES_PAGE_SIZE,
             "page": max(page, 1),
         },
     )
     return {
         "page": max(page, 1),
-        "is_full": len(invoices) == PAGE_SIZE,
-        "invoices": [summarize_invoice(invoice) for invoice in invoices],
+        "is_full": len(invoices) == INVOICES_PAGE_SIZE,
+        "invoices": [
+            summarize_invoice(invoice)
+            | ({} if contact is None else {"lines": summarize_lines(invoice)})
+            for invoice in invoices
+        ],
     }
 
 

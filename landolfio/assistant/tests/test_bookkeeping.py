@@ -6,6 +6,7 @@ from django.contrib.auth.models import Permission
 
 from accounting.models import Contact
 from inventory_frontend.tests.base import FrontendTestCase
+from mcp_server.tools.invoices import find_all_by_name
 from mcp_server.tools import ToolError, call_tool
 from moneybird.administration import Administration
 
@@ -163,6 +164,29 @@ class BookkeepingTest(FrontendTestCase):
         self.assertEqual(self.requests[-1][1]["ledger_account_id"], "1")
         with self.assertRaises(ToolError):
             self.call("search_bookings", period="this_year")
+
+    def test_bookings_of_several_years(self):
+        self.responses["reports/journal_entries"] = lambda params: [
+            {"amount": "1.0", "description": params["period"]}
+        ]
+        result = self.call(
+            "search_bookings", period="202411..202602", contact=self.contact.pk
+        )
+        self.assertEqual(
+            [booking["description"] for booking in result["bookings"]],
+            ["202411..202412", "202501..202512", "202601..202602"],
+        )
+        for period in ("202602..202411", "190001..202612"):
+            with self.subTest(period=period), self.assertRaises(ToolError):
+                self.call("search_bookings", period=period, contact=self.contact.pk)
+
+    def test_part_of_the_name_gives_all_ledger_accounts(self):
+        names = [account["name"] for account in LEDGER_ACCOUNTS]
+        accounts = dict(enumerate(names))
+        self.assertEqual(find_all_by_name(names[0], accounts, "ledger account"), [0])
+        accounts = {1: "Schade (21%)", 2: "Premie schade", 3: "Huur"}
+        found = find_all_by_name("schade", accounts, "ledger account")
+        self.assertEqual(found, [1, 2])
 
     def test_permissions(self):
         self.responses["reports/profit_loss"] = {}

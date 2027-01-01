@@ -304,6 +304,13 @@ class ToolsTest(McpTestCase):
         asset = self.call("update_asset", number="R1", owner_name="Jan")
         self.assertEqual(asset["owner_name"], "Jan")
 
+    def test_new_collection_with_owner(self):
+        others = Collection.objects.create(name="Others", is_ours=False)
+        self.create_asset("V1")
+        arguments = {"number": "V1", "collection": others.pk, "owner_name": "Jan"}
+        asset = self.call("update_asset", **arguments)
+        self.assertEqual((asset["collection"], asset["owner_name"]), ("Others", "Jan"))
+
     def test_new_number_on_moneybird(self):
         self.create_asset("V1", moneybird_asset_id=1)
         with mock.patch.object(Asset, "update_on_moneybird") as update:
