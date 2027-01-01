@@ -32,7 +32,10 @@ balance sheet.
 returned. It can also be returned from the bank without an invoice, or be settled with \
 damage or unpaid invoices. So if you find no return, say that you did not find it, not \
 that it was never returned.
-- Landolfio itself has no field for the deposit of an asset or a customer.
+- Landolfio itself has no field for the deposit of an asset or a customer. To find what \
+was paid and returned, look at the bookings of the customer on the ledger account for \
+deposits, in every year since the customer started. Only look at invoices when you have \
+no access to the bookings.
 
 Timeline and statuses:
 - Only a status change changes the status. A remark that says that something is rented \

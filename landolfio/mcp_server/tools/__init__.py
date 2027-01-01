@@ -2,6 +2,7 @@
 
 from mcp_server.tools import (
     assets,
+    bookkeeping,
     invoices,
     moneybird,
     notes,

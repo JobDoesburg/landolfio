@@ -33,8 +33,17 @@ def read_moneybird(path, params=None):
         raise ToolError("Moneybird is not configured here.") from e
     except Administration.NotFound as e:
         raise ToolError("This does not exist on Moneybird.") from e
+    except Administration.Unauthorized as e:
+        raise ToolError("Landolfio has no access to this on Moneybird.") from e
     except Administration.Error as e:
         raise ToolError(f"Moneybird gave an error: {e}") from e
+
+
+def join_filters(filters):
+    for value in filters.values():
+        if "," in str(value) or ":" in str(value):
+            raise ToolError("This is not a valid filter.")
+    return ",".join(f"{key}:{value}" for key, value in filters.items()) or "state:all"
 
 
 def get_contact_or_error(pk):
@@ -97,14 +106,11 @@ def search_invoices(contact=None, states=(), period=None, page=1):
     if states:
         filters["state"] = "|".join(states)
     if period:
-        if "," in period or ":" in period:
-            raise ToolError("This is not a valid period.")
         filters["period"] = period
     invoices = read_moneybird(
         "sales_invoices",
         {
-            "filter": ",".join(f"{key}:{value}" for key, value in filters.items())
-            or "state:all",
+            "filter": join_filters(filters),
             "per_page": PAGE_SIZE,
             "page": max(page, 1),
         },

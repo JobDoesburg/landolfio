@@ -20,7 +20,10 @@ class Conversation(models.Model):
         verbose_name = _("conversation")
         verbose_name_plural = _("conversations")
         ordering = ["-updated_at"]
-        permissions = [("use_assistant", "Can use the assistant")]
+        permissions = [
+            ("use_assistant", "Can use the assistant"),
+            ("view_bookkeeping", "Can look up the bookkeeping with the assistant"),
+        ]
 
     def __str__(self):
         return f"{self.user} {self.created_at:%d-%m-%Y %H:%M}"

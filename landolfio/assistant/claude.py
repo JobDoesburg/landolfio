@@ -21,6 +21,7 @@ from assistant.navigation import OPEN_PAGE, describe_page, describe_pages, open_
 from assistant.previews import make_preview
 from mcp_server.tools import INSTRUCTIONS as TOOL_INSTRUCTIONS
 from mcp_server.tools import TOOLS, ToolError, call_tool
+from mcp_server.tools.bookkeeping import PERMISSION as BOOKKEEPING
 
 MAX_TOKENS = 8000
 MAX_STEPS = 20
@@ -91,7 +92,7 @@ def get_tools(read_only=False):
             "input_schema": tool.definition["inputSchema"],
         }
         for name, tool in sorted(TOOLS.items())
-        if not read_only or is_read_only(name)
+        if not read_only or is_read_only(name) and tool.permission != BOOKKEEPING
     ]
     return tools if read_only else [*tools, OPEN_PAGE]
 
@@ -355,7 +356,10 @@ def decide(calls, is_approved):
 
 
 def investigate(question, user=None, max_steps=8):
-    """Let Claude find something out without a conversation, and without changes."""
+    """
+    Let Claude find something out without a conversation, and without changes. Everybody
+    can read the answer, so it does not get the bookkeeping.
+    """
     tools = get_tools(read_only=True)
     names = {tool["name"] for tool in tools}
     messages = [{"role": "user", "content": question + describe_notes()}]
