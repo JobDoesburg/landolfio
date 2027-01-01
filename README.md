@@ -15,7 +15,7 @@ A Django-based asset and inventory management system with integrated Moneybird a
 - **Change Log** - Who changed or deleted what, with the old and new values, in the admin
 - **Contact Management** - Maintain customer and contact records synced with Moneybird
 - **MCP Server** - Search, view, add and edit assets and tickets, and process assets on Moneybird, from Claude and other MCP clients
-- **Assistant** (prototype) - Ask questions and give orders on every page, with approval for every change, and an hourly check for mistakes
+- **Assistant** - Ask questions and give orders on every page, with approval for every change, and an hourly check for mistakes
 - **Multi-language Support** - Dutch language support with internationalization framework
 
 ## Tech Stack

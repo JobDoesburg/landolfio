@@ -70,6 +70,7 @@ human approval.
 | `SENTRY_DSN` | Sentry DSN for error reporting. |
 | `MONEYBIRD_API_KEY` | Moneybird API token. |
 | `MONEYBIRD_WEBHOOK_TOKEN` | Moneybird webhook signing token. |
+| `ANTHROPIC_API_KEY` | Claude API key for the assistant. Without it, the assistant is hidden. |
 | `NINOX_API_TOKEN` | Ninox API token. |
 | `AWS_ACCESS_KEY_ID` | AWS access key for S3 media bucket. |
 | `AWS_SECRET_ACCESS_KEY` | AWS secret access key. |
@@ -87,6 +88,7 @@ human approval.
 | `MONEYBIRD_WEBHOOK_ID` | `…` | Moneybird webhook ID. |
 | `MONEYBIRD_MARGIN_ASSETS_LEDGER_ACCOUNT_ID` | `…` | Ledger account for margin assets. |
 | `MONEYBIRD_NOT_MARGIN_ASSETS_LEDGER_ACCOUNT_ID` | `…` | Ledger account for non-margin assets. |
+| `ASSISTANT_AUTOMATIC_TICKETS` | `True` | Optional: create tickets for new problems. |
 | `NINOX_TEAM_ID` | `…` | Ninox team ID. |
 | `NINOX_DATABASE_ID` | `…` | Ninox database ID. |
 | `AWS_STORAGE_BUCKET_NAME` | `landolfio-media-7f3a91` | S3 bucket for media uploads. |
