@@ -25,7 +25,7 @@
                 <div id="user-tools">
                     {% block userlinks %}
                         <span id="user-name"><i class="fas fa-circle-user"></i>{% firstof user.get_short_name user.get_username %}</span>
-                        <a href="{% url 'password_change' %}"><i class="fas fa-key"></i>{% translate "Change password" %}</a>
+                        {% if user.has_usable_password %}<a href="{% url 'password_change' %}"><i class="fas fa-key"></i>{% translate "Change password" %}</a>{% endif %}
                         <form id="logout-form" method="post" action="{% url 'logout' %}">
                             {% csrf_token %}
                             <button type="submit"><i class="fas fa-right-from-bracket"></i>{% translate "Log out" %}</button>

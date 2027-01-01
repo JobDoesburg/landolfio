@@ -44,6 +44,7 @@ def summarize_contract(data):
         "number": data.get("estimate_id"),
         "contact": get_contact_name(data),
         "reference": data.get("reference"),
+        "lines": [line.get("description") for line in data.get("details") or []],
         "state": data.get("state"),
         "date": data.get("estimate_date"),
         "sent_at": data.get("sent_at"),

@@ -145,6 +145,19 @@ cd /opt/landolfio
 docker compose up -d
 ```
 
+## Somebody cannot log in anymore
+
+Users without a password can only log in with a passkey, and get no email to
+reset a password. To let somebody in again after losing a passkey, set a
+password in the admin: Users, the user, **Set password**. After adding a new
+passkey, disable the password again on the same page.
+
+If no administrator can log in, set a password on the VM, in `$DEPLOY_DIR`:
+
+```bash
+docker compose exec web python manage.py changepassword <username>
+```
+
 ## Security notes
 
 - The runner executes any code that lands on `master`. Branch protection on

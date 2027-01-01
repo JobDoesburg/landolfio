@@ -30,7 +30,10 @@
     <div class="row g-3">
         <div class="col-lg-8">
             <section class="panel">
-                <h2 class="panel-title">{% translate "Recently added or changed" %}</h2>
+                <div class="d-flex align-items-baseline">
+                    <h2 class="panel-title me-auto">{% translate "Recently added or changed" %}</h2>
+                    {% if perms.auditlog.view_logentry %}<a class="small" href="{% url 'inventory_frontend:changes' %}">{% translate "All changes" %}</a>{% endif %}
+                </div>
                 {% for item in recent_assets %}
                     {% with asset=item.asset %}
                         <div class="d-flex align-items-center gap-3 py-2 {% if not forloop.first %}border-top{% endif %}">
@@ -49,6 +52,7 @@
                 {% empty %}
                     <p class="text-secondary mb-0">{% translate "Nothing has been recorded yet." %}</p>
                 {% endfor %}
+                {% if recent_assets and perms.auditlog.view_logentry %}<a class="btn btn-light w-100 mt-2" href="{% url 'inventory_frontend:changes' %}"><i class="fas fa-clock-rotate-left me-2"></i>{% translate "Look further back" %}</a>{% endif %}
             </section>
         </div>
 

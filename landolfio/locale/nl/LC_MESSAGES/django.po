@@ -3636,3 +3636,57 @@ msgstr "Nog niet gekoppeld aan een klant in Moneybird"
 #, python-format
 msgid "Not on the rental agreement: %(names)s"
 msgstr "Niet op het huurcontract: %(names)s"
+
+msgid "through Claude"
+msgstr "via Claude"
+
+msgid "Purchases and sales"
+msgstr "Inkoop en verkoop"
+
+msgid "automatically"
+msgstr "automatisch"
+
+msgid "One instrument"
+msgstr "Eén instrument"
+
+msgid "Everybody"
+msgstr "Iedereen"
+
+msgid "By whom"
+msgstr "Door wie"
+
+msgid "Number, name or text"
+msgstr "Nummer, naam of tekst"
+
+msgid "Before this, Landolfio did not keep track of who changed what. You only see what was added, on the day it happened."
+msgstr "Hiervoor hield Landolfio nog niet bij wie wat wijzigde. Je ziet alleen wat er is toegevoegd, op de dag dat het gebeurde."
+
+msgid "Customers"
+msgstr "Klanten"
+
+msgid "No changes found"
+msgstr "Geen wijzigingen gevonden"
+
+msgid "through the assistant"
+msgstr "via de assistent"
+
+msgid "Until and including"
+msgstr "Tot en met"
+
+msgid "Look further back"
+msgstr "Verder terugkijken"
+
+msgid "What happened"
+msgstr "Wat er gebeurde"
+
+msgid "by a customer"
+msgstr "door een klant"
+
+msgid "Removed"
+msgstr "Verwijderd"
+
+msgid "Other"
+msgstr "Overig"
+
+msgid "through Moneybird"
+msgstr "via Moneybird"
