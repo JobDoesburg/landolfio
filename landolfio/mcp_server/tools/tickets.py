@@ -38,7 +38,11 @@ DETAILS = {
         "type": ["integer", "null"],
         "description": "Only for the kind other",
     },
-    "description": {"type": "string"},
+    "description": {
+        "type": "string",
+        "description": "The whole text. It replaces the text of an existing ticket, so "
+        "repeat what has to stay",
+    },
     "assets": {
         "type": "array",
         "items": {"type": "string"},
@@ -253,7 +257,11 @@ def create_ticket(user, kind="other", **details):
     "Change ticket",
     {
         "id": ID,
-        "closed": {"type": "boolean", "description": "Close or reopen the ticket"},
+        "closed": {
+            "type": "boolean",
+            "description": "Close or reopen the ticket. Only close it when everything "
+            "that it is about was done",
+        },
         **DETAILS,
     },
     ["id"],

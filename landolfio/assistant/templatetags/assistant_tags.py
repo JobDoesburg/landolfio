@@ -8,7 +8,7 @@ from django.utils.translation import gettext as _
 from markdown import markdown
 
 from assistant.claude import NEW_CONVERSATION
-from assistant.explanation import EXPLAIN, UNEXPLAINED
+from assistant.explanation import EXPLAIN, UNEXPLAINED, UNSETTLED
 from assistant.navigation import OPEN_PAGE
 from mcp_server.tools import TOOLS
 
@@ -67,5 +67,5 @@ def is_explanation(call):
 def is_hidden(call):
     """What Claude has to do again does not concern the user."""
     return call.state == "failed" and (
-        is_explanation(call) or result_text(call) == UNEXPLAINED
+        is_explanation(call) or result_text(call) in (UNEXPLAINED, UNSETTLED)
     )
