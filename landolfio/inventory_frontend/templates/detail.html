@@ -73,6 +73,7 @@
         </div>
 
         <div class="d-flex flex-column gap-3">
+            {% if shows_rental %}{% include "partials/asset_rental.html" %}{% endif %}
             <section class="panel">
                 <h2 class="panel-title">{% translate "Details" %}</h2>
                 <form method="post">
