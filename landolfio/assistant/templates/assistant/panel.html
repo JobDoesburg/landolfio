@@ -3,7 +3,7 @@
     <i class="fas fa-comment-dots" aria-hidden="true"></i><span>{% translate "Ask" %}</span>
 </button>
 <aside class="assistant" id="assistant" aria-label="{% translate 'Assistant' %}" hidden
-       data-url="{% url 'assistant:conversation' %}" data-text-open="{% translate 'Open the page' %}">
+       data-url="{% url 'assistant:conversation' %}" data-text-open="{% translate 'Open the page' %}" data-text-refresh="{% translate 'Refresh the page' %}">
     <header class="assistant-header">
         <h2 class="h6 mb-0 me-auto">{% translate "Assistant" %}</h2>
         <a class="btn btn-sm btn-light" href="{% url 'assistant:problems' %}"><i class="fas fa-list-check me-1"></i>{% translate "Problems" %}</a>

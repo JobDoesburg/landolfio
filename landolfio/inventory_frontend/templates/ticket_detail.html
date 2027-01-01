@@ -4,7 +4,7 @@
 {% block title %}{% if ticket.contact %}{{ ticket.contact }}{% else %}{% translate "Ticket" %} {{ ticket.pk }}{% endif %} · {% endblock %}
 
 {% block content %}
-    <a class="btn btn-light mb-3" href="{% url 'inventory_frontend:tickets' %}"><i class="fas fa-arrow-left me-2"></i>{% translate "Tickets" %}</a>
+    <a class="btn btn-light mb-3" href="{{ tickets_url }}"><i class="fas fa-arrow-left me-2"></i>{% translate "Tickets" %}</a>
     <div class="panel mb-3">
         <div class="d-flex flex-wrap align-items-start gap-3">
             <div class="me-auto">
@@ -48,6 +48,7 @@
                             <dt>{% translate "Reduced liability" %}</dt><dd>{{ ticket.wants_reduced_liability|yesno:_("Yes,No") }}</dd>
                             <dt>{% translate "Received from" %}</dt><dd>{{ ticket.affiliate_name|default:"–" }}</dd>
                         {% endif %}
+                        {% if ticket.language %}<dt>{% translate "Language" %}</dt><dd>{{ ticket.get_language_display }}</dd>{% endif %}
                         <dt>{% translate "Direct debit" %}</dt>
                         <dd>{% if ticket.contact.has_mandate %}<i class="fas fa-circle-check text-success me-1"></i>{% translate "Mandate is active" %}{% elif ticket.wants_sepa_mandate %}<i class="fas fa-triangle-exclamation text-warning me-1"></i>{% translate "Wanted, but there is no mandate yet" %}{% else %}{% translate "Not wanted" %}{% endif %}</dd>
                     </dl>

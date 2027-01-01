@@ -31,12 +31,18 @@ def use(name, pk="call_1", **arguments):
 
 @override_settings(ASSISTANT_ENABLED=True)
 class AssistantTestCase(FrontendTestCase):
+    needs_explanation = False
+
     def setUp(self):
         super().setUp()
         self.violin = self.create_asset("V1", location=self.shop)
         patch = mock.patch("assistant.claude.ask_claude", side_effect=self.answer)
         self.ask_claude = patch.start()
         self.addCleanup(patch.stop)
+        if not self.needs_explanation:
+            patch = mock.patch("assistant.claude.is_explained", return_value=True)
+            patch.start()
+            self.addCleanup(patch.stop)
         self.answers = []
         self.requests = []
 
@@ -80,7 +86,7 @@ class ConversationTest(AssistantTestCase):
         )
         self.assertContains(response, "<strong>Shop</strong>")
         self.assertEqual(response.context["state"], "idle")
-        self.assertIn("(asset V1)", self.requests[0][0]["content"][0]["text"])
+        self.assertIn("(asset V1, ", self.requests[0][0]["content"][0]["text"])
         result = self.requests[1][-1]["content"][0]
         self.assertEqual(result["tool_use_id"], "call_1")
         self.assertIn('"number": "V1"', result["content"][0]["text"])
@@ -213,6 +219,142 @@ class ConversationTest(AssistantTestCase):
         self.assertContains(response, "Hallo")
 
 
+class ExplanationTest(AssistantTestCase):
+    needs_explanation = True
+    change = use("add_remark", number="V1", remark="Kras")
+    explanation = use(
+        "explain_situation",
+        "call_2",
+        situation="De viool is **terug**.",
+        checks=[
+            {"subject": "Borg", "state": "open", "finding": "Nog niet teruggestort."}
+        ],
+        plan="Ik zet de kras erbij.",
+    )
+
+    def test_shown_above_the_change(self):
+        response = self.ask("Zet erbij", [self.change, self.explanation])
+        self.assertEqual(response.context["waiting_count"], 1)
+        html = response.content.decode()
+        self.assertIn("<strong>terug</strong>", html)
+        self.assertLess(html.index("teruggestort"), html.index("Kras</dd>"))
+        self.answers.append([say("Klaar")])
+        self.decide("approve", call=ToolCall.objects.get(name="add_remark").pk)
+        self.assertEqual(self.get_remarks(), ["Kras"])
+
+    def test_change_without_explanation_is_refused(self):
+        response = self.ask("Zet erbij", [self.change], [self.explanation, self.change])
+        self.assertEqual(response.context["waiting_count"], 1)
+        self.assertTrue(self.requests[1][-1]["content"][0]["is_error"])
+        self.assertNotContains(response, 'fa-triangle-exclamation fa-fw" aria-hidden')
+
+    def test_incomplete_explanation_does_not_count(self):
+        empty = use("explain_situation", "call_2", situation="", checks=[], plan="x")
+        response = self.ask("Zet erbij", [empty, self.change], [say("Goed")])
+        self.assertEqual(response.context["state"], "idle")
+
+    def test_every_question_needs_an_explanation(self):
+        self.ask("Zet erbij", [self.explanation, self.change])
+        response = self.ask("Nog een", [self.change], [say("Goed")])
+        self.assertEqual(response.context["state"], "idle")
+
+    def test_other_question_while_waiting(self):
+        self.ask("Zet erbij", [self.explanation, self.change])
+        response = self.ask("Waarom?", [say("Daarom")])
+        self.assertContains(response, "Daarom")
+
+    def test_learning_needs_no_explanation(self):
+        response = self.ask("Leer", [use("remember", text="CS is een cellostok")])
+        self.assertEqual(response.context["state"], "waiting")
+
+
+class NewConversationTest(AssistantTestCase):
+    def ask_something_else(self, *calls):
+        self.ask("Een", [say("Ja")])
+        self.first = self.conversation
+        self.answers.append([use("start_new_conversation"), *calls])
+        self.answers.append([say("Nieuw antwoord")])
+        response = self.post("ask", text="Twee", page="/new/tickets/")
+        while response.context["state"] == "busy":
+            pk = response.context["conversation"].pk
+            response = self.post("step", pk, page="/new/tickets/")
+        self.conversation = response.context["conversation"]
+        return response
+
+    def test_other_subject(self):
+        response = self.ask_something_else()
+        self.assertEqual(self.conversation.previous, self.first)
+        self.assertContains(response, "Nieuw antwoord")
+        self.assertNotContains(response, "Een")
+        self.assertEqual(len(self.requests[-1]), 1)
+        context, question = self.requests[-1][0]["content"]
+        self.assertIn("Page: /new/tickets/", context["text"])
+        self.assertEqual(question["text"], "Twee")
+        response = self.client.get(reverse("assistant:conversation"))
+        self.assertEqual(response.context["conversation"], self.conversation)
+
+    def test_nothing_else_is_done(self):
+        self.ask_something_else(
+            use("add_remark", "call_2", number="V1", remark="Kras"),
+        )
+        self.assertFalse(ToolCall.objects.filter(state="waiting").exists())
+        self.assertEqual(self.get_remarks(), [])
+
+    def test_go_back(self):
+        self.ask_something_else()
+        self.answers += [[use("start_new_conversation", "call_3")], [say("Hier dan")]]
+        response = self.post("previous", self.conversation.pk)
+        self.conversation = self.first
+        response = self.finish(response)
+        self.assertEqual(response.context["conversation"], self.first)
+        self.assertContains(response, "Hier dan")
+        self.assertEqual(Conversation.objects.count(), 2)
+
+    def test_go_back_only_before_the_next_question(self):
+        response = self.ask_something_else()
+        url = reverse("assistant:previous", args=[self.conversation.pk])
+        self.assertContains(response, url)
+        self.assertNotContains(self.ask("Drie", [say("Ja")]), url)
+
+    def test_not_for_the_first_question(self):
+        self.ask("Een", [use("start_new_conversation")], [say("Ja")])
+        self.assertEqual(Conversation.objects.count(), 1)
+
+    def test_not_of_somebody_else(self):
+        other = Conversation.objects.create(
+            user=get_user_model().objects.create_user("other")
+        )
+        self.assertEqual(self.post("previous", other.pk).status_code, 404)
+
+
+class RefreshTest(AssistantTestCase):
+    def test_page_is_outdated_after_a_change(self):
+        ticket = Ticket.objects.create(description="Snaar")
+        response = self.ask("Sluit", [use("update_ticket", id=ticket.pk, closed=True)])
+        self.assertNotContains(response, "data-page-changed")
+        response = self.post(
+            "decide",
+            self.conversation.pk,
+            decision="approve",
+            shown=ToolCall.objects.get().pk,
+        )
+        self.assertNotContains(response, "data-page-changed")
+        response = self.post("step", self.conversation.pk)
+        ticket.refresh_from_db()
+        self.assertTrue(ticket.closed)
+        self.assertContains(response, "data-page-changed")
+        self.answers.append([say("Klaar")])
+        response = self.finish(response)
+        self.assertNotContains(response, "data-page-changed")
+
+    def test_not_after_looking_something_up(self):
+        self.answers.append([use("get_asset", number="V1")])
+        self.post("ask", text="Waar?", page="/new/dashboard/")
+        pk = Conversation.objects.get().pk
+        self.post("step", pk)
+        self.assertNotContains(self.post("step", pk), "data-page-changed")
+
+
 class MemoryTest(AssistantTestCase):
     def change(self, **data):
         return self.client.post(reverse("assistant:memory"), data, follow=True)
@@ -323,7 +465,11 @@ class NavigationTest(AssistantTestCase):
 
     def test_describe_page(self):
         ticket = Ticket.objects.create(description="Snaar")
-        self.assertIn(f"(ticket {ticket.pk})", describe_page(ticket.get_absolute_url()))
+        url = ticket.get_absolute_url()
+        self.assertIn(f"(ticket {ticket.pk}, open)", describe_page(url))
+        ticket.closed = True
+        ticket.save()
+        self.assertIn(f"(ticket {ticket.pk}, closed)", describe_page(url))
         self.assertEqual(describe_page("https://evil.example/"), "unknown")
 
 

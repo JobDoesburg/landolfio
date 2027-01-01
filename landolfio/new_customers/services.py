@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import override
 
 from accounting.models import Contact
 from new_customers.models import NewCustomer
@@ -23,16 +24,17 @@ def get_registration_key(form, contact_form):
 
 def send_new_customer_notification(obj):
     """Email the admin when a new customer registers."""
-    send_email(
-        to=settings.NOTIFICATION_EMAIL,
-        subject=_("New customer registration: {}").format(obj.contact),
-        txt_template="email/new-customer.txt",
-        html_template="email/new-customer.html",
-        context={
-            "obj": obj,
-            "count": NewCustomer.objects.filter(closed=False).count(),
-        },
-    )
+    with override(settings.LANGUAGE_CODE):
+        send_email(
+            to=settings.NOTIFICATION_EMAIL,
+            subject=_("New customer registration: {}").format(obj.contact),
+            txt_template="email/new-customer.txt",
+            html_template="email/new-customer.html",
+            context={
+                "obj": obj,
+                "count": NewCustomer.objects.filter(closed=False).count(),
+            },
+        )
 
 
 def send_registration_confirmation(obj, details, mandate_url=None):
@@ -68,16 +70,17 @@ def send_registration_confirmation(obj, details, mandate_url=None):
 
 def send_sepa_mandate_request(obj):
     """Email the customer a new link to approve the direct debit."""
-    send_email(
-        to=obj.contact.email,
-        subject=_("Direct debit at VOF Doesburg"),
-        txt_template="email/mandate-request.txt",
-        html_template="email/mandate-request.html",
-        context={
-            "contact": obj.contact,
-            "mandate_url": obj.contact.get_payments_mandate_url(),
-        },
-    )
+    with override(obj.language or settings.LANGUAGE_CODE):
+        send_email(
+            to=obj.contact.email,
+            subject=_("Direct debit at VOF Doesburg"),
+            txt_template="email/mandate-request.txt",
+            html_template="email/mandate-request.html",
+            context={
+                "contact": obj.contact,
+                "mandate_url": obj.contact.get_payments_mandate_url(),
+            },
+        )
     mark_mandate_as_sent(obj)
 
 

@@ -1,0 +1,21 @@
+{% load i18n assistant_tags %}
+<div class="assistant-answer assistant-explanation">
+    <h4>{% translate "The situation" %}</h4>
+    {{ call.arguments.situation|as_answer }}
+    {% if call.arguments.checks %}
+        <h4>{% translate "Checked" %}</h4>
+        <ul class="list-unstyled">
+            {% for check in call.arguments.checks %}
+                <li data-state="{{ check.state }}">
+                    {% if check.state == "right" %}<i class="fas fa-check fa-fw" role="img" aria-label="{% translate 'Right' %}"></i>
+                    {% elif check.state == "proposed" %}<i class="fas fa-pen fa-fw" role="img" aria-label="{% translate 'Solved by the proposal' %}"></i>
+                    {% elif check.state == "open" %}<i class="fas fa-triangle-exclamation fa-fw" role="img" aria-label="{% translate 'Still open' %}"></i>
+                    {% else %}<i class="fas fa-question fa-fw" role="img" aria-label="{% translate 'Not known' %}"></i>{% endif %}
+                    <div><strong>{{ check.subject }}</strong>{% if check.state == "proposed" %} <small>{% translate "Solved by the proposal" %}</small>{% elif check.state == "open" %} <small>{% translate "Still open" %}</small>{% elif check.state != "right" %} <small>{% translate "Not known" %}</small>{% endif %}{{ check.finding|as_answer }}</div>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <h4>{% translate "The proposal" %}</h4>
+    {{ call.arguments.plan|as_answer }}
+</div>

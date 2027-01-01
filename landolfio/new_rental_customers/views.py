@@ -1,3 +1,5 @@
+import logging
+
 from django.http import JsonResponse
 from django.views import View
 
@@ -5,7 +7,7 @@ from inventory.numbers import find_assets_by_number
 from new_customers.views import NewCustomerRegistrationView
 from new_rental_customers.forms import NewRentalCustomerForm
 from new_rental_customers.models import NewRentalCustomer
-from new_rental_customers.services import get_initial_rental
+from new_rental_customers.services import get_initial_rental, set_agreement_language
 
 
 class NewRentalCustomerRegistrationView(NewCustomerRegistrationView):
@@ -15,6 +17,14 @@ class NewRentalCustomerRegistrationView(NewCustomerRegistrationView):
 
     def get_initial(self):
         return super().get_initial() | get_initial_rental(self.request.GET)
+
+    def registered(self, obj, is_new=True):
+        if is_new:
+            try:
+                set_agreement_language(obj)
+            except Exception as e:
+                logging.error(e)
+        return super().registered(obj, is_new)
 
 
 class InstrumentCheckView(View):

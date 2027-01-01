@@ -7,6 +7,7 @@ from django.urls import Resolver404, resolve, reverse
 
 from inventory.models.asset import Asset
 from mcp_server.tools.base import ToolError
+from tickets.models import Ticket
 
 PAGES = {
     "dashboard": "Overview",
@@ -106,8 +107,10 @@ def describe_page(url):
     pk = match.kwargs.get("pk")
     if match.namespace == NAMESPACE and pk:
         if match.url_name.startswith("ticket"):
-            return f"{path} (ticket {pk})"
+            ticket = Ticket.objects.filter(pk=pk).first()
+            state = "closed" if ticket and ticket.closed else "open"
+            return f"{path} (ticket {pk}, {state})" if ticket else path
         asset = Asset.objects.filter(pk=pk).first() if "uuid" in match.route else None
         if asset:
-            return f"{path} (asset {asset.name})"
+            return f"{path} (asset {asset.name}, {asset.current_status})"
     return f"{path} ({match.url_name})"

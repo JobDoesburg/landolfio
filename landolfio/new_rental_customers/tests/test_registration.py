@@ -76,7 +76,7 @@ class FindAssetsTest(RegistrationTestCase):
         self.assertEqual(self.client.get(url).json(), {"found": [], "unknown": []})
 
 
-class RegistrationTest(RegistrationTestCase):
+class RegistrationFormTestCase(RegistrationTestCase):
     def setUp(self):
         super().setUp()
         for name, target in (
@@ -105,6 +105,8 @@ class RegistrationTest(RegistrationTestCase):
     def register(self, **data):
         return self.client.post(self.url, self.data | data)
 
+
+class RegistrationTest(RegistrationFormTestCase):
     def test_link_fills_in_the_form(self):
         params = {"instruments": "C12", "date": "2026-12-01"}
         form = self.client.get(self.url, params).context["form"]
@@ -194,9 +196,13 @@ class RegistrationTest(RegistrationTestCase):
         self.assertEqual(NewRentalCustomer.objects.count(), 2)
 
     def test_mistakes(self):
-        response = self.register(first_name="www.example.invalid", city="", country="X")
+        response = self.register(
+            first_name="www.example.invalid", city="", address_2="www.b", country="X"
+        )
         contact = response.context["contact"]
-        self.assertEqual(set(contact.errors), {"first_name", "city", "country"})
+        self.assertEqual(
+            set(contact.errors), {"first_name", "city", "address_2", "country"}
+        )
         self.assertTrue(contact.has_optional_details)
         self.assertFalse(NewRentalCustomer.objects.exists())
         self.assertEqual(mail.outbox, [])

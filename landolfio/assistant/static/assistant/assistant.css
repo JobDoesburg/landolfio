@@ -111,6 +111,57 @@
     border-color: var(--app-accent);
 }
 
+.assistant-explanation h4 {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 0.25rem;
+}
+
+.assistant-explanation li {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+}
+
+.assistant-explanation li i {
+    color: var(--app-muted);
+    flex-shrink: 0;
+    line-height: 1.5;
+}
+
+.assistant-explanation li[data-state="right"] i {
+    color: var(--bs-success);
+}
+
+.assistant-explanation li[data-state="proposed"] i {
+    color: var(--app-accent);
+}
+
+.assistant-explanation li[data-state="open"] i {
+    color: var(--bs-danger);
+}
+
+.assistant-explanation li p {
+    margin: 0;
+}
+
+.assistant-explanation small {
+    color: var(--app-muted);
+}
+
+.assistant-notice {
+    background: var(--app-accent-soft);
+    border-radius: 0.4rem;
+    font-weight: 600;
+    margin: 0.5rem 0;
+    padding: 0.4rem 0.6rem;
+}
+
+.assistant-notice.is-email {
+    background: var(--bs-warning-bg-subtle);
+    color: var(--bs-warning-text-emphasis);
+}
+
 .assistant-change dl {
     display: grid;
     gap: 0.2rem 0.75rem;

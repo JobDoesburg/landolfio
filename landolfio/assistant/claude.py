@@ -16,6 +16,12 @@ from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
+from assistant.explanation import (
+    EXPLAIN,
+    UNEXPLAINED,
+    WITHOUT_EXPLANATION,
+    is_complete,
+)
 from assistant.models import Conversation, Message, Note, ToolCall
 from assistant.navigation import OPEN_PAGE, describe_page, describe_pages, open_page
 from assistant.previews import make_preview
@@ -30,20 +36,55 @@ TIMEOUT = 50
 BUSY_PERIOD = timedelta(seconds=90)
 BETAS = ["server-side-fallback-2026-07-01", "thinking-binding-controls-2026-08-01"]
 
+NEW_CONVERSATION = {
+    "name": "start_new_conversation",
+    "description": "Move the last question of the user to a new conversation, where it "
+    "is answered without what was said before. Use this by itself, before anything else.",
+    "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": False,
+    },
+}
+
 INSTRUCTIONS = """You are the assistant inside Landolfio, for the people who work at \
 VOF Doesburg.
 
 {tools}
 
 How you work:
-- Answer in the language of the user, briefly and in plain words, without technical \
+- Answer in the language of the user, in short and plain words, without technical \
 names of tools or fields. Look things up instead of guessing, and say what you could not \
 find out.
 - Link to what you mention, such as [C12](url), with the URL that the tools give.
 - "This" is usually about the page that the user is looking at, which is in <context>.
-- When the user asks for a change, propose it with the right tool right away. The user \
-sees the change and approves or declines it before anything happens, so do not ask for \
-permission in words first. Propose changes that belong together at the same time.
+- When the last question is about another subject than the conversation, and can be \
+understood without it, use start_new_conversation first, without saying so. Do not do \
+that when the question refers to something that was said or done before, or when \
+something that you discussed is not finished yet. Another page is not by itself another \
+subject.
+- After a change, the page that the user looks at refreshes by itself. Things can also \
+change in between: <context> has the state of the page at the time of each question.
+- For every question about an asset, ticket, customer, subscription or invoice, first go \
+through the whole history: the timeline of the asset and of what went along with it, the \
+tickets, and everything of the customer. Then check one by one what has to be right for \
+it to be settled, as described under "Is it settled". Do this also when the question is \
+only about one part of it.
+- Start your answer with a summary of the situation: what is going on and how it came \
+about. Then say what is right, what is not and what you could not check, and then what \
+you propose and why that solves it. When only a fact was asked, give that first, and \
+keep the rest to what is not right.
+- Check by yourself whether a change does only half of the work. A status without the \
+subscription, a subscription that stops without returning the deposit, or a credit \
+invoice that was never sent or paid out is not settled. Propose the other half at the \
+same time, or say who still has to do what. Never say that something is settled when you \
+did not check all of it.
+- When the user asks for a change, look these things up and propose it with the right \
+tool, together with explain_situation in the same message. The user sees the change and \
+approves or declines it before anything happens, so do not ask for permission in words \
+first. Propose changes that belong together at the same time.
+- After changes were carried out, look up again what they were about, and say whether \
+everything is settled now and what is still open. Propose what is still needed.
 - Help to keep remarks, statuses, dates and holders in agreement. When you look at an \
 asset and they contradict each other, say so and propose the corrections yourself, also \
 when the user asked something else. Answer the question first. Propose only what the \
@@ -61,11 +102,16 @@ user more when they say something else.
 later conversations, such as what a word or code means, how they work or an exception, \
 answer first and propose to remember it in the same message. Replace a note that turns \
 out to be wrong. Do not remember what is only true for today or for one task.
-- On Moneybird you can make and change drafts of invoices, but not send them: give the \
-link, so that the user can check and send the draft there. You cannot email customers, \
-except for a request for a mandate. Say so when it is asked.
-- When renting starts or stops, or a deposit has to be returned, look up everything first \
-and propose all steps that are needed and not done yet at the same time. Take amounts, \
+- On Moneybird you can make, change and send drafts of invoices. First let the user \
+see the draft, and propose to send it only when the user asks for that. Usually the user \
+gives the invoice to the customer, so send it manually unless the user asks for an \
+email. Always say in words which of the two it is. After sending manually, give the \
+customer_url, so that the user can pass it on. Besides invoices and requests for a \
+mandate you cannot email customers, and you cannot send reminders.
+- For a question about a customer, start with get_customer. Look at the notes on \
+Moneybird too, because colleagues write down there what was agreed.
+- When renting starts or stops, or a deposit has to be returned, propose all steps that \
+are needed and not done yet at the same time. Take amounts, \
 ledger accounts and tax rates from earlier invoices of the same kind, and ask about \
 damage, notice or a date that you do not know.
 - When you look for problems, use find_problems, and look at the timeline, the tickets \
@@ -100,7 +146,7 @@ def get_tools(read_only=False):
         for name, tool in sorted(TOOLS.items())
         if not read_only or is_read_only(name) and tool.permission != BOOKKEEPING
     ]
-    return tools if read_only else [*tools, OPEN_PAGE]
+    return tools if read_only else [*tools, OPEN_PAGE, NEW_CONVERSATION, EXPLAIN]
 
 
 def ask_claude(messages, instructions, tools):
@@ -199,6 +245,18 @@ def get_state(conversation):
     return "busy" if states else "idle"
 
 
+def has_changed(conversation):
+    """Whether something in Landolfio or Moneybird was changed in the last step."""
+    last = get_last_message(conversation)
+    if last is None or last.role != Message.Role.USER or last.text:
+        return False
+    message = conversation.messages.filter(pk__lt=last.pk).last()
+    return any(
+        call.name in TOOLS and not is_read_only(call.name)
+        for call in message.calls.filter(state=ToolCall.State.DONE)
+    )
+
+
 def make_results(message):
     """The results of all tools that Claude asked for in a message."""
     return [
@@ -252,11 +310,55 @@ def add_question(conversation, text, page):
         conversation.save()
 
 
+def can_start_over(message):
+    """Only for a later question, and not again when the user came back with it."""
+    asked = message.conversation.messages.filter(role=Message.Role.USER).exclude(
+        text=""
+    )
+    return (
+        asked.count() > 1
+        and not ToolCall.objects.filter(
+            message__conversation=message.conversation,
+            message__pk__gt=asked.last().pk,
+            name=NEW_CONVERSATION["name"],
+        ).exists()
+    )
+
+
+def start_over(conversation, call, page):
+    """Ask the last question again in a new conversation."""
+    asked = conversation.messages.filter(role=Message.Role.USER).exclude(text="").last()
+    with transaction.atomic():
+        new = Conversation.objects.create(user=conversation.user, previous=conversation)
+        add_question(new, asked.text, page)
+        set_result(
+            call,
+            ToolCall.State.DONE,
+            "The user came back to this conversation. Answer the question here, and "
+            "check what was already changed in the meantime.",
+        )
+    return new
+
+
+def is_explained(message):
+    """Whether the user can read why, since the last question."""
+    asked = message.conversation.messages.filter(role=Message.Role.USER).exclude(
+        text=""
+    )
+    return ToolCall.objects.filter(
+        message__conversation=message.conversation,
+        message__pk__gt=asked.last().pk,
+        name=EXPLAIN["name"],
+        state=ToolCall.State.DONE,
+    ).exists()
+
+
 def add_calls(message, user):
     """Keep what Claude wants to do, and let changes wait for approval."""
-    for block in message.content:
-        if block["type"] != "tool_use":
-            continue
+    names = {block.get("name") for block in message.content}
+    starts_over = NEW_CONVERSATION["name"] in names and can_start_over(message)
+    blocks = [block for block in message.content if block["type"] == "tool_use"]
+    for block in sorted(blocks, key=lambda block: block["name"] != EXPLAIN["name"]):
         call = ToolCall(
             message=message,
             tool_use_id=block["id"],
@@ -264,7 +366,25 @@ def add_calls(message, user):
             arguments=block["input"],
             state=ToolCall.State.READY,
         )
-        if call.name in TOOLS and not is_read_only(call.name):
+        is_new = call.name == NEW_CONVERSATION["name"]
+        if is_new != starts_over:
+            call.state = ToolCall.State.FAILED
+            text = "Answer the question here." if is_new else "This was not done."
+            call.result = [{"type": "text", "text": text}]
+        elif call.name == EXPLAIN["name"]:
+            is_done = is_complete(call.arguments)
+            call.state = ToolCall.State.DONE if is_done else ToolCall.State.FAILED
+            text = "The user sees this." if is_done else "Fill in all parts."
+            call.result = [{"type": "text", "text": text}]
+        elif (
+            call.name in TOOLS
+            and not is_read_only(call.name)
+            and call.name not in WITHOUT_EXPLANATION
+            and not is_explained(message)
+        ):
+            call.state = ToolCall.State.FAILED
+            call.result = [{"type": "text", "text": UNEXPLAINED}]
+        elif call.name in TOOLS and not is_read_only(call.name):
             call.state = ToolCall.State.WAITING
             try:
                 call.preview = make_preview(call.name, call.arguments, user)
@@ -319,20 +439,29 @@ def use_tools(message, user):
         call.save(update_fields=["state", "result"])
 
 
-def do_step(conversation):
-    """Do the next thing, unless another request is already doing that."""
+def do_step(conversation, page=""):
+    """
+    Do the next thing, unless another request is already doing that.
+
+    Gives the conversation that goes on, which is a new one for another subject.
+    """
+    current = conversation
     now = timezone.now()
     free = Conversation.objects.filter(
         Q(busy_until=None) | Q(busy_until__lt=now), pk=conversation.pk
     )
     if not free.update(busy_until=now + BUSY_PERIOD):
-        return False
+        return None
     try:
         conversation.refresh_from_db()
         if get_state(conversation) == "busy":
             message = get_last_message(conversation)
             if message.role == Message.Role.USER:
                 answer(conversation)
+            elif call := message.calls.filter(
+                name=NEW_CONVERSATION["name"], state=ToolCall.State.READY
+            ).first():
+                current = start_over(conversation, call, page)
             else:
                 use_tools(message, conversation.user)
                 conversation.messages.create(
@@ -346,7 +475,7 @@ def do_step(conversation):
     finally:
         conversation.busy_until = None
         conversation.save()
-    return True
+    return current
 
 
 def decide(calls, is_approved):

@@ -65,6 +65,53 @@ class TicketTest(FrontendTestCase):
         self.assertEqual([s["count"] for s in response.context["states"]], [4, 1, 1])
         self.assertEqual([k["count"] for k in response.context["kinds"]], [1, 1, 2])
 
+    def test_sort(self):
+        bach = Contact.objects.create(company_name="bach BV")
+        tickets = [
+            Ticket.objects.create(description="", contact=contact)
+            for contact in (self.clara, None, bach)
+        ]
+        first, second, third = [ticket.pk for ticket in tickets]
+        now = timezone.now()
+        for age, pk in enumerate((second, third, first)):
+            Ticket.objects.filter(pk=pk).update(
+                date_created=now - timedelta(days=pk),
+                date_updated=now - timedelta(days=age),
+            )
+        self.assertEqual(self.get_tickets(sort="created"), [third, second, first])
+        self.assertEqual(self.get_tickets(sort="-created"), [first, second, third])
+        self.assertEqual(self.get_tickets(sort="updated"), [first, third, second])
+        self.assertEqual(self.get_tickets(sort="-updated"), [second, third, first])
+        self.assertEqual(self.get_tickets(sort="name"), [third, first, second])
+        self.assertEqual(self.get_tickets(sort="x"), [first, second, third])
+
+    def test_filter_by_type(self):
+        double = TicketType.objects.create(name="repair ")
+        loan = TicketType.objects.create(name="Loan")
+        first = Ticket.objects.create(description="", ticket_type=self.repair)
+        second = Ticket.objects.create(description="", ticket_type=double)
+        Ticket.objects.create(description="", ticket_type=loan)
+        Ticket.objects.create(description="", ticket_type=loan, closed=True)
+        params = {"type": "repair", "sort": "created"}
+        self.assertEqual(self.get_tickets(**params), [first.pk, second.pk])
+        self.assertEqual(len(self.get_tickets(type="x")), 3)
+
+        response = self.client.get(self.url("tickets"), params)
+        self.assertEqual(
+            [(item["label"], item["count"]) for item in response.context["types"]],
+            [("Loan", 1), ("Repair", 2)],
+        )
+        self.assertEqual([s["count"] for s in response.context["states"]], [2, 0, 0])
+
+    def test_back_to_the_same_list(self):
+        ticket = Ticket.objects.create(description="", ticket_type=self.repair)
+        self.get_tickets(sort="created", type="repair", page=1)
+        url = f"{self.url('tickets')}?sort=created&type=repair"
+        response = self.client.get(ticket.get_absolute_url())
+        self.assertEqual(response.context["tickets_url"], url)
+        response = self.client.post(ticket.get_absolute_url(), {"action": "close"})
+        self.assertRedirects(response, url)
+
     def test_list_grows_while_scrolling(self):
         for _number in range(65):
             Ticket.objects.create(description="", ticket_type=self.repair)

@@ -7,6 +7,8 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext as _
 from markdown import markdown
 
+from assistant.claude import NEW_CONVERSATION
+from assistant.explanation import EXPLAIN, UNEXPLAINED
 from assistant.navigation import OPEN_PAGE
 from mcp_server.tools import TOOLS
 
@@ -43,6 +45,10 @@ def as_answer(text):
 def tool_title(name):
     if name == OPEN_PAGE["name"]:
         return _("Open page")
+    if name == NEW_CONVERSATION["name"]:
+        return _("New conversation")
+    if name == EXPLAIN["name"]:
+        return _("Explanation")
     return _(TOOLS[name].definition["title"]) if name in TOOLS else name
 
 
@@ -50,3 +56,16 @@ def tool_title(name):
 def result_text(call):
     blocks = call.result or []
     return "\n".join(block["text"] for block in blocks if block["type"] == "text")
+
+
+@register.filter
+def is_explanation(call):
+    return call.name == EXPLAIN["name"]
+
+
+@register.filter
+def is_hidden(call):
+    """What Claude has to do again does not concern the user."""
+    return call.state == "failed" and (
+        is_explanation(call) or result_text(call) == UNEXPLAINED
+    )

@@ -1,5 +1,5 @@
 {% load i18n l10n assistant_tags %}
-<div class="assistant-messages" data-assistant-messages aria-live="polite"{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
+<div class="assistant-messages" data-assistant-messages aria-live="polite"{% if is_changed %} data-page-changed{% endif %}{% if page_to_open %} data-page-to-open="{{ page_to_open }}"{% endif %}>
     {% if not conversation %}
         <p class="text-secondary">{% translate "Ask something about Landolfio or Moneybird, or say what has to be done. Nothing changes before you approve it." %}</p>
         <div class="d-grid gap-2">
@@ -11,13 +11,23 @@
             <button type="button" class="btn btn-light text-start" data-assistant-example>{{ example_3 }}</button>
         </div>
     {% endif %}
+    {% if conversation.previous_id %}
+        <div class="assistant-call">
+            <i class="fas fa-plus fa-fw" aria-hidden="true"></i>
+            {% translate "New conversation, because this is about something else." %}
+            {% if can_go_back %}<button type="button" class="btn btn-sm btn-light ms-1" hx-post="{% url 'assistant:previous' conversation.pk %}" hx-target="#assistant-conversation">{% translate "Back to the previous one" %}</button>{% endif %}
+        </div>
+    {% endif %}
     {% for message in entries %}
         {% if message.role == "user" %}
             {% if message.text %}<div class="assistant-question">{{ message.text|linebreaksbr }}</div>{% endif %}
         {% else %}
             {% if message.text %}<div class="assistant-answer">{{ message.text|as_answer }}</div>{% endif %}
             {% for call in message.calls.all %}
-                {% if call.preview %}
+                {% if call|is_hidden %}
+                {% elif call|is_explanation %}
+                    {% include "assistant/explanation.html" %}
+                {% elif call.preview %}
                     {% include "assistant/change.html" %}
                 {% else %}
                     <div class="assistant-call">
@@ -31,7 +41,7 @@
     {% if waiting_count > 1 %}
         <form class="d-flex gap-2" hx-post="{% url 'assistant:decide' conversation.pk %}" hx-target="#assistant-conversation">
             {% for message in entries %}{% for call in message.calls.all %}{% if call.state == "waiting" %}<input type="hidden" name="shown" value="{{ call.pk|unlocalize }}">{% endif %}{% endfor %}{% endfor %}
-            <button type="submit" class="btn btn-primary" name="decision" value="approve">{% blocktranslate %}Do all {{ waiting_count }}{% endblocktranslate %}</button>
+            <button type="submit" class="btn btn-primary" name="decision" value="approve">{% blocktranslate %}Do all {{ waiting_count }}{% endblocktranslate %}{% if email_count %} · {% blocktranslate count count=email_count %}sends {{ count }} email{% plural %}sends {{ count }} emails{% endblocktranslate %}{% endif %}</button>
             <button type="submit" class="btn btn-light" name="decision" value="decline">{% translate "None of these" %}</button>
         </form>
     {% endif %}
