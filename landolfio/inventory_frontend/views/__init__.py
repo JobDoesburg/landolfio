@@ -7,6 +7,7 @@ from .attachments import (
     AttachmentThumbnailView,
 )
 from .bulk import BulkUpdateView, LabelsView
+from .changes import ChangeListView
 from .dashboard import DashboardView, PublicIndexView
 from .in_house import InHouseView
 from .lists import (
@@ -91,6 +92,7 @@ __all__ = [
     "AttachmentThumbnailView",
     "AttachmentUploadView",
     "BulkUpdateView",
+    "ChangeListView",
     "ContactAutocompleteView",
     "CustomerModeView",
     "DashboardView",

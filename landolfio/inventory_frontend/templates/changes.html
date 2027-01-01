@@ -1,0 +1,34 @@
+{% extends "app_base.html" %}
+{% load i18n l10n inventory_tags %}
+
+{% block title %}{% translate "All changes" %} · {% endblock %}
+
+{% block content %}
+    {% url 'inventory_frontend:changes' as changes_url %}
+    <div class="mx-auto ticket-page">
+        <h1 class="h4 mb-3 page-heading">{% translate "All changes" %}</h1>
+        <section class="panel mb-3">
+            <div class="d-flex flex-wrap gap-2">
+                <a class="chip {% if filter.kind %}chip-plain{% endif %}" href="{% querystring kind=None page=None %}"><i class="fas fa-list"></i>{% translate "Everything" %}</a>
+                {% for item in kinds %}<a class="chip {% if item.name != filter.kind %}chip-plain{% endif %}" href="{% querystring kind=item.name page=None %}"><i class="fas {{ item.icon }}"></i>{{ item.label }}</a>{% endfor %}
+                {% if filter.asset %}<a class="chip" href="{% querystring asset=None page=None %}">{% if asset %}{{ asset.name }}{% else %}{% translate "One instrument" %}{% endif %}<i class="fas fa-times small"></i></a>{% endif %}
+            </div>
+            <form method="get" class="change-filter mt-3">
+                {% if filter.kind %}<input type="hidden" name="kind" value="{{ filter.kind }}">{% endif %}
+                {% if filter.asset %}<input type="hidden" name="asset" value="{{ filter.asset }}">{% endif %}
+                <label class="change-query">{% translate "Search" %}<input type="search" class="form-control" name="q" value="{{ filter.query }}" autocomplete="off" placeholder="{% translate 'Number, name or text' %}"></label>
+                <label>{% translate "What happened" %}<select class="form-select" name="action"><option value="">{% translate "Everything" %}</option>{% for item in actions %}<option value="{{ item.name }}" {% if item.name == filter.action %}selected{% endif %}>{{ item.label }}</option>{% endfor %}</select></label>
+                <label>{% translate "By whom" %}<select class="form-select" name="user"><option value="">{% translate "Everybody" %}</option>{% for item in users %}<option value="{{ item.pk|unlocalize }}" {% if item == filter.user %}selected{% endif %}>{% firstof item.get_full_name item.get_username %}</option>{% endfor %}</select></label>
+                <label>{% translate "Until and including" %}<input type="date" class="form-control" name="until" value="{{ filter.until|date:'Y-m-d' }}"></label>
+                <button type="submit" class="btn btn-light"><i class="fas fa-search me-2"></i>{% translate "Search" %}</button>
+            </form>
+            {% if is_filtered %}<a class="small d-inline-block mt-2" href="{{ changes_url }}">{% translate "Clear all filters" %}</a>{% endif %}
+        </section>
+        {% if changes %}
+            <div class="panel ticket-list" data-list>{% include "partials/change_items.html" %}</div>
+            {% include "partials/to_top.html" with top_url=changes_url %}
+        {% else %}
+            <div class="panel text-center py-5"><i class="fas fa-search fa-3x text-secondary mb-3"></i><p class="h5 mb-0">{% translate "No changes found" %}</p></div>
+        {% endif %}
+    </div>
+{% endblock %}

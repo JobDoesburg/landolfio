@@ -185,4 +185,4 @@ class LogEntryAdminTest(FrontendTestCase):
 
     def test_link_on_the_page_of_an_asset(self):
         response = self.client.get(self.url("detail", self.asset.pk))
-        self.assertContains(response, f"{self.list_url}?asset={self.asset.pk}")
+        self.assertContains(response, f"{self.url('changes')}?asset={self.asset.pk}")

@@ -1,0 +1,21 @@
+{% load i18n inventory_tags %}
+{% if show_previous %}{% translate "Show previous" as label %}{% include "partials/list_more.html" with id="list-previous" number=page_obj.previous_page_number icon="fa-arrow-up" %}{% endif %}
+{% for group in changes %}
+    {% if group.is_first_older and explain_older %}<p class="change-note small text-secondary mb-0"><i class="fas fa-circle-info me-2"></i>{% translate "Before this, Landolfio did not keep track of who changed what. You only see what was added, on the day it happened." %}</p>{% endif %}
+    <article class="change-row" data-page="{{ page_obj.number }}">
+        {% if group.asset %}{% include "partials/photo.html" with asset=group.asset photo_class="thumb flex-shrink-0" %}{% else %}<span class="photo-placeholder thumb flex-shrink-0"><i class="fas {{ group.icon }}"></i></span>{% endif %}
+        <div class="ticket-main">
+            <div class="change-heading">
+                {% if group.asset %}<span><a class="asset-name fs-6" href="{% asset_url group.asset %}">{{ group.asset.name }}</a> {% asset_markers group.asset %} <span class="small text-secondary">{{ group.asset.category.name_singular }}{% if group.asset.size %} · {{ group.asset.size }}{% endif %}</span></span>{% elif group.url %}<a class="fw-semibold" href="{{ group.url }}">{{ group.title }}</a>{% else %}<strong>{{ group.title }}</strong>{% endif %}
+                <span class="small text-secondary">{% if group.who %}<i class="fas fa-user me-1"></i>{{ group.who }} {% endif %}{% if group.source %}{{ group.source }} {% endif %}{% if group.who or group.source %}· {% endif %}{% if group.at %}{{ group.at|date:"d-m-Y H:i" }}{% else %}{{ group.day|date:"d-m-Y" }}{% endif %}</span>
+            </div>
+            {% for line in group.lines %}
+                <div class="change-line small">
+                    <span class="badge change-{{ line.action }}">{% if line.action == "added" %}{% translate "Added" %}{% elif line.action == "removed" %}{% translate "Removed" %}{% else %}{% translate "Changed" %}{% endif %}</span>
+                    <div><strong>{{ line.name }}</strong>{% for change in line.changes %}<div>{{ change.name }}: {% if line.action == "changed" %}{% if change.old %}<del>{{ change.old|truncatechars:200 }}</del>{% else %}–{% endif %} → {{ change.new|default:"–"|truncatechars:200 }}{% else %}{% firstof change.new change.old as value %}{{ value|truncatechars:300 }}{% endif %}</div>{% endfor %}</div>
+                </div>
+            {% endfor %}
+        </div>
+    </article>
+{% endfor %}
+{% if show_next %}{% translate "Show more" as label %}{% include "partials/list_more.html" with id="list-next" number=page_obj.next_page_number icon="fa-arrow-down" %}{% endif %}
