@@ -77,36 +77,44 @@ def check_contract(ticket, assets, administration):
     asset_ids = {asset.pk for asset in assets}
     start = get_start(ticket)
 
-    def belongs_to_ticket(data):
+    def get_linked(data):
         lines = [line["description"] or "" for line in data["details"]]
-        found, _unknown = match_numbers(
-            "\n".join([data["reference"] or "", *lines]), numbers
-        )
-        if asset_ids and found:
-            return bool(asset_ids.intersection(found))
+        text = "\n".join([data["reference"] or "", *lines])
+        return asset_ids.intersection(match_numbers(text, numbers)[0])
+
+    def is_recent(data):
         day = parse_date(data["estimate_date"] or "")
         return day is None or day >= start
 
     estimates = [
-        data
+        (get_linked(data), data)
         for data in fetch_documents(administration, "estimates", ticket.contact)
-        if data["state"] not in WITHDRAWN and belongs_to_ticket(data)
+        if data["state"] not in WITHDRAWN
     ]
+    estimates = [item for item in estimates if item[0] or is_recent(item[1])]
     if not estimates:
         return Requirement(label, MISSING, _("There is no rental agreement yet."))
-    data = max(
-        estimates, key=lambda item: (item["sent_at"] or "", item["estimate_date"] or "")
+    linked, data = max(
+        estimates,
+        key=lambda item: (
+            len(item[0]),
+            item[1]["sent_at"] or "",
+            item[1]["estimate_date"] or "",
+        ),
     )
     name = " · ".join(filter(None, [data["estimate_id"], data["reference"]]))
-    url = get_document_url("estimates", data)
-    if not data["sent_at"]:
+    if data["sent_at"]:
+        text = _("%(name)s, sent on %(date)s") % {
+            "name": name,
+            "date": format_date(parse_date(data["sent_at"][:10])),
+        }
+    else:
         text = _("%(name)s is not sent yet.") % {"name": name or _("The draft")}
-        return Requirement(label, CHECK, text, url)
-    text = _("%(name)s, sent on %(date)s") % {
-        "name": name,
-        "date": format_date(parse_date(data["sent_at"][:10])),
-    }
-    return Requirement(label, DONE, text, url)
+    missing = ", ".join(asset.name for asset in assets if asset.pk not in linked)
+    if missing:
+        text += "\n" + _("Not on the rental agreement: %(names)s") % {"names": missing}
+    state = DONE if data["sent_at"] and not missing else CHECK
+    return Requirement(label, state, text, get_document_url("estimates", data))
 
 
 def check_subscription(ticket, assets):
