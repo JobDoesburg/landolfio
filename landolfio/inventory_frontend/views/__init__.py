@@ -57,6 +57,7 @@ from .tickets import (
     TicketDetailView,
     TicketListView,
     TicketRegisterView,
+    TicketRequirementsView,
     TicketUpdateView,
 )
 from .rentals import (
@@ -131,6 +132,7 @@ __all__ = [
     "TicketDetailView",
     "TicketListView",
     "TicketRegisterView",
+    "TicketRequirementsView",
     "TicketUpdateView",
     "WorkshopMoveView",
     "WorkshopView",
