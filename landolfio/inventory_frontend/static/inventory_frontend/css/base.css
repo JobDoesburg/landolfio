@@ -1,4 +1,5 @@
 :root {
+    --app-nav-height: 3.5rem;
     --app-accent: #8a4b22;
     --app-accent-dark: #6d3916;
     --app-accent-soft: #f6ece4;
@@ -77,6 +78,10 @@ body.app {
     z-index: 1031;
 }
 
+.app-nav .container-fluid {
+    min-height: calc(var(--app-nav-height) - 1px);
+}
+
 .app-nav .nav-link {
     border-radius: 0.375rem;
     color: var(--app-muted);
@@ -95,6 +100,10 @@ body.app {
 }
 
 @media (min-width: 992px) and (max-width: 1999.98px) {
+    :root {
+        --app-nav-height: 4.25rem;
+    }
+
     .app-nav .nav-link,
     .app-nav .btn-light {
         align-items: center;

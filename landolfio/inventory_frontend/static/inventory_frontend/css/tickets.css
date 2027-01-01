@@ -11,6 +11,7 @@
 
 .ticket-states a {
     align-items: center;
+    background: #fff;
     border: 1px solid var(--app-border);
     border-radius: 0.5rem;
     color: var(--app-ink);

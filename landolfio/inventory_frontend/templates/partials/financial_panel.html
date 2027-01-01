@@ -19,7 +19,7 @@
             <dt>{% translate "Margin" %}</dt><dd>{% if asset.is_margin_asset %}<i class="fas fa-recycle me-1"></i>{% endif %}{{ asset.is_margin_asset|yesno:_("Yes,No") }}</dd>
         {% endif %}
         <dt>{% translate "Moneybird" %}</dt>
-        <dd>{% if asset.moneybird_asset_id %}<a href="{{ asset.moneybird_asset_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt small me-1"></i>{{ asset.moneybird_asset_name }}</a>{% elif asset.collection.commerce %}{% translate "Not linked" %}{% else %}{% translate "Not applicable" %}{% endif %}</dd>
+        <dd>{% if asset.moneybird_asset_id %}<a href="{{ asset.moneybird_asset_url }}" target="_blank" rel="noopener"><i class="fas fa-external-link-alt small me-1"></i>{{ asset.moneybird_asset_name|unlocalize }}</a>{% elif asset.collection.commerce %}{% translate "Not linked" %}{% else %}{% translate "Not applicable" %}{% endif %}</dd>
         {% with subscription=asset.latest_subscription %}{% if subscription %}
             <dt>{% translate "Subscription" %}</dt>
             <dd>

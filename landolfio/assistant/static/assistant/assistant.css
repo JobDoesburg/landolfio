@@ -23,6 +23,15 @@
     display: none;
 }
 
+/* Room for the button, so it does not cover the end of a page */
+body.app:has(.assistant-button) {
+    padding-bottom: 4rem;
+}
+
+body:has(.assistant-button) .to-top {
+    bottom: 4.75rem;
+}
+
 .assistant {
     background: #fff;
     border-left: 1px solid var(--app-border);
@@ -44,8 +53,10 @@
     align-items: center;
     border-bottom: 1px solid var(--app-border);
     display: flex;
+    flex: none;
     gap: 0.5rem;
-    padding: 0.6rem 1rem;
+    min-height: var(--app-nav-height);
+    padding: 0.5rem 1rem;
 }
 
 .assistant-conversation {
@@ -191,7 +202,7 @@
 }
 
 .assistant-problem {
-    align-items: center;
+    align-items: flex-start;
     border-top: 1px solid var(--app-border);
     display: flex;
     flex-wrap: wrap;
@@ -226,15 +237,52 @@
 }
 
 .assistant-note {
-    align-items: center;
-    display: flex;
+    align-items: start;
+    display: grid;
     gap: 0.5rem;
-    margin-bottom: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 2.75rem;
+}
+
+.assistant-note + .assistant-note {
+    border-top: 1px solid var(--app-border);
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+}
+
+.assistant-note textarea {
+    field-sizing: content;
+    min-height: 2.4rem;
+}
+
+.assistant-note .btn-primary {
+    grid-column: span 2;
+}
+
+@media (max-width: 575.98px) {
+    .assistant-note {
+        grid-template-columns: minmax(0, 1fr) 2.75rem;
+    }
+
+    .assistant-note textarea {
+        grid-column: 1 / -1;
+    }
 }
 
 @media (max-width: 991.98px) {
     .assistant-button {
         bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    }
+
+    body.app:has(.assistant-button) {
+        padding-bottom: calc(8.5rem + env(safe-area-inset-bottom));
+    }
+
+    body:has(.assistant-button) .to-top {
+        bottom: calc(8.5rem + env(safe-area-inset-bottom));
+    }
+
+    body:has(.selection-bar:not([hidden])) .assistant-button {
+        display: none;
     }
 
     body.has-assistant {
@@ -253,6 +301,28 @@
 @media (min-width: 1200px) {
     body.has-assistant {
         padding-right: 26rem;
+    }
+
+    .has-assistant .to-top {
+        right: 27rem;
+    }
+}
+
+/* Next to the assistant there is only room for the icons of the menu */
+@media (min-width: 1200px) and (max-width: 1799.98px) {
+    .has-assistant .app-nav .container-fluid {
+        gap: 0.5rem !important;
+    }
+
+    .has-assistant .app-nav .nav-link,
+    .has-assistant .app-nav .btn-light {
+        font-size: 0;
+        gap: 0;
+        padding: 0.5rem 0.6rem;
+    }
+
+    .has-assistant .app-nav .trial-badge {
+        display: none;
     }
 }
 

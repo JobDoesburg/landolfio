@@ -30,9 +30,9 @@
     <div class="row g-3">
         <div class="col-lg-8">
             <section class="panel">
-                <div class="d-flex align-items-baseline">
+                <div class="d-flex align-items-baseline gap-3">
                     <h2 class="panel-title me-auto">{% translate "Recently added or changed" %}</h2>
-                    {% if perms.auditlog.view_logentry %}<a class="small" href="{% url 'inventory_frontend:changes' %}">{% translate "All changes" %}</a>{% endif %}
+                    {% if perms.auditlog.view_logentry %}<a class="small text-nowrap" href="{% url 'inventory_frontend:changes' %}">{% translate "All changes" %}</a>{% endif %}
                 </div>
                 {% for item in recent_assets %}
                     {% with asset=item.asset %}
@@ -44,7 +44,7 @@
                                 <div class="small text-secondary text-truncate">{% if item.contact %}<i class="fas fa-user me-1"></i>{{ item.contact }}{% if item.comments %} · {% endif %}{% endif %}{{ item.comments|truncatechars:80 }}</div>
                             </div>
                             <div class="text-end flex-shrink-0">
-                                {% if item.kind == "status" %}{% status_badge item.status %}{% elif item.kind == "created" %}<span class="badge text-bg-light">{% translate "Added" %}</span>{% else %}<span class="badge text-bg-light">{% translate "Changed" %}</span>{% endif %}
+                                {% if item.kind == "status" %}{% status_badge item.status %}{% elif item.kind == "created" %}<span class="badge bg-light text-dark border">{% translate "Added" %}</span>{% else %}<span class="badge bg-light text-dark border">{% translate "Changed" %}</span>{% endif %}
                                 <div class="small text-secondary">{{ item.changed_at|date:"d-m-Y H:i" }}</div>
                             </div>
                         </div>
@@ -59,23 +59,23 @@
         <div class="col-lg-4 d-flex flex-column gap-3">
             <section class="panel">
                 <h2 class="panel-title">{% translate "Points of attention" %}</h2>
-                {% if renter_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}#renters"><span><i class="fas fa-handshake fa-fw text-secondary me-2"></i>{% translate "Process new renters" %}</span><span class="filter-count">{{ renter_count }}</span></a>{% endif %}
-                {% if handed_out_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}"><span><i class="fas fa-hand-holding fa-fw text-secondary me-2"></i>{% translate "Handed out, no form yet" %}</span><span class="filter-count">{{ handed_out_count }}</span></a>{% endif %}
-                {% if purchase_counts.on_the_way %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}"><span><i class="fas fa-truck fa-fw text-secondary me-2"></i>{% translate "Purchases on the way" %}</span><span class="filter-count">{{ purchase_counts.on_the_way }}</span></a>{% endif %}
-                {% if purchase_counts.to_book %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}?state=booking"><span><i class="fas fa-file-invoice fa-fw text-secondary me-2"></i>{% translate "Purchases to be booked" %}</span><span class="filter-count">{{ purchase_counts.to_book }}</span></a>{% endif %}
-                {% if photo_check_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}"><span><i class="fas fa-images fa-fw text-secondary me-2"></i>{% translate "Check photos" %}</span><span class="filter-count">{{ photo_check_count }}</span></a>{% endif %}
-                {% if photo_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}#to-photograph"><span><i class="fas fa-camera fa-fw text-secondary me-2"></i>{% translate "To be photographed" %}</span><span class="filter-count">{{ photo_count }}</span></a>{% endif %}
+                {% if renter_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}#renters"><i class="fas fa-handshake fa-fw text-secondary mt-1"></i><span>{% translate "Process new renters" %}</span><span class="filter-count">{{ renter_count }}</span></a>{% endif %}
+                {% if handed_out_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:rentals' %}"><i class="fas fa-hand-holding fa-fw text-secondary mt-1"></i><span>{% translate "Handed out, no form yet" %}</span><span class="filter-count">{{ handed_out_count }}</span></a>{% endif %}
+                {% if purchase_counts.on_the_way %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}"><i class="fas fa-truck fa-fw text-secondary mt-1"></i><span>{% translate "Purchases on the way" %}</span><span class="filter-count">{{ purchase_counts.on_the_way }}</span></a>{% endif %}
+                {% if purchase_counts.to_book %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:purchases' %}?state=booking"><i class="fas fa-file-invoice fa-fw text-secondary mt-1"></i><span>{% translate "Purchases to be booked" %}</span><span class="filter-count">{{ purchase_counts.to_book }}</span></a>{% endif %}
+                {% if photo_check_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}"><i class="fas fa-images fa-fw text-secondary mt-1"></i><span>{% translate "Check photos" %}</span><span class="filter-count">{{ photo_check_count }}</span></a>{% endif %}
+                {% if photo_count %}<a class="d-flex gap-2 text-decoration-none py-1" href="{% url 'inventory_frontend:photos' %}#to-photograph"><i class="fas fa-camera fa-fw text-secondary mt-1"></i><span>{% translate "To be photographed" %}</span><span class="filter-count">{{ photo_count }}</span></a>{% endif %}
                 {% for warning in warnings %}
-                    <a class="d-flex gap-2 text-decoration-none py-1" href="{{ list_url }}?warning={{ warning.slug }}"><span><i class="fas fa-exclamation-triangle fa-fw text-warning me-2"></i>{{ warning.label }}</span><span class="filter-count">{{ warning.count }}</span></a>
+                    <a class="d-flex gap-2 text-decoration-none py-1" href="{{ list_url }}?warning={{ warning.slug }}"><i class="fas fa-exclamation-triangle fa-fw text-warning mt-1"></i><span>{{ warning.label }}</span><span class="filter-count">{{ warning.count }}</span></a>
                 {% empty %}
                     {% if not photo_count and not photo_check_count and not renter_count and not handed_out_count and not purchase_counts.on_the_way and not purchase_counts.to_book %}<p class="text-secondary mb-0">{% translate "Everything is in order." %}</p>{% endif %}
                 {% endfor %}
             </section>
 
             <section class="panel">
-                <div class="d-flex align-items-baseline">
+                <div class="d-flex align-items-baseline gap-3">
                     <h2 class="panel-title me-auto">{% translate "Open tickets" %} <span class="filter-count">{{ ticket_count }}</span></h2>
-                    <a class="small" href="{% url 'inventory_frontend:tickets' %}">{% translate "All tickets" %}</a>
+                    <a class="small text-nowrap" href="{% url 'inventory_frontend:tickets' %}">{% translate "All tickets" %}</a>
                 </div>
                 {% for ticket in tickets %}
                     <div class="py-2 {% if not forloop.first %}border-top{% endif %}">

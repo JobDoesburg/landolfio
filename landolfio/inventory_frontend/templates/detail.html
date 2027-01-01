@@ -129,7 +129,7 @@
                 </form>
                 <dl class="facts small border-top pt-3 mt-3">
                     <dt>{% translate "Collection" %}</dt><dd>{{ asset.collection.name }}</dd>
-                    <dt>{% translate "Purchased" %}</dt><dd>{% if asset.start_date %}<i class="fas fa-calendar me-1"></i>{% endif %}{{ asset.start_date|date:"d-m-Y"|default:"–" }}</dd>
+                    <dt>{% translate "Purchased" %}</dt><dd>{{ asset.start_date|date:"d-m-Y"|default:"–" }}</dd>
                     <dt>{% translate "Created" %}</dt><dd>{{ asset.created_at|date:"d-m-Y H:i" }}</dd>
                     <dt>{% translate "Updated" %}</dt><dd>{{ asset.updated_at|date:"d-m-Y H:i" }}</dd>
                     {% if scan_tags %}<dt>{% translate "Scan tag" %}</dt><dd>{% for tag in scan_tags %}{{ tag }}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>{% endif %}

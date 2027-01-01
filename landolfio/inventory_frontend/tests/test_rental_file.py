@@ -300,7 +300,7 @@ class RentalFileTest(FrontendTestCase):
         self.add_open_invoice("20.5", "2026-04-14", "reminded")
         item = self.get_item("Facturen")
         self.assertEqual(item.state, "check")
-        self.assertIn("€ 41,50 is niet op tijd betaald", item.text)
+        self.assertIn("€41,50 is niet op tijd betaald", item.text)
         self.assertIn("14-03-2026", item.text)
 
     def test_deposit_is_not_paid_out(self):
@@ -308,7 +308,7 @@ class RentalFileTest(FrontendTestCase):
         self.add_deposit(100)
         self.take_back(self.violin)
         self.add_open_invoice("-100.0", None, "draft")
-        self.assertIn("Concept van € -100,00", self.get_item("Facturen").text)
+        self.assertIn("Concept van €-100,00", self.get_item("Facturen").text)
         self.invoices.clear()
         self.add_open_invoice("-100.0", "2026-06-01", "late")
         self.assertIn("nog niet uitbetaald", self.get_item("Facturen").text)

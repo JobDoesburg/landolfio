@@ -3252,7 +3252,7 @@ msgstr "%(contact)s heeft hier ook een abonnement voor: %(subscription)s"
 
 #, python-format
 msgid "€ %(amount)s, invoiced on %(date)s"
-msgstr "€ %(amount)s, gefactureerd op %(date)s"
+msgstr "€%(amount)s, gefactureerd op %(date)s"
 
 #~ msgid "Name or tag"
 #~ msgstr "Naam of label"
@@ -3628,11 +3628,11 @@ msgstr "Er is geen borg gefactureerd."
 
 #, python-format
 msgid "€ %(amount)s, invoiced on %(date)s (%(number)s)"
-msgstr "€ %(amount)s, gefactureerd op %(date)s (%(number)s)"
+msgstr "€%(amount)s, gefactureerd op %(date)s (%(number)s)"
 
 #, python-format
 msgid "There already was € %(amount)s, from %(date)s (%(number)s)"
-msgstr "Er was al € %(amount)s, van %(date)s (%(number)s)"
+msgstr "Er was al €%(amount)s, van %(date)s (%(number)s)"
 
 msgid "not paid yet"
 msgstr "nog niet betaald"
@@ -3763,19 +3763,19 @@ msgstr "Facturen"
 
 #, python-format
 msgid "Draft of € %(amount)s is not sent yet"
-msgstr "Concept van € %(amount)s is nog niet verstuurd"
+msgstr "Concept van €%(amount)s is nog niet verstuurd"
 
 #, python-format
 msgid "€ %(amount)s is not paid out to the customer yet"
-msgstr "€ %(amount)s is nog niet uitbetaald aan de klant"
+msgstr "€%(amount)s is nog niet uitbetaald aan de klant"
 
 #, python-format
 msgid "€ %(amount)s is not paid in time, the oldest was due on %(date)s"
-msgstr "€ %(amount)s is niet op tijd betaald, de oudste had op %(date)s betaald moeten zijn"
+msgstr "€%(amount)s is niet op tijd betaald, de oudste had op %(date)s betaald moeten zijn"
 
 #, python-format
 msgid "€ %(amount)s still has to be paid, that is not late yet"
-msgstr "€ %(amount)s staat nog open, dat is nog niet te laat"
+msgstr "€%(amount)s staat nog open, dat is nog niet te laat"
 
 msgid "Everything is paid."
 msgstr "Alles is betaald."
