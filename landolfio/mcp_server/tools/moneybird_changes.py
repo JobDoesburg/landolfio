@@ -1,6 +1,6 @@
 """
-What Claude can change on Moneybird: contacts, mandates, subscriptions, drafts and
-purchases.
+What Claude can change on Moneybird: contacts, mandates, products, subscriptions,
+drafts and purchases.
 
 Each `prepare_` function checks a change and collects what is there now, so that it can
 also be shown before somebody approves it. Nothing here sends an invoice.
@@ -85,6 +85,31 @@ LINES = {
         "additionalProperties": False,
     },
 }
+
+PRODUCT = {
+    "title": {"type": "string"},
+    "description": {"type": "string", "description": "The text on the invoice"},
+    "price": {"type": "number"},
+    "frequency": {"type": "integer", "description": "Such as 3 for every 3 months"},
+    "frequency_type": {
+        "type": "string",
+        "enum": ["day", "week", "month", "quarter", "year"],
+    },
+    "ledger_account": NEW_LINE["ledger_account"],
+    "tax_rate": NEW_LINE["tax_rate"],
+}
+COPIED = (
+    "description",
+    "currency",
+    "frequency",
+    "frequency_type",
+    "ledger_account_id",
+    "tax_rate_id",
+    "workflow_id",
+    "document_style_id",
+    "product_type",
+    "vat_rate_type",
+)
 
 
 def change_moneybird(method, path, data=None):
@@ -256,6 +281,19 @@ def email_mandate_request(contact, message):
     return {"is_sent": True, "email": contact.email}
 
 
+def describe_product(data, accounts, rates):
+    return {
+        "id": data["id"],
+        "title": data.get("title"),
+        "description": data.get("description"),
+        "price": data.get("price"),
+        "frequency": data.get("frequency"),
+        "frequency_type": data.get("frequency_type"),
+        "ledger_account": accounts.get(data.get("ledger_account_id")),
+        "tax_rate": rates.get(data.get("tax_rate_id")),
+    }
+
+
 @tool(
     "Search products",
     {"query": {"type": "string"}, "page": {"type": "integer"}},
@@ -265,23 +303,108 @@ def email_mandate_request(contact, message):
 )
 def search_products(query="", page=1):
     """
-    Find products on Moneybird. One with a frequency can be used for a subscription, and
-    decides its price.
+    Find products on Moneybird, such as the rates for renting. One with a frequency can
+    be used for a subscription, and decides its price.
     """
     params = {"per_page": 50, "page": max(page, 1)}
     if query:
         params["query"] = query
-    return [
-        {
-            "id": product["id"],
-            "title": product.get("title"),
-            "description": product.get("description"),
-            "price": product.get("price"),
-            "frequency": product.get("frequency"),
-            "frequency_type": product.get("frequency_type"),
-        }
-        for product in read_moneybird("products", params)
-    ]
+    products = read_moneybird("products", params)
+    if not products:
+        return []
+    accounts, rates = get_ledger_accounts(), get_tax_rates("sales_invoice")
+    return [describe_product(product, accounts, rates) for product in products]
+
+
+def check_title(title, product=None):
+    if not title.strip():
+        raise ToolError("A product needs a title.")
+    for found in read_moneybird("products", {"per_page": 50, "query": title}):
+        name = (found.get("title") or "").strip().lower()
+        if found["id"] != product and name == title.strip().lower():
+            raise ToolError(f"{title} already exists, with the id {found['id']}.")
+
+
+def prepare_product(product=None, like=None, **values):
+    """What to send to Moneybird, and how the product was and becomes."""
+    if not values:
+        raise ToolError("Give what has to change.")
+    if "title" in values:
+        check_title(values["title"], product)
+    if values.get("frequency", 1) < 1:
+        raise ToolError("The frequency is at least 1.")
+    accounts, rates = get_ledger_accounts(), get_tax_rates("sales_invoice")
+    source = product or like
+    old = read_moneybird(f"products/{check_id(source)}") if source else {}
+    data = {name: old[name] for name in COPIED if like and old.get(name) is not None}
+    data |= {
+        name: values[name]
+        for name in ("title", "description", "frequency", "frequency_type")
+        if name in values
+    }
+    if "price" in values:
+        data["price"] = str(values["price"])
+    if "ledger_account" in values:
+        data["ledger_account_id"] = find_ledger_account(
+            values["ledger_account"], accounts
+        )
+    if "tax_rate" in values:
+        data["tax_rate_id"] = find_by_name(values["tax_rate"], rates, "tax rate")
+    if data.get("frequency_type"):
+        data.setdefault("frequency", old.get("frequency") or 1)
+    if not product and not (data.get("ledger_account_id") and data.get("tax_rate_id")):
+        raise ToolError("Give a product to copy, or a ledger account and a tax rate.")
+    before = describe_product(old, accounts, rates) if product else None
+    base = old if product else {"id": None}
+    return data, before, describe_product(base | data, accounts, rates)
+
+
+def save_product(method, path, data):
+    product = change_moneybird(method, path, {"product": data})
+    return describe_product(
+        product, get_ledger_accounts(), get_tax_rates("sales_invoice")
+    )
+
+
+@tool(
+    "Create product",
+    {
+        "like": MONEYBIRD_ID
+        | {"description": "Id from search_products of a product to copy the rest from"},
+        **PRODUCT,
+    },
+    ["title", "price"],
+    **CHANGE,
+)
+def create_product(**values):
+    """
+    Create a product, such as a rate for renting. Give an existing one of the same kind
+    with like, so that the ledger account, tax rate and frequency are the same. Without
+    it, a ledger_account and tax_rate are needed. Follow how the others are named, and
+    give the price in the same way: compare it with an invoice to see if VAT is included.
+    """
+    data, _old, _new = prepare_product(**values)
+    return save_product("post", "products", data)
+
+
+@tool(
+    "Change product",
+    {
+        "product": MONEYBIRD_ID | {"description": "Id from search_products"},
+        **PRODUCT,
+    },
+    ["product"],
+    destructiveHint=True,
+    **CHANGE,
+)
+def update_product(product, **values):
+    """
+    Change only the given details of a product. It is not known whether running
+    subscriptions with this product change along, so say that when the price changes,
+    and create a new product for a price that is only for new renters.
+    """
+    data, _old, _new = prepare_product(product, **values)
+    return save_product("patch", f"products/{product}", data)
 
 
 def describe_subscription(data):

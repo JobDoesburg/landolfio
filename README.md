@@ -80,7 +80,7 @@ export MONEYBIRD_API_KEY=...
 export MONEYBIRD_ADMINISTRATION_ID=...
 ```
 
-- Users who are not a superuser need the permission `assistant.use_assistant`, and `assistant.view_bookkeeping` for purchases, bank transactions and reports. To change contacts, mandates, subscriptions, draft invoices and purchases on Moneybird they need `assistant.change_moneybird`.
+- Users who are not a superuser need the permission `assistant.use_assistant`, and `assistant.view_bookkeeping` for purchases, bank transactions and reports. To change contacts, mandates, products, subscriptions, draft invoices and purchases on Moneybird they need `assistant.change_moneybird`.
 - The check for mistakes runs every hour when the task worker and the scheduler run. Otherwise, use "Check now" on `/assistant/problems/`.
 - `ASSISTANT_AUTOMATIC_TICKETS=True` (an environment variable) creates tickets for new problems. It is off by default.
 - The assistant proposes to remember what it learns, for everybody. `/assistant/memory/` shows it, to correct or delete.

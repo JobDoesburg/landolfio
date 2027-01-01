@@ -195,6 +195,65 @@ class MoneybirdChangesTest(FrontendTestCase):
             },
         )
 
+    def add_product(self):
+        product = {
+            "id": "3",
+            "title": "Tarief 10",
+            "price": "10.0",
+            "frequency": 1,
+            "frequency_type": "month",
+            "ledger_account_id": "2",
+            "tax_rate_id": "21",
+            "workflow_id": "9",
+        }
+        self.responses |= {"products": [product], "products/3": product}
+
+    def test_create_product(self):
+        self.add_product()
+        product = self.call("search_products")[0]
+        self.assertEqual(
+            (product["ledger_account"], product["tax_rate"]), ("Reparaties", "21% btw")
+        )
+        arguments = {"title": "Tarief 12", "price": 12, "like": "3"}
+        _subject, rows = self.preview("create_product", **arguments)
+        self.assertEqual(
+            [new for _old, new in rows],
+            ["Tarief 12", "–", "€ 12.00", "1 × maand", "Reparaties", "21% btw"],
+        )
+        self.administration.post.return_value = {"id": "4"}
+        self.call("create_product", **arguments)
+        self.administration.post.assert_called_once_with(
+            "products",
+            data={
+                "product": {
+                    "title": "Tarief 12",
+                    "price": "12",
+                    "frequency": 1,
+                    "frequency_type": "month",
+                    "ledger_account_id": "2",
+                    "tax_rate_id": "21",
+                    "workflow_id": "9",
+                }
+            },
+        )
+        for wrong in ({"title": "tarief 10"}, {"like": None}):
+            values = {k: v for k, v in (arguments | wrong).items() if v is not None}
+            with self.subTest(wrong), self.assertRaises(ToolError):
+                self.preview("create_product", **values)
+
+    def test_change_product(self):
+        self.add_product()
+        arguments = {"product": "3", "title": "Tarief 10", "price": 11}
+        subject, rows = self.preview("update_product", **arguments)
+        self.assertEqual((subject, rows), ("Tarief 10", [("€ 10.00", "€ 11.00")]))
+        self.administration.patch.return_value = {"id": "3"}
+        self.call("update_product", **arguments)
+        self.administration.patch.assert_called_once_with(
+            "products/3", data={"product": {"title": "Tarief 10", "price": "11"}}
+        )
+        with self.assertRaises(ToolError):
+            self.preview("update_product", product="3")
+
     def test_start_subscription(self):
         self.responses["products/3"] = {
             "id": "3",

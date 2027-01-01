@@ -25,6 +25,14 @@ LABELS = {
     "email": gettext_lazy("Email"),
 }
 
+FREQUENCIES = {
+    "day": gettext_lazy("day"),
+    "week": gettext_lazy("week"),
+    "month": gettext_lazy("month"),
+    "quarter": gettext_lazy("quarter"),
+    "year": gettext_lazy("year"),
+}
+
 
 def show_date(value):
     day = parse_date(str(value)) if value else None
@@ -96,6 +104,41 @@ def preview_mandate(contact, message=""):
         "subject": show_contact(contact),
         "url": contact.moneybird_url,
         "rows": rows,
+    }
+
+
+def show_product(product):
+    frequency = "–"
+    if product["frequency_type"]:
+        unit = FREQUENCIES[product["frequency_type"]]
+        frequency = f"{product['frequency'] or 1} × {unit}"
+    return {
+        _("Name"): product["title"] or "–",
+        _("Description"): product["description"] or "–",
+        _("Price"): show_price(product["price"]),
+        _("Frequency"): frequency,
+        _("Category"): product["ledger_account"] or "–",
+        _("VAT"): product["tax_rate"] or "–",
+    }
+
+
+def preview_new_product(**values):
+    _data, _old, product = changes.prepare_product(**values)
+    return {
+        "rows": [make_row(label, new) for label, new in show_product(product).items()]
+    }
+
+
+def preview_product(product, **values):
+    _data, old, new = changes.prepare_product(product, **values)
+    before = show_product(old)
+    return {
+        "subject": old["title"] or old["description"],
+        "rows": [
+            make_row(label, value, before[label])
+            for label, value in show_product(new).items()
+            if value != before[label]
+        ],
     }
 
 
@@ -225,6 +268,8 @@ PREVIEWS = {
     "update_contact": preview_contact,
     "make_mandate_link": preview_mandate,
     "email_mandate_request": preview_mandate,
+    "create_product": preview_new_product,
+    "update_product": preview_product,
     "start_subscription": preview_new_subscription,
     "stop_subscription": preview_end,
     "create_draft_invoice": preview_new_invoice,

@@ -685,3 +685,33 @@ msgstr "Hoort bij"
 
 msgid "Amount"
 msgstr "Bedrag"
+
+msgid "Create product"
+msgstr "Product aanmaken"
+
+msgid "Change product"
+msgstr "Product wijzigen"
+
+msgid "Name"
+msgstr "Naam"
+
+msgid "Frequency"
+msgstr "Frequentie"
+
+msgid "VAT"
+msgstr "Btw"
+
+msgid "day"
+msgstr "dag"
+
+msgid "week"
+msgstr "week"
+
+msgid "month"
+msgstr "maand"
+
+msgid "quarter"
+msgstr "kwartaal"
+
+msgid "year"
+msgstr "jaar"
