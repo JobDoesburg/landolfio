@@ -38,7 +38,11 @@ from inventory_frontend.views.lists import (
     get_asset_filter,
     get_list_url,
 )
-from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
+from inventory_frontend.views.mixins import (
+    StaffViewMixin,
+    warn_about_later_status,
+    warn_about_subscriptions,
+)
 from inventory_frontend.views.photos import get_photos_to_check
 from new_rental_customers.requirements import DONE
 
@@ -251,6 +255,7 @@ class AssetDetailView(LoginRequiredMixin, DetailView):
             messages.success(request, _("Status changed."))
         else:
             warn_about_later_status(request, [asset])
+        warn_about_subscriptions(request, form.taken_back)
 
         data = form.cleaned_data
         if (

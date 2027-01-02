@@ -1,0 +1,2 @@
+{% load i18n %}{% translate "There is still a subscription without an end date. Stop it on Moneybird if the rental is over:" %}
+<ul class="mb-0">{% for item in not_stopped %}<li>{% if item.url %}<a class="alert-link" href="{{ item.url }}" target="_blank" rel="noopener">{{ item.contact }}</a>{% else %}{{ item.contact }}{% endif %}: {{ item.text }}</li>{% endfor %}</ul>

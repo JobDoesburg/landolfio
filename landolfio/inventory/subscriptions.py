@@ -38,6 +38,17 @@ def is_not_ended():
     return Q(end_date=None) | Q(end_date__gte=today)
 
 
+def get_not_stopped(assets):
+    """The subscriptions for these assets of which nobody entered when they stop."""
+    return list(
+        Subscription.objects.filter(end_date=None, assets__asset__in=assets)
+        .exclude(contact=None)
+        .select_related("contact")
+        .order_by("-start_date", "-pk")
+        .distinct()
+    )
+
+
 def group_by_asset(subscriptions):
     links = AssetSubscription.objects.filter(subscription__in=subscriptions)
     grouped = defaultdict(list)

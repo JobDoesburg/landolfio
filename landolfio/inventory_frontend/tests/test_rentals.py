@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 from unittest import mock
 
@@ -6,10 +7,12 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from django.utils.translation import gettext as _
 
-from accounting.models import Contact
+from accounting.models import Contact, Subscription
 from inventory.models.asset import Asset
+from inventory.subscriptions import link_subscriptions
 from inventory_frontend.rentals import find_mobile_number
 from inventory_frontend.tests.base import FrontendTestCase
+from mcp_server.tools import call_tool
 from moneybird.administration import Administration
 from new_customers.models import NewCustomer
 from new_rental_customers.models import NewRentalCustomer
@@ -405,6 +408,106 @@ class HandedOutTest(RentalTestCase):
         self.client.logout()
         self.process("loan", new_status="issued_loan")
         self.assertEqual(self.get_status(self.violin), "issued_unprocessed")
+
+
+class NotStoppedTest(RentalTestCase):
+    """Something comes back, while the customer still pays for it on Moneybird."""
+
+    def setUp(self):
+        super().setUp()
+        for asset in (self.violin, self.cello):
+            asset.create_status_change("issued_rent", date(2026, 2, 1))
+
+    def subscribe(self, reference, **kwargs):
+        kwargs.setdefault("start_date", date(2026, 3, 1))
+        Subscription.objects.create(
+            reference=reference,
+            contact=self.clara,
+            moneybird_id=Subscription.objects.count() + 1,
+            **kwargs,
+        )
+        link_subscriptions()
+
+    def take_back(self, status="available"):
+        data = {
+            "action": "create_status_change",
+            "new_status": status,
+            "status_date": self.today.isoformat(),
+        }
+        url = self.url("detail", self.violin.pk)
+        response = self.client.post(url, data, follow=True)
+        return [
+            str(m) for m in response.context["messages"] if m.level_tag != "success"
+        ]
+
+    def test_exchange(self):
+        self.subscribe("V1")
+        self.subscribe("V1 schaderegeling")
+        self.subscribe("C2")
+        (warning,) = self.take_back("under_review")
+        self.assertEqual(warning.count("<li>"), 2)
+        self.assertIn("Clara", warning)
+        self.assertNotIn("C2", warning)
+
+    def test_starts_later(self):
+        self.subscribe("V1", start_date=self.today + timedelta(days=9))
+        self.assertEqual(len(self.take_back()), 1)
+
+    def test_already_stopped(self):
+        self.subscribe("V1", end_date=self.today + timedelta(days=9))
+        self.subscribe("C2")
+        self.assertEqual(self.take_back(), [])
+
+    def test_not_taken_back(self):
+        self.subscribe("V1")
+        self.assertEqual(self.take_back("issued_loan"), [])
+        self.assertEqual(self.take_back(""), [])
+        self.take_back()
+        self.assertEqual(self.take_back("under_review"), [])
+
+    def test_bulk(self):
+        self.subscribe("V1, C2")
+        data = {
+            "action": "status",
+            "asset_ids": json.dumps([str(self.violin.pk), str(self.cello.pk)]),
+            "new_status": "available",
+            "status_date": self.today.isoformat(),
+        }
+        response = self.client.post(self.url("bulk_update"), data, follow=True)
+        self.assertContains(response, "<li>", count=1)
+
+    def test_handed_out(self):
+        self.subscribe("V1")
+        self.violin.create_status_change("issued_unprocessed", self.today)
+        data = {
+            "action": "return",
+            "asset": self.violin.pk,
+            "new_status": "available",
+            "status_date": self.today.isoformat(),
+        }
+        url = self.url("handed_out")
+        response = self.client.post(url, data, headers={"HX-Request": "true"})
+        self.assertContains(response, "alert-warning")
+
+    def test_registration(self):
+        self.subscribe("V1")
+        self.violin.status_changes.all().delete()
+        renter = self.create_renter()
+        data = {
+            "action": "return",
+            "asset": self.violin.pk,
+            "new_status": "available",
+            "status_date": self.today.isoformat(),
+        }
+        url = self.url("rental_process", renter.pk)
+        response = self.client.post(url, data, headers={"HX-Request": "true"})
+        self.assertContains(response, "alert-warning")
+
+    def test_assistant(self):
+        self.subscribe("V1")
+        data = {"number": "V1", "status": "available"}
+        result = call_tool("change_status", data, self.user)
+        self.assertIn("subscriptions_without_end_date", str(result))
 
 
 class ProcessRentalTest(RentalTestCase):

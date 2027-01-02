@@ -37,7 +37,12 @@ from inventory_frontend.rentals import (
 )
 from inventory_frontend.status_actions import ARCHIVED_STATES, get_handed_out_actions
 from inventory_frontend.views.lists import EndlessListMixin
-from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
+from inventory_frontend.views.mixins import (
+    StaffViewMixin,
+    describe_not_stopped,
+    warn_about_later_status,
+    warn_about_subscriptions,
+)
 from inventory_frontend.views.tickets import MONEYBIRD_ERRORS, handle_changed_details
 from new_rental_customers.models import NewRentalCustomer
 
@@ -294,6 +299,7 @@ class HandedOutView(StaffViewMixin, View):
         ids = request.POST.getlist("group") or request.POST.getlist("asset")
         group = self.get_group(ids)
         error = None
+        taken_back = []
         if group["assets"]:
             chosen = choose_assets(request, group["assets"])
             form, error = change_statuses(request, action, chosen)
@@ -303,10 +309,15 @@ class HandedOutView(StaffViewMixin, View):
                     form.cleaned_data["new_status"],
                     form.cleaned_data["contact"],
                 )
-                group = self.get_group(ids) | {"outcome": outcome}
+                taken_back = form.taken_back
+                group = self.get_group(ids) | {
+                    "outcome": outcome,
+                    "not_stopped": describe_not_stopped(taken_back),
+                }
         if not request.htmx:
             if error:
                 messages.error(request, error)
+            warn_about_subscriptions(request, taken_back)
             return redirect("inventory_frontend:rentals")
         return self.render(group, action, error)
 
@@ -352,6 +363,7 @@ class RentalProcessView(StaffViewMixin, View):
 
     def post(self, request, pk):
         self.processed = []
+        self.taken_back = []
         self.outcome = error = None
         try:
             with transaction.atomic():
@@ -364,6 +376,7 @@ class RentalProcessView(StaffViewMixin, View):
         if not request.htmx:
             if error:
                 messages.error(request, error)
+            warn_about_subscriptions(request, self.taken_back)
             return redirect("inventory_frontend:rentals")
         is_return = error and request.POST.get("action") == "return"
         return self.render(ticket, get_action("return") if is_return else None, error)
@@ -374,6 +387,9 @@ class RentalProcessView(StaffViewMixin, View):
         if ticket.closed or getattr(self, "outcome", None):
             context["processed"] = getattr(self, "processed", [])
             context["outcome"] = getattr(self, "outcome", None)
+            context["not_stopped"] = describe_not_stopped(
+                getattr(self, "taken_back", [])
+            )
             context["counts"] = count_rentals()
         elif action and action["slug"] == "return" and ticket.to_rent:
             assets = [item["asset"] for item in ticket.to_rent]
@@ -421,6 +437,7 @@ class RentalProcessView(StaffViewMixin, View):
                 ticket.assets.add(*assets, *others)
                 ticket.close()
             self.processed = assets
+            self.taken_back = assets
             self.outcome = describe_outcome(assets, form.cleaned_data["new_status"])
         return error
 
