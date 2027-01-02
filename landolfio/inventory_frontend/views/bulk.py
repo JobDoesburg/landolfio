@@ -22,7 +22,11 @@ from inventory_frontend.views.lists import (
     parse_asset_ids,
     redirect_back,
 )
-from inventory_frontend.views.mixins import StaffViewMixin, warn_about_later_status
+from inventory_frontend.views.mixins import (
+    StaffViewMixin,
+    warn_about_later_status,
+    warn_about_subscriptions,
+)
 from scantags.models import ScanTag
 
 MAX_PRICE = Decimal("99999999.99")
@@ -85,6 +89,7 @@ class BulkUpdateView(StaffViewMixin, View):
         outdated = [asset for asset in assets if not form.apply(asset)]
         if outdated:
             warn_about_later_status(request, outdated)
+        warn_about_subscriptions(request, form.taken_back)
         if form.cleaned_data["new_status"] in ("sold", "amortized") and any(
             asset.moneybird_asset_id for asset in assets
         ):

@@ -3806,3 +3806,6 @@ msgstr "Lees de tijdlijn om te zien wat er klopt. Verbeter dan de status, of hoe
 
 msgid "Moneybird gets too many requests now. Try again in five minutes."
 msgstr "Moneybird krijgt nu te veel verzoeken. Probeer het over vijf minuten opnieuw."
+
+msgid "There is still a subscription without an end date. Stop it on Moneybird if the rental is over:"
+msgstr "Er is nog een abonnement zonder einddatum. Stop het in Moneybird als de huur voorbij is:"

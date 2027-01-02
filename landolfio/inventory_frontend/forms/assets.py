@@ -5,7 +5,12 @@ from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models.contact import Contact
-from inventory.models.asset import STATES_WITH_LOCATION, Asset, AssetStates
+from inventory.models.asset import (
+    ISSUED_STATES,
+    STATES_WITH_LOCATION,
+    Asset,
+    AssetStates,
+)
 from inventory.models.collection import Collection
 from inventory.models.location import get_location_tree
 from inventory.models.status_type import get_status_choices
@@ -223,6 +228,7 @@ class StatusChangeForm(forms.Form):
     def __init__(self, *args, assets=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.assets = assets
+        self.taken_back = []
         self.fields["location"].set_locations(get_location_tree())
 
     def clean(self):
@@ -263,6 +269,7 @@ class StatusChangeForm(forms.Form):
         Returns whether the new status is now the current status of the asset.
         """
         data = self.cleaned_data
+        was_issued = asset.current_status in ISSUED_STATES
         change_status(
             asset,
             data["new_status"],
@@ -272,6 +279,8 @@ class StatusChangeForm(forms.Form):
             location=data["location"],
             location_nr=data["location_nr"],
         )
+        if was_issued and asset.current_status not in ISSUED_STATES:
+            self.taken_back.append(asset)
         if data["photos"]:
             review_photos(asset, data["photos"], data["status_date"])
         return not data["new_status"] or asset.current_status == data["new_status"]

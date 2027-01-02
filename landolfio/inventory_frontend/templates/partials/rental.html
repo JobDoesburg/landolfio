@@ -1,6 +1,7 @@
 {% load i18n l10n inventory_tags %}
 {% url 'inventory_frontend:rental_process' ticket.pk as process_url %}
 <article class="panel rental" id="ticket-{{ ticket.pk|unlocalize }}" data-page="{{ page_number|default:1 }}">
+    {% if not_stopped %}<div class="alert alert-warning mb-3" role="alert">{% include "partials/subscription_warning.html" %}</div>{% endif %}
     {% if ticket.closed %}
         <div class="d-flex flex-wrap align-items-center gap-2" role="status">
             <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{% if outcome %}{{ outcome }}{% else %}{% blocktranslate with contact=ticket.contact %}The registration of {{ contact }} is done{% endblocktranslate %}{% endif %}</div>

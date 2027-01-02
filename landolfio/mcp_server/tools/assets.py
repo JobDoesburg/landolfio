@@ -21,6 +21,7 @@ from inventory.models.status_type import get_status_labels, get_status_tree
 from inventory.numbers import find_asset_by_number, suggest_numbers
 from inventory.purchasing import get_used_numbers
 from inventory.services import set_property_value
+from inventory.subscriptions import get_not_stopped
 from inventory_frontend.filters import SORT_OPTIONS, AssetFilter
 from inventory_frontend.forms import AssetForm, StatusChangeForm
 from inventory_frontend.queries import WARNINGS, with_holder
@@ -461,9 +462,11 @@ def change_status(
     comments="",
 ):
     """
-    Add a status change to an asset, for example when it is handed out, returned, sold or
-    repaired. An asset that leaves loses its location. This changes nothing on Moneybird:
-    use dispose_on_moneybird for an asset on Moneybird that is sold or amortized.
+    Add a status change to an asset, for example when it is handed out, returned, sold
+    or repaired. An asset that leaves loses its location. When it comes back, tell the
+    user about the subscriptions without an end date, which may have to be stopped. This
+    changes nothing on Moneybird: use dispose_on_moneybird for an asset on Moneybird
+    that is sold or amortized.
     """
     asset = get_asset_or_error(number)
     if contact is not None and not Contact.objects.filter(pk=contact).exists():
@@ -486,6 +489,17 @@ def change_status(
             "Added to the history, but the current status stays the same because there "
             "is a status change with a later date."
         )
+    subscriptions = get_not_stopped(form.taken_back)
+    if subscriptions:
+        result["subscriptions_without_end_date"] = [
+            {
+                "id": item.pk,
+                "contact": str(item.contact),
+                "reference": item.reference,
+                "start_date": item.start_date,
+            }
+            for item in subscriptions
+        ]
     return result | describe_asset(asset)
 
 

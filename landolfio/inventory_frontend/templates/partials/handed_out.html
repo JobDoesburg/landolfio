@@ -2,6 +2,7 @@
 {% if group.outcome %}
 <div class="handed-out is-done" role="status">
     <div class="me-auto"><i class="fas fa-circle-check text-success me-2"></i>{{ group.outcome }}</div>
+    {% if group.not_stopped %}<div class="alert alert-warning w-100 mb-0">{% include "partials/subscription_warning.html" with not_stopped=group.not_stopped %}</div>{% endif %}
     {% include "partials/rental_counts.html" %}
 </div>
 {% endif %}
